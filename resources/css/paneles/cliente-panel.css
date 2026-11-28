@@ -243,3 +243,90 @@
   font-size: 0.85rem;
 }
 
+/* ---------- Tablet y celular ---------- */
+@media (max-width: 1050px) {
+  /* codigo | producto (con el estado abajo) | total | boton */
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .lista-pedidos-cuenta article {
+    grid-template-columns: 84px minmax(0, 1fr) auto auto;
+    gap: 8px 14px;
+  }
+
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-codigo { grid-column: 1; grid-row: 1 / span 2; }
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-producto { grid-column: 2; grid-row: 1; }
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-estado { grid-column: 2; grid-row: 2; justify-self: start; }
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-total { grid-column: 3; grid-row: 1 / span 2; }
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .lista-pedidos-cuenta article > a { grid-column: 4; grid-row: 1 / span 2; }
+}
+
+@media (max-width: 780px) {
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-banner {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 24px 20px;
+  }
+
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-banner h1 {
+    font-size: 26px;
+  }
+
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-banner img {
+    justify-self: center;
+    max-width: 220px;
+    max-height: 130px;
+  }
+
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-resumen {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-resumen article {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-panel {
+    padding: 16px;
+  }
+
+  /* el asistente flotante queda como un boton cuadrado chico abajo a la derecha */
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .assistant-float {
+    left: auto;
+    right: 16px;
+    bottom: 16px;
+  }
+
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .assistant-float-launcher {
+    width: 58px;
+    min-height: 58px;
+    padding: 8px;
+    justify-content: center;
+  }
+
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .assistant-float-launcher > span:not(.assistant-float-launcher-icon) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  /* en celular cada pedido es una tarjeta: codigo y estado arriba, producto, total y boton abajo */
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .lista-pedidos-cuenta article {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 12px;
+  }
+
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-codigo { grid-column: 1; grid-row: 1; }
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-estado { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; }
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-producto { grid-column: 1 / -1; grid-row: 2; }
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-total { grid-column: 1; grid-row: 3; text-align: left; }
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .lista-pedidos-cuenta article > a { grid-column: 2; grid-row: 3; justify-self: end; }
+}
+
+@media (max-width: 430px) {
+  :is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-banner-botones a {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
