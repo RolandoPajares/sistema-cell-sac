@@ -8,6 +8,7 @@ use App\Models\Comercio\Venta;
 use App\Models\User;
 use App\Servicios\Compartidos\Catalogo\ServicioCatalogo;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -58,10 +59,9 @@ final class ServicioHerramientasAsistente
             return ['ok' => true, 'productos' => []];
         }
 
-        $consulta = trim(mb_substr((string) ($argumentos['consulta'] ?? ''), 0, 80));
-        $filtros = $consulta === '' ? [] : ['q' => $consulta];
+        $consulta = trim(mb_substr((string) ($argumentos['consulta'] ?? ''), 0, 120));
         try {
-            $productos = $this->catalogo->query($filtros)->limit(8)->get();
+            $productos = $this->buscarProductos($consulta);
         } catch (Throwable) {
             return ['ok' => true, 'productos' => []];
         }
@@ -113,6 +113,66 @@ final class ServicioHerramientasAsistente
         }
 
         return ['ok' => false, 'mensaje' => 'Herramienta no disponible.'];
+    }
+
+    /**
+     * Busca productos a partir de una frase normal del cliente.
+     * Antes se buscaba la frase completa ("quiero un celular para gaming...") y casi nunca encontraba nada.
+     */
+    private function buscarProductos(string $consulta): Collection
+    {
+        $texto = mb_strtolower($consulta);
+        $filtros = [];
+
+        // Precio maximo: "menor a S/1500", "hasta 800", "menos de s/. 1 200".
+        if (preg_match('~(?:menor|menos|hasta|maximo|máximo|bajo)\s*(?:a|de)?\s*(?:s/\.?)?\s*(\d[\d\s.,]*)~u', $texto, $precio) === 1) {
+            $filtros['max'] = (float) preg_replace('~[^\d]~', '', $precio[1]);
+        }
+
+        // Si pide algo barato se ordena del mas barato al mas caro.
+        if (preg_match('~econ[oó]mic|barat~u', $texto) === 1) {
+            $filtros['orden'] = 'precio_asc';
+        }
+
+        // 1) Primero se intenta con la frase completa (por ejemplo "Galaxy A55").
+        if ($consulta !== '') {
+            $productos = $this->catalogo->query($filtros + ['q' => $consulta])->limit(8)->get();
+            if ($productos->isNotEmpty()) {
+                return $productos;
+            }
+        }
+
+        // 2) Luego palabra por palabra, quitando las palabras comunes.
+        foreach ($this->palabrasClave($texto) as $palabra) {
+            $productos = $this->catalogo->query($filtros + ['q' => $palabra])->limit(8)->get();
+            if ($productos->isNotEmpty()) {
+                return $productos;
+            }
+        }
+
+        // 3) Si pidio un celular en general (precio, barato, recomendacion) se muestran los del catalogo con esos filtros.
+        if ($filtros !== [] || preg_match('~celular|tel[eé]fono|equipo|smartphone|recomi[eé]nd~u', $texto) === 1) {
+            return $this->catalogo->query($filtros)->limit(8)->get();
+        }
+
+        return collect();
+    }
+
+    /**
+     * Saca las palabras importantes de la consulta.
+     *
+     * @return array<int, string>
+     */
+    private function palabrasClave(string $texto): array
+    {
+        $comunes = ['quiero', 'necesito', 'busco', 'tienes', 'tienen', 'hay', 'para', 'con', 'una', 'uno', 'unos', 'unas',
+            'que', 'qué', 'cual', 'cuál', 'celular', 'celulares', 'telefono', 'teléfono', 'equipo', 'menor', 'menos', 'hasta',
+            'mejor', 'buen', 'buena', 'bueno', 'recomiendame', 'recomiéndame', 'recomienda', 'precio', 'precios', 'soles',
+            'economico', 'económico', 'economicos', 'económicos', 'barato', 'baratos', 'por', 'favor', 'los', 'las', 'del'];
+
+        return collect(preg_split('~[^\p{L}\p{N}]+~u', $texto) ?: [])
+            ->filter(fn (string $palabra): bool => mb_strlen($palabra) >= 3 && ! ctype_digit($palabra) && ! in_array($palabra, $comunes, true))
+            ->unique()->take(5)->values()->all();
     }
 
     private function disponibleComercial(int $productoId): bool
