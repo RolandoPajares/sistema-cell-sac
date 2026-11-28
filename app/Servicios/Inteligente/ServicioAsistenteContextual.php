@@ -31,6 +31,13 @@ final class ServicioAsistenteContextual
         $datos = ['herramientas' => $nombres];
         $mensaje = $nombres === [] ? 'Tu usuario no tiene herramientas de consulta habilitadas en el alcance vigente.' : 'Puedo consultar únicamente la información autorizada para tu usuario y su alcance actual.';
         $consultaNormalizada = mb_strtolower($consulta);
+
+        // Si en el panel preguntan por celulares (y no por pedidos o ventas) se responde igual que en la tienda.
+        // Antes el cliente recibia siempre "Puedo consultar unicamente..." y parecia que la IA no funcionaba.
+        if (! str_contains($consultaNormalizada, 'pedido') && ! str_contains($consultaNormalizada, 'venta')) {
+            return $this->responderPublico($consulta);
+        }
+
         if (str_contains($consultaNormalizada, 'pedido') && in_array('mis_pedidos_autorizados', $nombres, true)) {
             $datos = $this->herramientas->ejecutarPrivada($usuario, 'mis_pedidos_autorizados', []);
             $pendientes = collect($datos['pedidos'] ?? [])->where('estado', 'Pendiente')->count();
