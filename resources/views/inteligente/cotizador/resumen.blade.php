@@ -53,7 +53,6 @@
             </header>
             <div class="herramientas-b2b">
                 <a href="{{ route('recommendations') }}"><i class="bi bi-lightbulb"></i><b>SmartMatch B2B</b><small>Encuentra el mix ideal para tu negocio.</small></a>
-                <a href="{{ route('comparison') }}"><i class="bi bi-columns-gap"></i><b>Comparador inteligente</b><small>Compara precios y toma mejores decisiones.</small></a>
                 <a href="{{ route('assistant') }}"><i class="bi bi-robot"></i><b>MD Assistant B2B</b><small>Asesoría especializada en compras empresariales.</small></a>
                 <a href="#solicitar-cotizacion"><i class="bi bi-file-earmark-text"></i><b>Cotizaciones rápidas</b><small>Genera y recibe tu propuesta en minutos.</small></a>
             </div>

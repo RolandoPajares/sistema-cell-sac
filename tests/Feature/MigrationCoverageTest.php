@@ -13,7 +13,6 @@ it('exposes the public modules migrated from the legacy application', function (
         'pages.contact',
         'catalog.index',
         'recommendations',
-        'comparison',
         'smart.optimizer',
         'assistant',
     ] as $route) {

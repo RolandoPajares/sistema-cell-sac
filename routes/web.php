@@ -68,7 +68,6 @@ use App\Http\Controllers\Gestion\InventarioLogistica\Series\DispositivosControll
 use App\Http\Controllers\Gestion\InventarioLogistica\Transferencias\TransferenciaExistenciaController;
 use App\Http\Controllers\Gestion\Soporte\Reclamos\SoporteReclamoController;
 use App\Http\Controllers\Inteligente\Asistente\AsistenteController;
-use App\Http\Controllers\Inteligente\Comprador\ComparadorController;
 use App\Http\Controllers\Inteligente\Comprador\RecomendacionController;
 use App\Http\Controllers\Inteligente\Cotizador\InteligenciaComercialController;
 use App\Http\Controllers\Paneles\PanelDashboardController;
@@ -134,14 +133,17 @@ Route::get('/preguntas-frecuentes', [PaginaController::class, 'frequentlyAskedQu
 
 // [GET /recomendador] Muestra el recomendador de productos. Controlador: RecomendacionController::index(). Nombre: recommendations.
 Route::get('/recomendador', [RecomendacionController::class, 'index'])->name('recommendations');
-// [GET /comparador] Muestra el comparador de productos. Controlador: ComparadorController::index(). Nombre: comparison.
-Route::get('/comparador', [ComparadorController::class, 'index'])->name('comparison');
 // [GET /optimizador] Muestra el optimizador comercial. Controlador: InteligenciaComercialController::optimizer(). Nombre: smart.optimizer.
 Route::get('/optimizador', [InteligenciaComercialController::class, 'optimizer'])->name('smart.optimizer');
 // [GET /asistente] Muestra la interfaz del asistente. Controlador: AsistenteController::index(). Nombre: assistant.
 Route::get('/asistente', [AsistenteController::class, 'index'])->name('assistant');
 // [POST /asistente] Envía una consulta al asistente. Controlador: AsistenteController::ask(). Nombre: assistant.ask. Límite de solicitudes (throttle).
 Route::post('/asistente', [AsistenteController::class, 'ask'])->middleware('throttle:10,1')->name('assistant.ask');
+
+Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (): void {
+    Route::get('/panel/asistente', [AsistenteController::class, 'index'])->name('assistant.private');
+    Route::post('/panel/asistente', [AsistenteController::class, 'privateAsk'])->middleware('throttle:10,1')->name('assistant.private.ask');
+});
 
 // @MODULO 05 | AUTENTICACIÓN: LOGIN, REGISTRO Y LOGOUT
 // guest restringe el grupo a visitantes sin sesión; auth protege el cierre de sesión.
@@ -927,8 +929,6 @@ Route::get('/catalog', [CatalogoController::class, 'index'])->name('legacy.catal
 Route::get('/products/{product}', [CatalogoController::class, 'show'])->whereNumber('product')->name('legacy.product');
 // [GET /smart/recommend] Muestra el recomendador de productos. Controlador: RecomendacionController::index(). Nombre: legacy.recommendations.
 Route::get('/smart/recommend', [RecomendacionController::class, 'index'])->name('legacy.recommendations');
-// [GET /smart/compare] Muestra el comparador de productos. Controlador: ComparadorController::index(). Nombre: legacy.comparison.
-Route::get('/smart/compare', [ComparadorController::class, 'index'])->name('legacy.comparison');
 // [GET /smart/optimizer] Muestra el optimizador comercial. Controlador: InteligenciaComercialController::optimizer(). Nombre: legacy.optimizer.
 Route::get('/smart/optimizer', [InteligenciaComercialController::class, 'optimizer'])->name('legacy.optimizer');
 // [GET /smart/ads] Muestra la administración de publicidad inteligente. Controlador: PublicidadInteligenteController::ads(). Nombre: legacy.ads. Permiso adicional indicado en la ruta.
@@ -975,7 +975,7 @@ Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (
 // [GET /smart/assistant] Muestra la interfaz del asistente. Controlador: AsistenteController::index(). Nombre: legacy.assistant.
 Route::get('/smart/assistant', [AsistenteController::class, 'index'])->name('legacy.assistant');
 // [POST /smart/assistant/reply] Envía una consulta al asistente. Controlador: AsistenteController::ask(). Nombre: legacy.assistant.reply. Límite de solicitudes (throttle).
-Route::post('/smart/assistant/reply', [AsistenteController::class, 'ask'])->middleware('throttle:10,1')->name('legacy.assistant.reply');
+Route::post('/smart/assistant/reply', [AsistenteController::class, 'legacyAsk'])->middleware('throttle:10,1')->name('legacy.assistant.reply');
 
 // @MODULO 39 | COMPATIBILIDAD: PANEL /admin
 // Mismas acciones expuestas en rutas históricas para enlaces antiguos.

@@ -368,7 +368,7 @@
         }
         const cartTrigger = event.target.closest('[data-cart-add-trigger]');
         if (cartTrigger) {
-            const form = cartTrigger.closest('.catalog-product-actions, .home-product-actions, .related-card, .smartmatch-tarjeta, .comparison-card')?.querySelector('[data-product-purchase-form]');
+    const form = cartTrigger.closest('.catalog-product-actions, .home-product-actions, .related-card, .smartmatch-tarjeta')?.querySelector('[data-product-purchase-form]');
             if (!form) return;
             event.preventDefault();
             if (parseVariants(form).length > 0) {

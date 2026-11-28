@@ -96,8 +96,8 @@
             </form>
         </div>
         <div class="contacto-mapa" id="mapa">
-            <div class="contacto-mapa-dibujo"><div class="contacto-pin"><i class="bi bi-geo-alt-fill"></i><span>MD Technology Cell</span></div></div>
-            <div class="contacto-mapa-pie"><div><b>MD Technology Digital Cell</b><small>Jr. Amazonas 563, Bagua</small></div><a class="btn btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=Bagua%2C%20Amazonas" target="_blank" rel="noopener noreferrer"><i class="bi bi-sign-turn-right"></i> Ver en Google Maps</a></div>
+            <iframe class="contacto-mapa-iframe" src="https://www.google.com/maps?q=Jr.%20Amazonas%20563%2C%20Bagua%2C%20Amazonas%2C%20Per%C3%BA&amp;output=embed" title="Ubicación de MD Technology Digital Cell en Google Maps" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+            <div class="contacto-mapa-pie"><div><b>MD Technology Digital Cell</b><small>Jr. Amazonas 563, Bagua</small></div><a class="btn btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=Jr.%20Amazonas%20563%2C%20Bagua%2C%20Amazonas%2C%20Per%C3%BA" target="_blank" rel="noopener noreferrer"><i class="bi bi-sign-turn-right"></i> Ver en Google Maps</a></div>
         </div>
     </section>
 
