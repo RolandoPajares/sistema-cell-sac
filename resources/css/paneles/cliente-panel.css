@@ -112,3 +112,81 @@
   font-size: 0.78rem;
 }
 
+/* ---------- Pedidos recientes ---------- */
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-panel {
+  margin-bottom: 18px;
+  padding: 18px 20px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-panel-titulo {
+  margin-bottom: 14px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-panel-titulo h2 {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-panel-titulo a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .lista-pedidos-cuenta {
+  gap: 10px;
+}
+
+/* columnas fijas: codigo | producto | estado | total | boton */
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .lista-pedidos-cuenta article {
+  grid-template-columns: 100px minmax(0, 2.2fr) minmax(120px, 1fr) minmax(110px, 0.9fr) 104px;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .lista-pedidos-cuenta article:hover {
+  box-shadow: 0 6px 18px rgba(20, 58, 110, 0.06);
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-producto,
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-producto > div {
+  min-width: 0;
+}
+
+/* nombre largo en una sola linea con "..." */
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-producto b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-producto > span {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  font-size: 1.2rem;
+}
+
+/* el estado ya no se estira a todo el ancho de la columna */
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-estado {
+  justify-self: start;
+  white-space: nowrap;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .pedido-total {
+  text-align: right;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .lista-pedidos-cuenta article > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+
