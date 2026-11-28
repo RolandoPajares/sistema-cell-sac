@@ -24,3 +24,8 @@
 
 
 @endsection
+
+{{-- script del chat: envia las preguntas con fetch sin recargar la pagina. --}}
+@push('scripts')
+    @vite('resources/js/inteligente/asistente/chat.js')
+@endpush
