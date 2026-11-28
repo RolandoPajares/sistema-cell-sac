@@ -39,7 +39,9 @@ return [
         'key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
-        'endpoint' => env('GEMINI_ENDPOINT', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'),
+        // Si no se pone GEMINI_ENDPOINT se arma solo con el modelo, asi al cambiar GEMINI_MODEL no hay que tocar nada mas.
+        'endpoint' => env('GEMINI_ENDPOINT') ?: rtrim((string) env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'), '/')
+            .'/models/'.env('GEMINI_MODEL', 'gemini-2.5-flash').':generateContent',
         'enabled' => filter_var(env('IA_HABILITADA', false), FILTER_VALIDATE_BOOL),
         'public_enabled' => filter_var(env('IA_PUBLICA_HABILITADA', false), FILTER_VALIDATE_BOOL),
         'private_enabled' => filter_var(env('IA_PRIVADA_HABILITADA', false), FILTER_VALIDATE_BOOL),
