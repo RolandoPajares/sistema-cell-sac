@@ -1,14 +1,14 @@
-<section class="assistant-chat panel" id="assistantChat">
+<section class="assistant-chat panel" id="assistantChat" data-endpoint="{{ $assistantEndpoint ?? route('assistant.ask') }}" data-product-base="{{ route('catalog.show', ['product' => '__PRODUCT__']) }}">
     <div class="assistant-chat-head">
         <div class="assistant-avatar">MD</div>
         <div>
             <strong>MD Assistant</strong>
             <small><span class="assistant-online-dot"></span> Asistente disponible</small>
         </div>
-        <a href="{{ url()->current() }}" class="btn btn-ghost assistant-clear">Nueva conversación</a>
+        <a href="{{ url()->current() }}" class="btn btn-ghost assistant-clear" id="assistantClear">Nueva conversación</a>
     </div>
 
-    <div class="assistant-messages" aria-live="polite">
+    <div class="assistant-messages" id="assistantMessages" aria-live="polite">
         <article class="assistant-message assistant-message-bot">
             <div class="assistant-message-avatar">MD</div>
             <div class="assistant-bubble"><b>MD Assistant</b><p>{{ session('assistant_answer', '¡Hola! Puedo ayudarte con información autorizada del catálogo.') }}</p></div>
@@ -34,10 +34,10 @@
         @endforeach
     </div>
 
-    <form class="assistant-composer" method="POST" action="{{ $assistantEndpoint ?? route('assistant.ask') }}">
+    <form class="assistant-composer" id="assistantForm" method="POST" action="{{ $assistantEndpoint ?? route('assistant.ask') }}">
         @csrf
-        <input class="input" name="consulta" autocomplete="off" maxlength="300" placeholder="Escribe otro mensaje..." required>
-        <button class="btn btn-primary" type="submit"><i class="bi bi-send-fill"></i> Enviar</button>
+        <input class="input" id="assistantInput" name="consulta" autocomplete="off" maxlength="300" placeholder="Escribe otro mensaje..." required>
+        <button class="btn btn-primary" id="assistantSend" type="submit"><i class="bi bi-send-fill"></i> Enviar</button>
     </form>
     <small class="assistant-disclaimer">La respuesta se procesa en Laravel y respeta los permisos vigentes.</small>
 </section>
