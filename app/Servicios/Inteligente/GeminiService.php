@@ -33,19 +33,16 @@ final class GeminiService
         $contents = [['role' => 'user', 'parts' => [['text' => $this->prompt($consulta, $contexto)]]]];
 
         try {
-            for ($intento = 0; $intento < 2; $intento++) {
-                $respuesta = $this->solicitar($endpoint, [
-                    'systemInstruction' => ['parts' => [['text' => $system]]],
-                    'contents' => $contents,
-                    'tools' => [['functionDeclarations' => $herramientas]],
-                    'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => 400],
-                ]);
+            // Se permiten hasta 3 vueltas: Gemini pide una herramienta, se la damos y luego responde.
+            for ($intento = 0; $intento < 3; $intento++) {
+                $respuesta = $this->solicitar($endpoint, $this->cuerpo($system, $contents, $herramientas));
+                $partes = data_get($respuesta, 'candidates.0.content.parts', []);
+                $partes = is_array($partes) ? $partes : [];
 
-                $llamada = data_get($respuesta, 'candidates.0.content.parts.0.functionCall');
+                // Gemini puede mandar texto y la llamada a la herramienta en partes distintas, por eso se buscan todas.
+                $llamada = collect($partes)->pluck('functionCall')->filter(fn ($item): bool => is_array($item))->first();
                 if (! is_array($llamada) || ! is_callable($ejecutarHerramienta)) {
-                    $texto = data_get($respuesta, 'candidates.0.content.parts.0.text');
-
-                    return is_string($texto) && mb_strlen($texto) <= 1600 ? trim($texto) : null;
+                    return $this->textoFinal($partes);
                 }
 
                 $nombre = (string) ($llamada['name'] ?? '');
@@ -65,6 +62,49 @@ final class GeminiService
         }
 
         return null;
+    }
+
+    /**
+     * Arma el cuerpo que se envia a Gemini.
+     *
+     * @param  array<int, array<string, mixed>>  $contents
+     * @param  array<int, array<string, mixed>>  $herramientas
+     * @return array<string, mixed>
+     */
+    private function cuerpo(string $system, array $contents, array $herramientas): array
+    {
+        $generacion = ['temperature' => 0.2, 'maxOutputTokens' => 600];
+
+        // Los modelos 2.5 "piensan" antes de responder y ese pensamiento gasta los tokens de salida.
+        // Con un limite chico la respuesta llegaba vacia, por eso se apaga el pensamiento.
+        if (str_contains((string) config('services.gemini.model'), '2.5-flash')) {
+            $generacion['thinkingConfig'] = ['thinkingBudget' => 0];
+        }
+
+        $cuerpo = [
+            'systemInstruction' => ['parts' => [['text' => $system]]],
+            'contents' => $contents,
+            'generationConfig' => $generacion,
+        ];
+
+        // Si el usuario no tiene herramientas no se manda la lista vacia porque Gemini la rechaza.
+        if ($herramientas !== []) {
+            $cuerpo['tools'] = [['functionDeclarations' => $herramientas]];
+        }
+
+        return $cuerpo;
+    }
+
+    /**
+     * Junta el texto de todas las partes de la respuesta.
+     *
+     * @param  array<int, mixed>  $partes
+     */
+    private function textoFinal(array $partes): ?string
+    {
+        $texto = trim(collect($partes)->pluck('text')->filter(fn ($item): bool => is_string($item))->implode(''));
+
+        return $texto !== '' && mb_strlen($texto) <= 1600 ? $texto : null;
     }
 
     /**
