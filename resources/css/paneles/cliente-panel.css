@@ -23,3 +23,15 @@
   padding: 0 18px;
   line-height: 1;
 }
+
+/* ---------- Menu lateral ---------- */
+/* El cliente solo tiene 3 o 4 opciones y quedaban muy separadas. */
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .admin-menu-desplegable__groups {
+  gap: 6px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .admin-menu-desplegable__dashboard {
+  min-height: 46px;
+  margin-bottom: 0;
+}
+
