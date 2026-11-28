@@ -10,8 +10,6 @@ import { cargarModulo } from '../../nucleo/cargador-modulos.js';
 const modulosPorVista = [
     ['modulo-catalog', 'publico/catalogo/index'],
     ['modulo-producto', 'publico/catalogo/detalle'],
-    ['modulo-comparador', 'inteligente/comprador/comparacion'],
-    ['modulo-asistente', 'inteligente/asistente/chat'],
 ];
 
 /**

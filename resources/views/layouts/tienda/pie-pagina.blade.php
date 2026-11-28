@@ -17,7 +17,6 @@
             <h2>Explora</h2>
             <a href="{{ route('catalog.index') }}"><i class="bi bi-bag" aria-hidden="true"></i> Catálogo</a>
             <a href="{{ route('recommendations') }}"><i class="bi bi-stars" aria-hidden="true"></i> SmartMatch</a>
-            <a href="{{ route('comparison') }}"><i class="bi bi-sliders" aria-hidden="true"></i> Comparador</a>
             <a href="{{ route('pages.about') }}"><i class="bi bi-people" aria-hidden="true"></i> Nosotros</a>
         </nav>
         <nav class="footer-column" aria-label="Ayuda">

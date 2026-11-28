@@ -5,7 +5,6 @@
     --ref-ink: #071a43;
 }
 .catalog-page,
-body.modulo-comparador .smart-page,
 .smartmatch-contenido,
 body.modulo-about > main,
 body.modulo-autenticacion > main {
@@ -82,8 +81,7 @@ body.modulo-autenticacion > main {
     transform: translateY(-4px);
     box-shadow: 0 18px 38px rgba(8, 41, 104, 0.14);
 }
-.smartmatch-hero,
-body.modulo-comparador .smart-hero {
+.smartmatch-hero {
     border-radius: 0;
     background: linear-gradient(115deg, #031b4d, #075de0 62%, #04c8ee);
     color: #fff;
@@ -108,16 +106,14 @@ body.modulo-comparador .smart-hero {
     z-index: 1;
 }
 .smartmatch-hero h1,
-body.modulo-comparador .smart-hero h1 {
+.smartmatch-hero h1 {
     color: #fff;
     font-size: clamp(2.2rem, 5vw, 4rem);
 }
 .smartmatch-hero h1 span {
     color: var(--ref-cyan);
 }
-.smartmatch-form,
-.compare-picker,
-.comparison-empty {
+.smartmatch-form {
     border: 1px solid #dce8fb;
     border-radius: 22px;
     box-shadow: 0 16px 38px rgba(8, 41, 104, 0.09);

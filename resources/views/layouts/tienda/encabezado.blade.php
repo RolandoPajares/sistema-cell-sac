@@ -20,7 +20,6 @@
             <a class="{{ request()->routeIs('home') ? 'active' : '' }}" href="{{ route('home') }}">Inicio</a>
             <a class="{{ request()->routeIs('catalog.*') ? 'active' : '' }}" href="{{ route('catalog.index') }}">Catálogo</a>
             <a class="{{ request()->routeIs('recommendations') ? 'active' : '' }}" href="{{ route('recommendations') }}">SmartMatch</a>
-            <a class="{{ request()->routeIs('comparison') ? 'active' : '' }}" href="{{ route('comparison') }}">Comparador</a>
             <a class="{{ request()->routeIs('pages.about') ? 'active' : '' }}" href="{{ route('pages.about') }}">Nosotros</a>
             <a class="{{ request()->routeIs('pages.contact*') ? 'active' : '' }}" href="{{ route('pages.contact') }}">Contacto</a>
         </div>

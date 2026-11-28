@@ -16,7 +16,7 @@
             <p>Conversa con el asistente de forma continua. Puedes preguntar por precios, presupuesto, gaming, cámara, batería, estudio, trabajo o pedir recomendaciones del catálogo.</p>
         </div>
         {{-- vista parcial reutilizada con los datos necesarios para este bloque. --}}
-        @include('inteligente.asistente.chat')
+        @include('inteligente.asistente.chat', ['assistantEndpoint' => $assistantEndpoint ?? route('assistant.ask')])
 
     </div>
 </section>

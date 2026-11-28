@@ -77,7 +77,6 @@
                     <div class="cuenta-accesos">
                         <a href="{{ route('orders.index') }}"><i class="bi bi-box-seam"></i> Mis pedidos</a>
                         <a href="{{ route('cart.index') }}"><i class="bi bi-cart3"></i> Mi carrito</a>
-                        <a href="{{ route('comparison') }}"><i class="bi bi-columns-gap"></i> Comparar equipos</a>
                         <a href="{{ route('pages.contact') }}"><i class="bi bi-headset"></i> Contactar asesor</a>
                     </div>
                 </section>

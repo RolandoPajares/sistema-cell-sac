@@ -188,6 +188,7 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+.assistant-quick-actions form { margin: 0; }
 .assistant-quick-actions button {
   border: 1px solid var(--line);
   background: var(--card);

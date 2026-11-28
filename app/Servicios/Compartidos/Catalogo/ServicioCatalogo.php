@@ -150,17 +150,6 @@ class ServicioCatalogo
      * @param  Collection<int, Producto>  $products
      * @return Collection<int, Producto>
      */
-    public function prepararComparacion(Collection $products): Collection
-    {
-        // Prepara los datos comunes que necesita la comparacion de productos.
-        return $products->map(static function (Producto $product): Producto {
-            $product->setAttribute('comparison_image', $product->url_imagen_principal ?: asset('assets/cell-legacy/img/marca/logo.jpeg'));
-            $product->setAttribute('comparison_score', (int) ($product->perfilInteligencia?->puntuacion_valor ?? 70));
-
-            return $product;
-        });
-    }
-
     public function agregarDisponibilidadVariantes(Collection $variantes): void
     {
         // Calcula la disponibilidad acumulada de cada variante.

@@ -29,7 +29,7 @@
         </div>
         <div class="sidebar-overlay admin-sidebar-backdrop" data-sidebar-close data-admin-sidebar-close></div>
 {{-- vista parcial reutilizada con los datos necesarios para este bloque. --}}
-        @include('inteligente.asistente.flotante')
+        @include('inteligente.asistente.flotante', ['assistantPage' => route('assistant.private')])
 
         @stack('scripts')
     </body>
