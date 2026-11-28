@@ -37,8 +37,14 @@ return [
 
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash'),
-        'endpoint' => env('GEMINI_ENDPOINT', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+        'endpoint' => env('GEMINI_ENDPOINT', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'),
+        'enabled' => filter_var(env('IA_HABILITADA', false), FILTER_VALIDATE_BOOL),
+        'public_enabled' => filter_var(env('IA_PUBLICA_HABILITADA', false), FILTER_VALIDATE_BOOL),
+        'private_enabled' => filter_var(env('IA_PRIVADA_HABILITADA', false), FILTER_VALIDATE_BOOL),
+        'confidential_data' => filter_var(env('IA_DATOS_CONFIDENCIALES', false), FILTER_VALIDATE_BOOL),
+        'connect_timeout' => (int) env('GEMINI_CONNECT_TIMEOUT', 3),
         'timeout' => (int) env('GEMINI_TIMEOUT', 12),
     ],
 

@@ -127,6 +127,7 @@
 .assistant-float-messages p { margin: 0; padding: 11px 13px; border: 1px solid #dceaf7; border-radius: 5px 15px 15px 15px; color: #183b70; background: #eef7ff; font-size: .8rem; line-height: 1.5; }
 /* Aplica estos estilos al bloque '.assistant-float-prompts'. */
 .assistant-float-prompts { display: grid; gap: 7px; padding: 11px 18px 4px; }
+.assistant-float-prompts form { margin: 0; }
 /* Aplica estos estilos al bloque '.assistant-float-prompts button'. */
 .assistant-float-prompts button { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid #b9d8f7; border-radius: 12px; color: #17396e; background: #fff; cursor: pointer; font-size: .76rem; font-weight: 700; text-align: left; }
 .assistant-float-prompts button:hover { border-color: #0876f9; background: #f2f8ff; }
