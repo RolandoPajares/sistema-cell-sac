@@ -83,3 +83,32 @@
   object-fit: contain;
 }
 
+/* ---------- Tarjetas de resumen ---------- */
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-resumen {
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-resumen article {
+  gap: 14px;
+  min-height: 78px;
+  padding: 16px 18px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-resumen article > i {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-size: 19px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-resumen strong {
+  font-size: 1.3rem;
+  line-height: 1.1;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-resumen span {
+  margin-top: 3px;
+  font-size: 0.78rem;
+}
+
