@@ -35,3 +35,51 @@
   margin-bottom: 0;
 }
 
+/* ---------- Contenedor y banner de bienvenida ---------- */
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-fondo {
+  min-height: 0;
+  padding: 4px 0 96px; /* espacio abajo para que el boton flotante del asistente no tape nada */
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-migas,
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-diseno {
+  max-width: 1180px;
+  margin-inline: auto;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-banner {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  gap: 24px;
+  margin-bottom: 18px;
+  padding: 32px 36px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-banner-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-banner h1 {
+  margin: 14px 0 8px;
+  font-size: 32px;
+  line-height: 1.15;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-banner p {
+  max-width: 48ch;
+  line-height: 1.5;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-banner-botones {
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-banner img {
+  max-width: 290px;
+  max-height: 180px;
+  object-fit: contain;
+}
+
