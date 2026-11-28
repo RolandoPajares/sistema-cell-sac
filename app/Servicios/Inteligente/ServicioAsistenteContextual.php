@@ -11,12 +11,12 @@ final class ServicioAsistenteContextual
     public function __construct(private readonly GeminiService $gemini, private readonly ServicioHerramientasAsistente $herramientas) {}
 
     /** @return array{mensaje:string,datos:array<string,mixed>} */
-    public function responderPublico(string $consulta): array
+    public function responderPublico(string $consulta, array $historial = []): array
     {
         $datos = $this->herramientas->ejecutarPublica('catalogo_productos_publicos', ['consulta' => $consulta]);
         $mensaje = $this->respuestaLocalPublica($datos);
         $ia = config('services.gemini.public_enabled')
-            ? $this->gemini->responderConHerramientas($consulta, ['ambito' => 'publico', 'datos' => $datos], $this->herramientas->definicionesPublicas(), fn (string $nombre, array $argumentos): array => $this->herramientas->ejecutarPublica($nombre, $argumentos))
+            ? $this->gemini->responderConHerramientas($consulta, ['ambito' => 'publico', 'datos' => $datos], $this->herramientas->definicionesPublicas(), fn (string $nombre, array $argumentos): array => $this->herramientas->ejecutarPublica($nombre, $argumentos), $historial)
             : null;
         $this->auditar(null, 'publico', 'catalogo_productos_publicos', true);
 
@@ -24,7 +24,7 @@ final class ServicioAsistenteContextual
     }
 
     /** @return array{mensaje:string,datos:array<string,mixed>} */
-    public function responderPrivado(User $usuario, string $consulta): array
+    public function responderPrivado(User $usuario, string $consulta, array $historial = []): array
     {
         $definiciones = $this->herramientas->definicionesPrivadas($usuario);
         $nombres = array_map(static fn (array $tool): string => (string) $tool['name'], $definiciones);
@@ -35,7 +35,7 @@ final class ServicioAsistenteContextual
         // Si en el panel preguntan por celulares (y no por pedidos o ventas) se responde igual que en la tienda.
         // Antes el cliente recibia siempre "Puedo consultar unicamente..." y parecia que la IA no funcionaba.
         if (! str_contains($consultaNormalizada, 'pedido') && ! str_contains($consultaNormalizada, 'venta')) {
-            return $this->responderPublico($consulta);
+            return $this->responderPublico($consulta, $historial);
         }
 
         if (str_contains($consultaNormalizada, 'pedido') && in_array('mis_pedidos_autorizados', $nombres, true)) {
@@ -51,7 +51,7 @@ final class ServicioAsistenteContextual
                 : 'Ventas confirmadas del mes en tu alcance: '.$totales->map(fn (float $total, string $moneda): string => $moneda.' '.number_format($total, 2))->join('; ').'.';
         }
         $ia = config('services.gemini.private_enabled') && config('services.gemini.confidential_data')
-            ? $this->gemini->responderConHerramientas($consulta, ['ambito' => 'privado', 'usuario_id' => (int) $usuario->getKey(), 'herramientas' => $nombres], $definiciones, fn (string $nombre, array $argumentos): array => $this->herramientas->ejecutarPrivada($usuario, $nombre, $argumentos))
+            ? $this->gemini->responderConHerramientas($consulta, ['ambito' => 'privado', 'usuario_id' => (int) $usuario->getKey(), 'herramientas' => $nombres], $definiciones, fn (string $nombre, array $argumentos): array => $this->herramientas->ejecutarPrivada($usuario, $nombre, $argumentos), $historial)
             : null;
         $this->auditar($usuario, 'privado', implode(',', $nombres), $nombres !== []);
 
