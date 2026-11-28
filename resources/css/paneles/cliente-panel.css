@@ -190,3 +190,56 @@
   white-space: nowrap;
 }
 
+/* ---------- Accesos rapidos y recomendado ---------- */
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-dos-columnas {
+  align-items: stretch;
+  gap: 18px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-dos-columnas > .cuenta-panel {
+  margin-bottom: 0;
+}
+
+/* los 3 accesos en una sola fila (antes quedaba uno solo abajo) */
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-accesos {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-accesos a {
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-accesos a i {
+  font-size: 1rem;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-recomendado {
+  gap: 16px;
+  padding: 20px 22px;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-recomendado > i {
+  flex: none;
+  font-size: 1.8rem;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-recomendado h2 {
+  margin-bottom: 4px;
+  font-size: 1.15rem;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-recomendado p {
+  margin-bottom: 12px;
+  line-height: 1.45;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-recomendado .btn {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 0.85rem;
+}
+
