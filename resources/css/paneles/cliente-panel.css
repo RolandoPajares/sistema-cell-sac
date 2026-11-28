@@ -1,0 +1,25 @@
+/* CELL SAC | CLIENTE MINORISTA Y CLIENTE MAYORISTA | RESPONSABLE: SEBASTIAN SOTO VEGA
+   Ordena el panel de los clientes (Mi panel, pedidos, accesos).
+   Aqui solo se acomodan espacios, tamaños y alineaciones: los colores siguen
+   siendo los de publico/cuenta/cuenta.css y paneles/roles-panel.css.
+   Todo esta dentro de .rol-cliente-minorista / .rol-cliente-mayorista para no
+   cambiar los paneles de los otros roles. */
+
+/* ---------- Botones del banner ---------- */
+/* El icono "bi-grid" choca con la clase .bi-grid de modulos-panel.css (una grilla)
+   y estiraba el boton "Ver catalogo". Se deja el icono como un icono normal. */
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-banner-botones .bi {
+  display: inline-block;
+  margin: 0;
+}
+
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-btn-blanco,
+:is(.rol-cliente-minorista, .rol-cliente-mayorista) .cuenta-btn-borde {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  line-height: 1;
+}

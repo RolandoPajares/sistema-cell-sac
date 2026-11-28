@@ -2,6 +2,7 @@
 @import './admin-panel.css';
 @import './roles-panel.css';
 @import './modulos-panel.css';
+@import './cliente-panel.css';
 /* Importar aquí CSS de nuevas secciones y módulos del panel; no duplicar dashboard.css ni modificar estilos compartidos. */
 
 @media (min-width: 1000px) {
