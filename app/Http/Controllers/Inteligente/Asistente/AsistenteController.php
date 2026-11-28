@@ -65,7 +65,7 @@ final class AsistenteController extends Controller
         if (! $usuario instanceof User && str_contains($consulta, 'pedido')) {
             $resultado = ['mensaje' => 'Inicia sesion para consultar tus pedidos.', 'datos' => []];
         } else {
-            $resultado = $this->asistente->responderPublico((string) $request->validated('consulta'));
+            $resultado = $this->asistente->responderPublico((string) $request->validated('consulta'), $request->historial());
         }
         if ($request->expectsJson()) {
             return response()->json(['ok' => true, 'respuesta' => ['mensaje' => $resultado['mensaje'], 'productos' => $resultado['datos']['productos'] ?? []]]);
@@ -78,7 +78,7 @@ final class AsistenteController extends Controller
     {
         $usuario = $request->user();
         abort_unless($usuario instanceof User, 401);
-        $resultado = $this->asistente->responderPrivado($usuario, (string) $request->validated('consulta'));
+        $resultado = $this->asistente->responderPrivado($usuario, (string) $request->validated('consulta'), $request->historial());
         if ($request->expectsJson()) {
             return response()->json(['ok' => true, 'respuesta' => ['mensaje' => $resultado['mensaje'], 'datos' => $resultado['datos']]]);
         }
