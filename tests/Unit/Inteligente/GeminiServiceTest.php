@@ -51,3 +51,58 @@ it('no realiza llamadas cuando la integración está deshabilitada', function ()
 
     expect($respuesta)->toBeNull();
 });
+
+it('lee el texto aunque Gemini lo mande en varias partes', function (): void {
+    config()->set('services.gemini.enabled', true);
+    config()->set('services.gemini.key', 'test-key');
+    config()->set('services.gemini.endpoint', 'https://generativelanguage.googleapis.com/v1beta/models/test:generateContent');
+
+    Http::preventStrayRequests();
+    Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+        'candidates' => [['content' => ['parts' => [['text' => 'Te recomiendo '], ['text' => 'el Galaxy A55.']]]]],
+    ])]);
+
+    $respuesta = app(GeminiService::class)->responderConHerramientas('consulta', [], []);
+
+    expect($respuesta)->toBe('Te recomiendo el Galaxy A55.');
+});
+
+it('apaga el thinking de gemini 2.5 flash y no manda herramientas vacias', function (): void {
+    config()->set('services.gemini.enabled', true);
+    config()->set('services.gemini.key', 'test-key');
+    config()->set('services.gemini.model', 'gemini-2.5-flash');
+    config()->set('services.gemini.endpoint', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent');
+
+    Http::preventStrayRequests();
+    Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+        'candidates' => [['content' => ['parts' => [['text' => 'Hola.']]]]],
+    ])]);
+
+    app(GeminiService::class)->responderConHerramientas('hola', [], []);
+
+    Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'generationConfig.thinkingConfig.thinkingBudget') === 0
+        && ! array_key_exists('tools', $request->data()));
+});
+
+it('envia el historial empezando por el usuario y alternando con el modelo', function (): void {
+    config()->set('services.gemini.enabled', true);
+    config()->set('services.gemini.key', 'test-key');
+    config()->set('services.gemini.endpoint', 'https://generativelanguage.googleapis.com/v1beta/models/test:generateContent');
+
+    Http::preventStrayRequests();
+    Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+        'candidates' => [['content' => ['parts' => [['text' => 'Si, tambien en negro.']]]]],
+    ])]);
+
+    app(GeminiService::class)->responderConHerramientas('y en negro?', [], [], null, [
+        ['rol' => 'bot', 'texto' => 'Hola, soy MD Assistant.'],
+        ['rol' => 'user', 'texto' => 'Busco el A55'],
+        ['rol' => 'bot', 'texto' => 'Tenemos el A55 a S/ 1399.'],
+    ]);
+
+    Http::assertSent(function (Request $request): bool {
+        $roles = collect($request->data()['contents'])->pluck('role')->all();
+
+        return $roles === ['user', 'model', 'user'];
+    });
+});
