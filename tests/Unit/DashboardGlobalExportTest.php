@@ -1,10 +1,10 @@
 <?php
 
-use App\Http\Controllers\Paneles\Administrador\DashboardGlobalVentasController;
+use App\Http\Controllers\Gestion\Analitica\DashboardGlobal\DashboardGlobalVentasController;
 use App\Models\User;
-use App\Servicios\ExportadorTabular;
-use App\Servicios\RegistradorAuditoria;
-use App\Servicios\ServicioAutorizacion;
+use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
+use App\Servicios\Compartidos\Exportacion\ExportadorTabular;
+use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -15,6 +15,12 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+/**
+ * Ejecuta la operación prepareGlobalDashboardAuthorization definida por la clase DashboardGlobalExportTest.
+ *
+ * @param  mixed  $userId  Parámetro recibido por la operación.
+ * @return void Resultado de la operación.
+ */
 function prepareGlobalDashboardAuthorization(int $userId = 1): void
 {
     Schema::create('empresas', function (Blueprint $table): void {
@@ -81,11 +87,15 @@ function prepareGlobalDashboardAuthorization(int $userId = 1): void
     DB::table('modulos')->insert(['id' => 1, 'habilitado' => true]);
     DB::table('permisos')->insert([
         ['id' => 1, 'codigo' => 'gestion.panel.consultar', 'modulo_id' => 1, 'activo' => true],
-        ['id' => 2, 'codigo' => 'gestion.reportes.exportar', 'modulo_id' => 1, 'activo' => true],
+        ['id' => 2, 'codigo' => 'gestion.analitica.reportes.exportar', 'modulo_id' => 1, 'activo' => true],
+        ['id' => 3, 'codigo' => 'gestion.seguridad.consultar', 'modulo_id' => 1, 'activo' => true],
+        ['id' => 4, 'codigo' => 'gestion.organizacion.consultar', 'modulo_id' => 1, 'activo' => true],
     ]);
     DB::table('roles_permisos')->insert([
         ['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'empresa'],
         ['rol_id' => 1, 'permiso_id' => 2, 'alcance' => 'empresa'],
+        ['rol_id' => 1, 'permiso_id' => 3, 'alcance' => 'empresa'],
+        ['rol_id' => 1, 'permiso_id' => 4, 'alcance' => 'empresa'],
     ]);
     DB::table('usuarios_roles')->insert(['usuario_id' => $userId, 'rol_id' => 1, 'activo' => true]);
 }
@@ -363,11 +373,15 @@ test('limita pedidos a sedes de empresas activas y aplica permisos de exportaci�
     DB::table('modulos')->insert(['id' => 1, 'habilitado' => true]);
     DB::table('permisos')->insert([
         ['id' => 1, 'codigo' => 'gestion.panel.consultar', 'modulo_id' => 1, 'activo' => true],
-        ['id' => 2, 'codigo' => 'gestion.reportes.exportar', 'modulo_id' => 1, 'activo' => true],
+        ['id' => 2, 'codigo' => 'gestion.analitica.reportes.exportar', 'modulo_id' => 1, 'activo' => true],
+        ['id' => 5, 'codigo' => 'gestion.seguridad.consultar', 'modulo_id' => 1, 'activo' => true],
+        ['id' => 6, 'codigo' => 'gestion.organizacion.consultar', 'modulo_id' => 1, 'activo' => true],
     ]);
     DB::table('roles_permisos')->insert([
         ['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'sede'],
         ['rol_id' => 1, 'permiso_id' => 2, 'alcance' => 'sede'],
+        ['rol_id' => 1, 'permiso_id' => 5, 'alcance' => 'sede'],
+        ['rol_id' => 1, 'permiso_id' => 6, 'alcance' => 'sede'],
     ]);
     DB::table('menus')->insert(['codigo' => 'administrador.sidebar']);
     DB::table('usuarios_sedes_roles')->insert(['usuario_id' => 1, 'sede_id' => 1, 'rol_id' => 1, 'activo' => true]);

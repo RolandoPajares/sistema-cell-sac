@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Agrega las cantidades necesarias para conciliar devoluciones de transferencias.
+     */
     public function up(): void
     {
         if (! Schema::hasTable('detalles_transferencias_existencias')) {
@@ -26,6 +29,9 @@ return new class extends Migration
         }
     }
 
+    /**
+     * Revierte solo cuando no existen cantidades conciliadas que se perderían.
+     */
     public function down(): void
     {
         if (! Schema::hasTable('detalles_transferencias_existencias')) {

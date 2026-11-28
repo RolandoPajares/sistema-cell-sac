@@ -3,63 +3,118 @@
 namespace App\Http\Controllers\Publico\Comercio;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ActualizarEstadoPedidoRequest;
+use App\Http\Requests\Gestion\Comercial\Pedidos\ActualizarEstadoPedidoRequest;
+use App\Models\Comercio\EnvioPedido;
 use App\Models\Comercio\Pedido;
-use App\Servicios\ExportadorTabular;
-use App\Servicios\RegistradorAuditoria;
-use App\Servicios\ServicioAutorizacion;
-use App\Servicios\ServicioPedidos;
+use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
+use App\Servicios\Compartidos\Comercio\ServicioPedidos;
+use App\Servicios\Compartidos\Exportacion\ExportadorTabular;
+use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Define la responsabilidad de la clase PedidoController dentro de su módulo.
+ *
+ * La clase mantiene la responsabilidad que le corresponde dentro de la arquitectura actual.
+ */
 class PedidoController extends Controller
 {
+    /**
+     * Inicializa la instancia con las dependencias y el estado requeridos.
+     *
+     * @return mixed Resultado de la operación.
+     */
     public function __construct(
         private readonly ServicioPedidos $orderService,
         private readonly ServicioAutorizacion $authorization,
+        private readonly ExportadorTabular $exporter,
     ) {}
 
+    /**
+     * Obtiene y prepara la información solicitada para la operación.
+     *
+     * @param  mixed  $request  Parámetro recibido por la operación.
+     * @return View Resultado de la operación.
+     */
     public function index(Request $request): View
     {
+        // Obtiene en $user la informacion de la solicitud o del usuario actual.
         $user = $request->user();
 
-        if ($this->authorization->hasRole($user, 'administrador')
+        // Comprueba la condicion $this->authorization->allowsGlobal($user, 'gestion.seguridad.consultar' antes de ejecutar este bloque.
+        if ($this->authorization->allowsGlobal($user, 'gestion.seguridad.consultar')
             && $this->authorization->allowsGlobal($user, 'gestion.pedidos.consultar')) {
-            return $this->adminIndex($request);
+            return $this->indiceAdministracion($request);
         }
 
+        // Guarda en $query el resultado necesario para continuar esta operacion.
         $query = Pedido::with('details.product', 'user')->latest('creado_en')->latest('id');
 
+        // Obtiene en $query la informacion de la solicitud o del usuario actual.
         $query = $this->authorization->scopeRecordsFor($query, $request->user(), 'gestion.pedidos.consultar', 'usuario_id');
 
+        // Agrupa en $tiposCliente los datos que se utilizaran en la siguiente operacion.
         $tiposCliente = [];
-        if ($this->authorization->hasRole($user, 'ventas_minoristas')) {
-            $tiposCliente[] = 'cliente_minorista';
+        // Comprueba la condicion $this->authorization->allows($user, 'gestion.ventas.consultar') antes de ejecutar este bloque.
+        if ($this->authorization->allows($user, 'gestion.ventas.consultar')) {
+            $tiposCliente[] = 'minorista';
         }
-        if ($this->authorization->hasRole($user, 'ventas_mayoristas')) {
-            $tiposCliente[] = 'cliente_mayorista';
+        // Comprueba la condicion $this->authorization->allows($user, 'gestion.cotizaciones.consultar') antes de ejecutar este bloque.
+        if ($this->authorization->allows($user, 'gestion.cotizaciones.consultar')) {
+            $tiposCliente[] = 'mayorista';
         }
 
+        // Comprueba la condicion $tiposCliente !== [] antes de ejecutar este bloque.
         if ($tiposCliente !== []) {
-            $query->whereHas('user.rolesVigentes', fn (Builder $builder): Builder => $builder->whereIn('codigo', $tiposCliente));
-        } elseif ($this->authorization->hasRole($user, 'cliente_minorista') || $this->authorization->hasRole($user, 'cliente_mayorista')) {
+            // Guarda en $rolesCliente el resultado necesario para continuar esta operacion.
+            $rolesCliente = collect($tiposCliente)
+                ->map(static fn (string $tipo): string => 'cliente_'.$tipo)
+                ->all();
+
+            $query
+                ->whereHas('user.customer', fn (Builder $builder): Builder => $builder->whereIn('tipo', $tiposCliente))
+                ->whereHas('user.rolesVigentes', fn (Builder $builder): Builder => $builder->whereIn('roles.codigo', $rolesCliente));
+        } elseif ($this->authorization->allows($user, 'gestion.pedidos.consultar') || $this->authorization->allows($user, 'gestion.cotizaciones.consultar')) {
             $query->whereBelongsTo($request->user(), 'user');
         } else {
+            // Detiene la solicitud si se cumple la validacion de seguridad indicada.
             abort(403);
         }
 
-        return view('publico.comercio.pedidos', ['orders' => $query->paginate(20)]);
+        // Guarda en $orders el resultado necesario para continuar esta operacion.
+        $orders = $query->paginate(20)->withQueryString();
+        // Guarda en $presentationOrders el resultado necesario para continuar esta operacion.
+        $presentationOrders = $orders->getCollection()
+            ->mapWithKeys(fn (Pedido $order): array => [$order->id => $this->presentacionPedido($order)])
+            ->all();
+
+        // Devuelve la vista 'publico.comercio.pedidos-cuenta' con los datos preparados por este controlador.
+        return view('publico.comercio.pedidos-cuenta', [
+            'orders' => $orders,
+            'presentationOrders' => $presentationOrders,
+        ]);
     }
 
-    private function adminIndex(Request $request): View
+    /**
+     * Presenta el índice administrativo de pedidos.
+     *
+     * @param  mixed  $request  Parámetro recibido por la operación.
+     * @return View Resultado de la operación.
+     */
+    private function indiceAdministracion(Request $request): View
     {
-        $filters = $this->adminFilters($request);
-        $orders = $this->adminOrderQuery($request, $filters)
+        // Guarda en $filters el resultado necesario para continuar esta operacion.
+        $filters = $this->filtrosAdministracion($request);
+        // Guarda en $orders el resultado necesario para continuar esta operacion.
+        $orders = $this->consultaPedidosAdministracion($request, $filters)
             ->with([
                 'user:id,nombre,correo,rol',
                 'details.product:id,nombre,marca,url_imagen',
@@ -68,66 +123,229 @@ class PedidoController extends Controller
             ->latest('id')
             ->paginate($filters['por_pagina'])
             ->withQueryString();
-        $statusCounts = $this->scopedOrders($request)
+        // Guarda en $statusCounts el resultado necesario para continuar esta operacion.
+        $statusCounts = $this->pedidosEnAlcance($request)
             ->selectRaw('estado, COUNT(*) as total')
             ->groupBy('estado')
             ->pluck('total', 'estado');
+        // Guarda en $totalOrders el resultado necesario para continuar esta operacion.
         $totalOrders = (int) $statusCounts->sum();
-        $todayOrders = $this->scopedOrders($request)->whereDate('creado_en', today())->count();
-        $yesterdayOrders = $this->scopedOrders($request)->whereDate('creado_en', today()->subDay())->count();
+        // Guarda en $todayOrders el resultado necesario para continuar esta operacion.
+        $todayOrders = $this->pedidosEnAlcance($request)->whereDate('creado_en', today())->count();
+        // Guarda en $yesterdayOrders el resultado necesario para continuar esta operacion.
+        $yesterdayOrders = $this->pedidosEnAlcance($request)->whereDate('creado_en', today()->subDay())->count();
+        // Guarda en $paidOrders el resultado necesario para continuar esta operacion.
         $paidOrders = null;
-        $pendingOrders = $this->countStatuses($statusCounts, ['Pendiente']);
-        $shippingOrders = $this->countStatuses($statusCounts, ['Enviado']);
-        $deliveredOrders = $this->countStatuses($statusCounts, ['Entregado']);
-        $cancelledOrders = $this->countStatuses($statusCounts, ['Cancelado']);
-        $statusSummary = $this->statusSummary($statusCounts, $totalOrders);
-        $customerSummary = $this->customerSummary($request, $totalOrders);
+        // Guarda en $pendingOrders el resultado necesario para continuar esta operacion.
+        $pendingOrders = $this->contarEstados($statusCounts, ['Pendiente']);
+        // Guarda en $shippingOrders el resultado necesario para continuar esta operacion.
+        $shippingOrders = $this->contarEstados($statusCounts, ['Enviado']);
+        // Guarda en $deliveredOrders el resultado necesario para continuar esta operacion.
+        $deliveredOrders = $this->contarEstados($statusCounts, ['Entregado']);
+        // Guarda en $cancelledOrders el resultado necesario para continuar esta operacion.
+        $cancelledOrders = $this->contarEstados($statusCounts, ['Cancelado']);
+        // Guarda en $staleOrders el resultado necesario para continuar esta operacion.
+        $staleOrders = $this->pedidosEnAlcance($request)
+            ->whereNotIn('estado', ['Entregado', 'Cancelado'])
+            ->where('creado_en', '<', now()->subHours(48))
+            ->count();
+        // Guarda en $statusSummary el resultado necesario para continuar esta operacion.
+        $statusSummary = $this->resumenEstados($statusCounts, $totalOrders);
+        // Guarda en $resumenCliente el resultado necesario para continuar esta operacion.
+        $resumenCliente = $this->resumenCliente($request, $totalOrders);
+        // Guarda en $recentOrders el resultado necesario para continuar esta operacion.
+        $recentOrders = $this->pedidosEnAlcance($request)
+            ->with(['user:id,nombre,correo', 'details.product:id,nombre,marca,url_imagen'])
+            ->latest('creado_en')
+            ->latest('id')
+            ->limit(5)
+            ->get();
+        // Guarda en $presentationOrders el resultado necesario para continuar esta operacion.
+        $presentationOrders = $orders->getCollection()
+            ->concat($recentOrders)
+            ->unique('id')
+            ->mapWithKeys(fn (Pedido $order): array => [$order->id => $this->presentacionPedido($order)])
+            ->all();
 
-        return view('publico.comercio.pedidos', [
+        // Devuelve la vista 'gestion.comercial.pedidos.listar' con los datos preparados por este controlador.
+        return view('gestion.comercial.pedidos.listar', [
             'orders' => $orders,
-            'adminView' => true,
+            'layout' => 'layouts.panel.principal',
+            'canAccessAdminOrders' => true,
             'filters' => $filters,
             'totalOrders' => $totalOrders,
             'todayOrders' => $todayOrders,
-            'todayOrdersTrend' => $this->trendPercent($todayOrders, $yesterdayOrders),
+            'todayOrdersTrend' => $this->porcentajeTendencia($todayOrders, $yesterdayOrders),
             'pendingOrders' => $pendingOrders,
             'paidOrders' => $paidOrders,
             'shippingOrders' => $shippingOrders,
             'deliveredOrders' => $deliveredOrders,
             'cancelledOrders' => $cancelledOrders,
             'statusSummary' => $statusSummary,
-            'customerSummary' => $customerSummary,
-            'recentOrders' => $this->scopedOrders($request)
-                ->with(['user:id,nombre,correo', 'details.product:id,nombre,marca,url_imagen'])
-                ->latest('creado_en')
-                ->latest('id')
-                ->limit(5)
-                ->get(),
-            'staleOrders' => $this->scopedOrders($request)
+            'customerSummary' => $resumenCliente,
+            'presentationOrders' => $presentationOrders,
+            'donutStyle' => $this->estiloDonut($statusSummary),
+            'alerts' => $this->alertas($pendingOrders, $cancelledOrders, $staleOrders),
+            'recentOrders' => $recentOrders,
+            'staleOrders' => $this->pedidosEnAlcance($request)
                 ->whereNotIn('estado', ['Entregado', 'Cancelado'])
                 ->where('creado_en', '<', now()->subHours(48))
                 ->count(),
         ]);
     }
 
+    /** @return array{status:array{label:string,class:string},shipping:array{label:string,class:string},payment:array{label:string,class:string},initials:string,image:?string,date:string,time:string,datetime:string,activity_icon:string} */
+    private function presentacionPedido(Pedido $order): array
+    {
+        // Guarda en $status el resultado necesario para continuar esta operacion.
+        $status = $this->estadoPresentacion((string) $order->estado);
+        // Guarda en $product el resultado necesario para continuar esta operacion.
+        $product = $order->details->first()?->product;
+        // Guarda en $localDate el resultado necesario para continuar esta operacion.
+        $localDate = $order->creado_en?->copy()->setTimezone(config('app.timezone'));
+
+        return [
+            'status' => $status,
+            'shipping' => $this->envioPara((string) $order->estado),
+            'payment' => ['label' => 'No verificado', 'class' => 'muted'],
+            'initials' => $this->inicialesPara($order->user?->nombre ?: $order->cliente_invitado_nombre),
+            'image' => $this->imagenProducto($product?->url_imagen),
+            'date' => $this->fechaPedido($order->creado_en),
+            'time' => $localDate?->format('H:i') ?? '—',
+            'datetime' => $localDate?->format('d/m/Y H:i') ?? 'Sin fecha',
+            'activity_icon' => match ((string) $order->estado) {
+                'Entregado' => 'check2',
+                'Cancelado' => 'x-lg',
+                'Enviado' => 'truck',
+                'En proceso' => 'box-seam',
+                default => 'cart3',
+            },
+        ];
+    }
+
+    /** @return array{label:string,class:string} */
+    private function estadoPresentacion(string $status): array
+    {
+        return match ($status) {
+            'Pendiente' => ['label' => 'Pendiente', 'class' => 'pending'],
+            'En proceso' => ['label' => 'En preparación', 'class' => 'preparing'],
+            'Enviado' => ['label' => 'Enviado', 'class' => 'sent'],
+            'Entregado' => ['label' => 'Entregado', 'class' => 'delivered'],
+            'Cancelado' => ['label' => 'Cancelado', 'class' => 'cancelled'],
+            default => ['label' => $status, 'class' => 'muted'],
+        };
+    }
+
+    /** @return array{label:string,class:string} */
+    private function envioPara(string $status): array
+    {
+        return match ($status) {
+            'Pendiente' => ['label' => 'Por preparar', 'class' => 'muted'],
+            'En proceso' => ['label' => 'En preparación', 'class' => 'sent'],
+            'Enviado' => ['label' => 'En tránsito', 'class' => 'sent'],
+            'Entregado' => ['label' => 'Entregado', 'class' => 'delivered'],
+            'Cancelado' => ['label' => 'Cancelado', 'class' => 'cancelled'],
+            default => ['label' => 'Sin información', 'class' => 'muted'],
+        };
+    }
+
+    private function inicialesPara(?string $name): string
+    {
+        // Guarda en $parts el resultado necesario para continuar esta operacion.
+        $parts = preg_split('/\s+/', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY);
+
+        return collect(array_slice($parts ?: ['CL'], 0, 2))
+            ->map(static fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
+            ->implode('');
+    }
+
+    private function imagenProducto(?string $path): ?string
+    {
+        // Comprueba la condicion ! $path antes de ejecutar este bloque.
+        if (! $path) {
+            return null;
+        }
+
+        return str_starts_with($path, 'http') ? $path : asset(ltrim($path, '/'));
+    }
+
+    private function fechaPedido(?Carbon $date): string
+    {
+        // Comprueba la condicion ! $date antes de ejecutar este bloque.
+        if (! $date) {
+            return 'Sin fecha';
+        }
+
+        // Guarda en $date el resultado necesario para continuar esta operacion.
+        $date = $date->copy()->setTimezone(config('app.timezone'));
+        $months = [1 => 'ene.', 2 => 'feb.', 3 => 'mar.', 4 => 'abr.', 5 => 'may.', 6 => 'jun.', 7 => 'jul.', 8 => 'ago.', 9 => 'sep.', 10 => 'oct.', 11 => 'nov.', 12 => 'dic.'];
+
+        return $date->format('d').' '.$months[(int) $date->format('n')].' '.$date->format('Y');
+    }
+
+    /** @param array<int, array{label:string,count:int,percent:float,color:string,key:string}> $summary */
+    private function estiloDonut(array $summary): string
+    {
+        $palette = ['yellow' => '#f5a900', 'blue' => '#2b8df3', 'purple' => '#7137e8', 'green' => '#08a66b', 'red' => '#ef334f'];
+        // Agrupa en $segments los datos que se utilizaran en la siguiente operacion.
+        $segments = [];
+        // Guarda en $start el resultado necesario para continuar esta operacion.
+        $start = 0;
+
+        // Recorre $summary as $item y procesa cada elemento de la coleccion.
+        foreach ($summary as $item) {
+            // Guarda en $end el resultado necesario para continuar esta operacion.
+            $end = $start + $item['percent'];
+            $segments[] = $palette[$item['color']].' '.$start.'% '.$end.'%';
+            // Guarda en $start el resultado necesario para continuar esta operacion.
+            $start = $end;
+        }
+
+        return 'background: conic-gradient('.implode(', ', $segments ?: ['#dce8f5 0% 100%']).');';
+    }
+
+    /** @return array<int, array{show:bool,icon:string,class:string,title:string,detail:string}> */
+    private function alertas(int $pendingOrders, int $cancelledOrders, int $staleOrders): array
+    {
+        return [
+            ['show' => $pendingOrders > 0, 'icon' => 'exclamation-triangle', 'class' => 'warning', 'title' => number_format($pendingOrders).' pedidos pendientes', 'detail' => 'Requieren atención inmediata.'],
+            ['show' => $cancelledOrders > 0, 'icon' => 'bag-x', 'class' => 'danger', 'title' => number_format($cancelledOrders).' pedidos cancelados', 'detail' => 'Revisa los reembolsos y el stock.'],
+            ['show' => $staleOrders > 0, 'icon' => 'bell', 'class' => 'purple', 'title' => number_format($staleOrders).' pedidos sin movimiento', 'detail' => 'Sin actualización en 48 horas.'],
+        ];
+    }
+
+    /**
+     * Genera la salida exportable de la información disponible.
+     *
+     * @param  mixed  $request  Parámetro recibido por la operación.
+     * @param  mixed  $format  Parámetro recibido por la operación.
+     * @param  mixed  $exportador  Parámetro recibido por la operación.
+     * @param  mixed  $auditoria  Parámetro recibido por la operación.
+     * @return Response|StreamedResponse Resultado de la operación.
+     */
     public function export(Request $request, string $format, ExportadorTabular $exportador, RegistradorAuditoria $auditoria): Response|StreamedResponse
     {
+        // Detiene la solicitud si se cumple la validacion de seguridad indicada.
         abort_unless(in_array($format, ['csv', 'excel', 'pdf'], true), 422, 'Formato de exportación no permitido.');
-        abort_unless($this->authorization->hasRole($request->user(), 'administrador'), 403);
+        // Detiene la solicitud si se cumple la validacion de seguridad indicada.
+        abort_unless($this->authorization->allowsGlobal($request->user(), 'gestion.seguridad.consultar'), 403);
         $this->authorization->assertAllowed($request->user(), 'gestion.pedidos.exportar');
-        $filtros = $this->adminFilters($request);
-        $pedidos = $this->adminOrderQuery($request, $filtros)
+        // Guarda en $filtros el resultado necesario para continuar esta operacion.
+        $filtros = $this->filtrosAdministracion($request);
+        // Guarda en $pedidos el resultado necesario para continuar esta operacion.
+        $pedidos = $this->consultaPedidosAdministracion($request, $filtros)
             ->with('user:id,nombre,correo')
             ->orderBy('creado_en')->orderBy('id')->get();
         $filas = $pedidos->map(static fn (Pedido $pedido): array => [
             $pedido->id,
-            $pedido->user?->nombre ?? 'Cliente eliminado',
-            $pedido->user?->correo ?? '—',
+            $pedido->user?->nombre ?: ($pedido->cliente_invitado_nombre ?: 'Cliente invitado'),
+            $pedido->user?->correo ?: ($pedido->cliente_invitado_correo ?: '—'),
             $pedido->canal ?? '—',
             $pedido->total,
             $pedido->estado,
             $pedido->creado_en,
         ])->all();
+        // Guarda en $respuesta el resultado necesario para continuar esta operacion.
         $respuesta = $exportador->download($format, 'pedidos-online', ['ID', 'Cliente', 'Correo', 'Canal', 'Total', 'Estado', 'Creado en'], $filas, [
             'title' => 'PEDIDOS ONLINE',
             'subtitle' => 'Datos reales filtrados desde MariaDB.',
@@ -147,20 +365,101 @@ class PedidoController extends Controller
         return $respuesta;
     }
 
-    public function show(Pedido $order): View
+    /**
+     * Recupera y presenta el detalle de la información solicitada.
+     *
+     * @param  mixed  $order  Parámetro recibido por la operación.
+     * @return View Resultado de la operación.
+     */
+    public function show(Request $request, Pedido $order): View
     {
         $order->loadMissing('user');
+        // Solicita al servicio o dependencia la operacion indicada en esta instruccion.
         $this->authorize('view', $order);
 
-        return view('publico.comercio.pedido', ['order' => $order->load('details.product', 'user')]);
+        // Obtiene en $isPanel la informacion de la solicitud o del usuario actual.
+        $isPanel = $this->authorization->allowsGlobal($request->user(), 'gestion.seguridad.consultar')
+            || $this->authorization->allowsGlobal($request->user(), 'gestion.ventas.consultar')
+            || $this->authorization->allowsGlobal($request->user(), 'gestion.cotizaciones.consultar');
+
+        // Devuelve la vista 'publico.comercio.confirmacion' con los datos preparados por este controlador.
+        return view('publico.comercio.confirmacion', [
+            'order' => $order->load('details.product', 'user', 'payments.medioPago'),
+            'isPanel' => $isPanel,
+            'statusOptions' => ['Pendiente', 'En proceso', 'Enviado', 'Entregado', 'Cancelado'],
+        ]);
     }
 
+    /**
+     * Descarga el comprobante PDF de un pedido autenticado o de un invitado con token.
+     *
+     * @param  Request  $request  Solicitud con usuario autenticado o token público.
+     * @param  Pedido  $order  Pedido cuyo comprobante se solicita.
+     * @return Response|StreamedResponse Documento PDF del pedido.
+     */
+    public function pdf(Request $request, Pedido $order): Response|StreamedResponse
+    {
+        if ($request->user() !== null) {
+            $order->loadMissing('user');
+            $this->authorize('view', $order);
+        } else {
+            $token = $request->string('token')->toString();
+            abort_unless(preg_match('/^[a-f0-9]{64}$/', $token) === 1, 404);
+            abort_unless($order->usuario_id === null && hash_equals((string) $order->token_acceso_publico, hash('sha256', 'guest:'.$token)), 404);
+        }
+
+        $order->load('details.product');
+        $shipping = Schema::hasTable('envios_pedidos')
+            ? EnvioPedido::query()->where('pedido_id', $order->getKey())->first()
+            : null;
+        $address = $order->direccion_entrega_snapshot ?? [];
+        $customer = $order->user?->nombre ?: ($order->cliente_invitado_nombre ?: 'Cliente invitado');
+        $email = $order->user?->correo ?: ($order->cliente_invitado_correo ?: 'Sin correo');
+        $trackingCode = $shipping?->codigo ?: 'CELL-'.str_pad((string) $order->getKey(), 6, '0', STR_PAD_LEFT);
+        $rows = $order->details->map(fn ($line): array => [
+            $line->product?->nombre ?: 'Producto no disponible',
+            (int) $line->cantidad,
+            'S/ '.number_format((float) $line->precio_unitario, 2),
+            'S/ '.number_format((float) $line->precio_unitario * (int) $line->cantidad, 2),
+        ])->all();
+
+        return $this->exporter->download('pdf', 'pedido-'.$order->id, ['Producto', 'Cantidad', 'Precio unitario', 'Subtotal'], $rows, [
+            'brand' => 'TECHNOLOGY CELL',
+            'company' => 'CELL SAC — Technology CELL',
+            'title' => 'DETALLE DEL PEDIDO #'.$order->id,
+            'subtitle' => 'Comprobante de compra y seguimiento.',
+            'module' => 'Comercio',
+            'report_name' => 'Detalle del pedido',
+            'generated_by' => $customer,
+            'scope' => 'Correo: '.$email,
+            'observations' => [
+                'Fecha: '.($order->creado_en?->format('d/m/Y H:i') ?? 'No disponible'),
+                'Código de seguimiento: '.$trackingCode,
+                'Dirección de entrega: '.($address['direccion'] ?? 'Por coordinar'),
+                'Referencia: '.($address['referencia'] ?? 'Sin referencia'),
+                'Estado: '.$order->estado,
+            ],
+            'summary_row' => ['TOTAL', '', '', 'S/ '.number_format((float) $order->total, 2)],
+            'orientation' => 'portrait',
+        ]);
+    }
+
+    /**
+     * Actualiza la información existente con los datos recibidos.
+     *
+     * @param  mixed  $request  Parámetro recibido por la operación.
+     * @param  mixed  $order  Parámetro recibido por la operación.
+     * @return RedirectResponse Resultado de la operación.
+     */
     public function updateStatus(ActualizarEstadoPedidoRequest $request, Pedido $order): RedirectResponse
     {
         $order->loadMissing('user');
+        // Solicita al servicio o dependencia la operacion indicada en esta instruccion.
         $this->authorize('updateStatus', $order);
-        $this->orderService->updateStatus($order, $request->user(), $request->validated('estado'), $request->ip());
+        // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
+        $this->orderService->actualizarEstado($order, $request->user(), $request->validated('estado'), $request->ip());
 
+        // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
         return back()->with('status', 'Estado de pedido actualizado.');
     }
 
@@ -168,9 +467,9 @@ class PedidoController extends Controller
      * @param  array{buscar:?string,estado:?string,periodo:string,canal:?string,por_pagina:int}  $filters
      * @return Builder<Pedido>
      */
-    private function adminOrderQuery(Request $request, array $filters): Builder
+    private function consultaPedidosAdministracion(Request $request, array $filters): Builder
     {
-        return $this->scopedOrders($request)
+        return $this->pedidosEnAlcance($request)
             ->when($filters['buscar'], function (Builder $query, string $search): void {
                 $query->where(function (Builder $searchQuery) use ($search): void {
                     $searchQuery
@@ -188,11 +487,13 @@ class PedidoController extends Controller
     /**
      * @return array{buscar:?string,estado:?string,periodo:string,canal:?string,por_pagina:int}
      */
-    private function adminFilters(Request $request): array
+    private function filtrosAdministracion(Request $request): array
     {
+        // Guarda en $validatedChannel el resultado necesario para continuar esta operacion.
         $validatedChannel = $request->validate([
             'canal' => ['nullable', 'string', 'max:30'],
         ])['canal'] ?? null;
+        // Agrupa en $statusMap los datos que se utilizaran en la siguiente operacion.
         $statusMap = [
             'pendiente' => 'Pendiente',
             'en_proceso' => 'En proceso',
@@ -200,9 +501,13 @@ class PedidoController extends Controller
             'entregado' => 'Entregado',
             'cancelado' => 'Cancelado',
         ];
+        // Guarda en $status el resultado necesario para continuar esta operacion.
         $status = trim($request->string('estado')->toString());
+        // Guarda en $period el resultado necesario para continuar esta operacion.
         $period = trim($request->string('periodo')->toString());
+        // Guarda en $perPage el resultado necesario para continuar esta operacion.
         $perPage = $request->integer('por_pagina', 10);
+        // Guarda en $search el resultado necesario para continuar esta operacion.
         $search = trim($request->string('buscar')->toString());
 
         return [
@@ -218,7 +523,7 @@ class PedidoController extends Controller
      * @param  Collection<string, int|string>  $statusCounts
      * @param  array<int, string>  $statuses
      */
-    private function countStatuses(Collection $statusCounts, array $statuses): int
+    private function contarEstados(Collection $statusCounts, array $statuses): int
     {
         return array_sum(array_map(static fn (string $status): int => (int) $statusCounts->get($status, 0), $statuses));
     }
@@ -227,8 +532,9 @@ class PedidoController extends Controller
      * @param  Collection<string, int|string>  $statusCounts
      * @return array<int, array{label:string,count:int,percent:float,color:string,key:string}>
      */
-    private function statusSummary(Collection $statusCounts, int $totalOrders): array
+    private function resumenEstados(Collection $statusCounts, int $totalOrders): array
     {
+        // Agrupa en $statuses los datos que se utilizaran en la siguiente operacion.
         $statuses = [
             ['key' => 'Pendiente', 'label' => 'Pendientes', 'color' => 'yellow'],
             ['key' => 'En proceso', 'label' => 'En preparación', 'color' => 'blue'],
@@ -238,6 +544,7 @@ class PedidoController extends Controller
         ];
 
         return array_map(function (array $status) use ($statusCounts, $totalOrders): array {
+            // Guarda en $count el resultado necesario para continuar esta operacion.
             $count = (int) $statusCounts->get($status['key'], 0);
 
             return $status + [
@@ -250,10 +557,10 @@ class PedidoController extends Controller
     /**
      * @return array<int, array{label:string,count:int,percent:float,color:string}>
      */
-    private function customerSummary(Request $request, int $totalOrders): array
+    private function resumenCliente(Request $request, int $totalOrders): array
     {
-        $minoristOrders = $this->scopedOrders($request)->whereHas('user.rolesVigentes', fn (Builder $query): Builder => $query->where('codigo', 'cliente_minorista'))->count();
-        $mayoristOrders = $this->scopedOrders($request)->whereHas('user.rolesVigentes', fn (Builder $query): Builder => $query->where('codigo', 'cliente_mayorista'))->count();
+        $minoristOrders = $this->pedidosEnAlcance($request)->whereHas('user.rolesVigentes', fn (Builder $query): Builder => $query->where('codigo', 'cliente_minorista'))->count();
+        $mayoristOrders = $this->pedidosEnAlcance($request)->whereHas('user.rolesVigentes', fn (Builder $query): Builder => $query->where('codigo', 'cliente_mayorista'))->count();
 
         return array_map(
             static fn (string $label, int $count, string $color): array => [
@@ -269,13 +576,21 @@ class PedidoController extends Controller
     }
 
     /** @return Builder<Pedido> */
-    private function scopedOrders(Request $request): Builder
+    private function pedidosEnAlcance(Request $request): Builder
     {
         return $this->authorization->scopeRecordsFor(Pedido::query(), $request->user(), 'gestion.pedidos.consultar', 'usuario_id');
     }
 
-    private function trendPercent(int $current, int $previous): ?float
+    /**
+     * Ejecuta la operación trendPercent definida por la clase PedidoController.
+     *
+     * @param  mixed  $current  Parámetro recibido por la operación.
+     * @param  mixed  $previous  Parámetro recibido por la operación.
+     * @return mixed Resultado de la operación.
+     */
+    private function porcentajeTendencia(int $current, int $previous): ?float
     {
+        // Comprueba la condicion $previous === 0 antes de ejecutar este bloque.
         if ($previous === 0) {
             return null;
         }

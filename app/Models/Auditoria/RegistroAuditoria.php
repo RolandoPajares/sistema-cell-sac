@@ -6,10 +6,17 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Define la responsabilidad de la clase RegistroAuditoria dentro de su módulo.
+ *
+ * La clase mantiene la responsabilidad que le corresponde dentro de la arquitectura actual.
+ */
 class RegistroAuditoria extends Model
 {
+    // Usa la tabla 'registros_auditoria' como origen de los registros de este modelo.
     protected $table = 'registros_auditoria';
 
+    // Define los campos que pueden asignarse de forma masiva desde formularios o servicios.
     protected $fillable = [
         'usuario_id', 'accion', 'entidad', 'entidad_id', 'valores_anteriores',
         'valores_nuevos', 'direccion_ip', 'creado_en',
@@ -21,6 +28,11 @@ class RegistroAuditoria extends Model
 
     public $timestamps = false;
 
+    /**
+     * Ejecuta la operación casts definida por la clase RegistroAuditoria.
+     *
+     * @return array Resultado de la operación.
+     */
     protected function casts(): array
     {
         return [
@@ -32,6 +44,11 @@ class RegistroAuditoria extends Model
         ];
     }
 
+    /**
+     * Ejecuta la operación user definida por la clase RegistroAuditoria.
+     *
+     * @return BelongsTo Resultado de la operación.
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'usuario_id');

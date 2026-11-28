@@ -1,8 +1,12 @@
-@extends('layouts.tienda')
+@extends('layouts.tienda.principal')
 
+
+{{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('title', 'Contacto | MD Technology Cell')
+{{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('body_class', 'modulo-contacto')
 
+{{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('content')
     <section class="contacto-banner">
         <div class="container contacto-banner-grid">
@@ -27,7 +31,9 @@
     <section class="container contacto-seccion" id="formulario">
         <div class="contacto-formulario">
             <div class="contacto-formulario-titulo"><i class="bi bi-chat-square-text"></i><div><h2>Envíanos tu consulta</h2><p>Cuéntanos qué producto buscas o en qué te podemos ayudar.</p></div></div>
+{{-- formulario que recopila datos y los envia a la ruta indicada. --}}
             <form method="post" action="{{ route('pages.contact.store') }}">
+{{-- proteccion CSRF que valida el origen del formulario. --}}
                 @csrf
                 <div class="contacto-dos-campos">
                     <div class="form-group">
@@ -90,8 +96,8 @@
             </form>
         </div>
         <div class="contacto-mapa" id="mapa">
-            <div class="contacto-mapa-dibujo"><div class="contacto-pin"><i class="bi bi-geo-alt-fill"></i><span>MD Technology Cell</span></div></div>
-            <div class="contacto-mapa-pie"><div><b>MD Technology Digital Cell</b><small>Jr. Amazonas 563, Bagua</small></div><a class="btn btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=Bagua%2C%20Amazonas" target="_blank" rel="noopener noreferrer"><i class="bi bi-sign-turn-right"></i> Ver en Google Maps</a></div>
+            <iframe class="contacto-mapa-iframe" src="https://www.google.com/maps?q=Jr.%20Amazonas%20563%2C%20Bagua%2C%20Amazonas%2C%20Per%C3%BA&amp;output=embed" title="Ubicación de MD Technology Digital Cell en Google Maps" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+            <div class="contacto-mapa-pie"><div><b>MD Technology Digital Cell</b><small>Jr. Amazonas 563, Bagua</small></div><a class="btn btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=Jr.%20Amazonas%20563%2C%20Bagua%2C%20Amazonas%2C%20Per%C3%BA" target="_blank" rel="noopener noreferrer"><i class="bi bi-sign-turn-right"></i> Ver en Google Maps</a></div>
         </div>
     </section>
 

@@ -1,10 +1,10 @@
 <?php
 
-use App\Http\Controllers\Paneles\Administrador\DashboardGlobalPedidosController;
+use App\Http\Controllers\Gestion\Analitica\DashboardGlobal\DashboardGlobalPedidosController;
 use App\Models\User;
-use App\Servicios\ExportadorTabular;
-use App\Servicios\RegistradorAuditoria;
-use App\Servicios\ServicioAutorizacion;
+use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
+use App\Servicios\Compartidos\Exportacion\ExportadorTabular;
+use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +13,11 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+/**
+ * Ejecuta la operación preparePedidosDashboardAuthorization definida por la clase DashboardGlobalPedidosTest.
+ *
+ * @return void Resultado de la operación.
+ */
 function preparePedidosDashboardAuthorization(): void
 {
     Schema::create('empresas', function (Blueprint $table): void {
@@ -81,11 +86,15 @@ function preparePedidosDashboardAuthorization(): void
     DB::table('modulos')->insert(['id' => 1, 'habilitado' => true]);
     DB::table('permisos')->insert([
         ['id' => 1, 'codigo' => 'gestion.panel.consultar', 'modulo_id' => 1, 'activo' => true],
-        ['id' => 2, 'codigo' => 'gestion.reportes.exportar', 'modulo_id' => 1, 'activo' => true],
+        ['id' => 2, 'codigo' => 'gestion.analitica.reportes.exportar', 'modulo_id' => 1, 'activo' => true],
+        ['id' => 3, 'codigo' => 'gestion.seguridad.consultar', 'modulo_id' => 1, 'activo' => true],
+        ['id' => 4, 'codigo' => 'gestion.organizacion.consultar', 'modulo_id' => 1, 'activo' => true],
     ]);
     DB::table('roles_permisos')->insert([
         ['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'empresa'],
         ['rol_id' => 1, 'permiso_id' => 2, 'alcance' => 'empresa'],
+        ['rol_id' => 1, 'permiso_id' => 3, 'alcance' => 'empresa'],
+        ['rol_id' => 1, 'permiso_id' => 4, 'alcance' => 'empresa'],
     ]);
     DB::table('usuarios_roles')->insert(['usuario_id' => 1, 'rol_id' => 1, 'activo' => true]);
 }

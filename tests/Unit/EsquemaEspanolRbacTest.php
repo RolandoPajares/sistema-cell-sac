@@ -1,13 +1,13 @@
 <?php
 
-use App\Http\Controllers\Gestion\Compras\CompraController;
-use App\Http\Controllers\Gestion\DevolucionesGarantias\DevolucionGarantiaController;
-use App\Http\Controllers\Gestion\Ventas\VentaController;
-use App\Http\Controllers\Paneles\ClienteMinorista\DashboardController as DashboardClienteMinorista;
+use App\Http\Controllers\Gestion\Comercial\Compras\CompraController;
+use App\Http\Controllers\Gestion\Comercial\DevolucionesGarantias\DevolucionGarantiaController;
+use App\Http\Controllers\Gestion\Comercial\Ventas\VentaController;
+use App\Http\Controllers\Paneles\PanelDashboardController;
 use App\Http\Controllers\Paneles\ResolutorDashboard;
 use App\Http\Middleware\RegistrarSesionUsuario;
-use App\Http\Requests\AjustarInventarioRequest;
-use App\Http\Requests\FiltroVentaRequest;
+use App\Http\Requests\Gestion\Comercial\Ventas\FiltroVentaRequest;
+use App\Http\Requests\Gestion\InventarioLogistica\ExistenciasMovimientos\AjustarInventarioRequest;
 use App\Models\Auditoria\RegistroAuditoria;
 use App\Models\Catalogo\Producto;
 use App\Models\Comercio\DevolucionGarantia;
@@ -16,14 +16,14 @@ use App\Models\Comercio\Venta;
 use App\Models\Compras\Compra;
 use App\Models\User;
 use App\Policies\PedidoPolicy;
-use App\Servicios\ConsultaVentas;
-use App\Servicios\ServicioAutorizacion;
-use App\Servicios\ServicioCatalogo;
-use App\Servicios\ServicioCompras;
-use App\Servicios\ServicioInventario;
-use App\Servicios\ServicioMenuDinamico;
-use App\Servicios\ServicioPedidos;
-use App\Servicios\ServicioVentas;
+use App\Servicios\Compartidos\Catalogo\ServicioCatalogo;
+use App\Servicios\Compartidos\Comercial\ConsultaVentas;
+use App\Servicios\Compartidos\Comercio\ServicioPedidos;
+use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Compartidos\Seguridad\ServicioMenuDinamico;
+use App\Servicios\Gestion\Comercial\Compras\ServicioCompras;
+use App\Servicios\Gestion\Comercial\Ventas\ServicioVentas;
+use App\Servicios\Gestion\InventarioLogistica\ServicioInventario;
 use Database\Seeders\RbacInicialSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
@@ -341,7 +341,7 @@ it('denies a legacy administrator when RBAC is not initialized', function (): vo
         ->and($authorization->allowsGlobal($user, 'gestion.pedidos.consultar'))->toBeFalse();
 
     $this->actingAs($user)->get(route('orders.index'))->assertForbidden();
-    expect(fn () => app(ServicioPedidos::class)->checkout($user, [1 => 1], null, null, str_repeat('a', 64)))
+    expect(fn () => app(ServicioPedidos::class)->finalizarCompra($user, [1 => 1], null, null, str_repeat('a', 64)))
         ->toThrow(HttpException::class);
 });
 
@@ -351,8 +351,46 @@ it('selects the dashboard from assigned roles instead of the legacy role field',
     DB::table('permisos')->insert(['id' => 1, 'modulo_id' => 1, 'codigo' => 'gestion.pedidos.consultar']);
     DB::table('roles')->insert(['id' => 1, 'codigo' => 'cliente_minorista', 'nombre' => 'Cliente', 'alcance_permitido' => 'propio']);
     DB::table('usuarios_roles')->insert(['usuario_id' => $user->id, 'rol_id' => 1]);
+    DB::table('roles_permisos')->insert(['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'propio']);
 
-    expect(app(ResolutorDashboard::class)->for($user))->toBeInstanceOf(DashboardClienteMinorista::class);
+    expect(app(ResolutorDashboard::class)->for($user))->toBeInstanceOf(PanelDashboardController::class);
+});
+
+it('resolves a newly persisted role without a hardcoded dashboard role map', function (): void {
+    $user = User::create(['nombre' => 'Operador', 'correo' => 'operador@example.test', 'password' => 'ClaveSegura123']);
+    DB::table('modulos')->insert(['id' => 1]);
+    DB::table('permisos')->insert(['id' => 1, 'modulo_id' => 1, 'codigo' => 'gestion.productos.consultar']);
+    DB::table('roles')->insert(['id' => 1, 'codigo' => 'operador_catalogo', 'nombre' => 'Operador de catálogo', 'alcance_permitido' => 'propio']);
+    DB::table('usuarios_roles')->insert(['usuario_id' => $user->id, 'rol_id' => 1]);
+    DB::table('roles_permisos')->insert(['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'propio']);
+
+    expect(app(ResolutorDashboard::class)->for($user))->toBeInstanceOf(PanelDashboardController::class);
+});
+
+it('forbids the administrative dashboard URL for a user with only own-order permission', function (): void {
+    $user = User::create(['nombre' => 'Cliente', 'correo' => 'cliente-dashboard@example.test', 'password' => 'ClaveSegura123']);
+    DB::table('modulos')->insert(['id' => 1, 'codigo' => 'pedidos']);
+    DB::table('permisos')->insert(['id' => 1, 'modulo_id' => 1, 'codigo' => 'gestion.pedidos.consultar']);
+    DB::table('roles')->insert(['id' => 1, 'codigo' => 'cliente_pedidos', 'nombre' => 'Cliente pedidos', 'alcance_permitido' => 'propio']);
+    DB::table('usuarios_roles')->insert(['usuario_id' => $user->id, 'rol_id' => 1]);
+    DB::table('roles_permisos')->insert(['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'propio']);
+
+    expect(app(ServicioAutorizacion::class)->hasAnyPermission($user))->toBeTrue();
+
+    $this->actingAs($user)->get(route('management.dashboard'))->assertForbidden();
+});
+
+it('denies the dashboard when the effective permissions were revoked', function (): void {
+    $user = User::create(['nombre' => 'Revocado', 'correo' => 'revocado@example.test', 'password' => 'ClaveSegura123']);
+    DB::table('modulos')->insert(['id' => 1]);
+    DB::table('permisos')->insert(['id' => 1, 'modulo_id' => 1, 'codigo' => 'gestion.productos.consultar']);
+    DB::table('roles')->insert(['id' => 1, 'codigo' => 'rol_revocado', 'nombre' => 'Rol revocado', 'alcance_permitido' => 'propio']);
+    DB::table('usuarios_roles')->insert(['usuario_id' => $user->id, 'rol_id' => 1]);
+    DB::table('roles_permisos')->insert(['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'propio']);
+    DB::table('roles_permisos')->where('rol_id', 1)->delete();
+
+    expect(fn (): mixed => app(ResolutorDashboard::class)->for($user))
+        ->toThrow(HttpException::class);
 });
 
 it('initializes RBAC idempotently without assigning any roles to existing users', function (): void {
@@ -362,8 +400,10 @@ it('initializes RBAC idempotently without assigning any roles to existing users'
     app(RbacInicialSeeder::class)->run();
     $permissionCount = DB::table('permisos')->count();
     app(RbacInicialSeeder::class)->run();
+    DB::table('roles')->insert(['codigo' => 'operador_catalogo', 'nombre' => 'Operador de catálogo', 'alcance_permitido' => 'sede', 'es_sistema' => false, 'activo' => true]);
+    app(RbacInicialSeeder::class)->run();
 
-    expect(DB::table('roles')->count())->toBe(7)
+    expect(DB::table('roles')->count())->toBe(8)
         ->and($permissionCount)->toBeGreaterThan(0)
         ->and(DB::table('permisos')->count())->toBe($permissionCount)
         ->and(DB::table('usuarios_roles')->count())->toBe(0)
@@ -391,7 +431,7 @@ it('previsualizes and initializes RBAC with existing roles and an assigned admin
     ];
     $identificadoresRoles = [];
 
-    foreach (User::ROLES as $codigoRol) {
+    foreach (array_keys($alcancesPorRol) as $codigoRol) {
         $identificadoresRoles[$codigoRol] = DB::table('roles')->insertGetId([
             'codigo' => $codigoRol,
             'nombre' => $codigoRol,
@@ -736,7 +776,9 @@ it('limits a site role to its active assignment and never treats it as global', 
     DB::table('modulos')->insert(['id' => 1]);
     DB::table('roles')->insert(['id' => 1, 'codigo' => 'ventas_minoristas', 'nombre' => 'Ventas', 'alcance_permitido' => 'sede']);
     DB::table('permisos')->insert(['id' => 1, 'modulo_id' => 1, 'codigo' => 'gestion.pedidos.consultar']);
-    DB::table('roles_permisos')->insert(['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'sede']);
+    DB::table('roles_permisos')->insert([
+        ['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'sede'],
+    ]);
     DB::table('usuarios_sedes_roles')->insert(['usuario_id' => $user->id, 'sede_id' => 1, 'rol_id' => 1]);
     $authorization = app(ServicioAutorizacion::class);
 
@@ -753,15 +795,22 @@ it('limits a site role to its active assignment and never treats it as global', 
 it('excludes buyers with revoked RBAC roles from sales order access despite their legacy role', function (): void {
     $vendedor = User::create(['nombre' => 'Vendedor', 'correo' => 'vendedor@example.test', 'password' => 'ClaveSegura123', 'rol' => 'ventas_minoristas']);
     $cliente = User::create(['nombre' => 'Cliente', 'correo' => 'cliente@example.test', 'password' => 'ClaveSegura123', 'rol' => 'cliente_minorista']);
-    DB::table('empresas')->insert(['id' => 1, 'codigo' => 'principal']);
-    DB::table('sedes')->insert(['id' => 1, 'empresa_id' => 1]);
-    DB::table('modulos')->insert(['id' => 1]);
+    DB::table('empresas')->insert(['id' => 1, 'codigo' => 'principal', 'activo' => true]);
+    DB::table('sedes')->insert(['id' => 1, 'empresa_id' => 1, 'activa' => true]);
+    DB::table('modulos')->insert(['id' => 1, 'habilitado' => true]);
     DB::table('roles')->insert([
-        ['id' => 1, 'codigo' => 'ventas_minoristas', 'nombre' => 'Ventas', 'alcance_permitido' => 'sede'],
-        ['id' => 2, 'codigo' => 'cliente_minorista', 'nombre' => 'Cliente', 'alcance_permitido' => 'propio'],
+        ['id' => 1, 'codigo' => 'ventas_minoristas', 'nombre' => 'Ventas', 'alcance_permitido' => 'sede', 'activo' => true],
+        ['id' => 2, 'codigo' => 'cliente_minorista', 'nombre' => 'Cliente', 'alcance_permitido' => 'propio', 'activo' => true],
     ]);
-    DB::table('permisos')->insert(['id' => 1, 'modulo_id' => 1, 'codigo' => 'gestion.pedidos.consultar']);
-    DB::table('roles_permisos')->insert(['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'sede']);
+    DB::table('permisos')->insert([
+        ['id' => 1, 'modulo_id' => 1, 'codigo' => 'gestion.pedidos.consultar', 'activo' => true],
+        ['id' => 2, 'modulo_id' => 1, 'codigo' => 'gestion.ventas.consultar', 'activo' => true],
+    ]);
+    DB::table('roles_permisos')->insert([
+        ['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'sede'],
+        ['rol_id' => 1, 'permiso_id' => 2, 'alcance' => 'sede'],
+        ['rol_id' => 2, 'permiso_id' => 1, 'alcance' => 'propio'],
+    ]);
     DB::table('usuarios_sedes_roles')->insert(['usuario_id' => $vendedor->id, 'sede_id' => 1, 'rol_id' => 1]);
     DB::table('usuarios_roles')->insert(['usuario_id' => $cliente->id, 'rol_id' => 2]);
     DB::table('pedidos')->insert(['id' => 1, 'usuario_id' => $cliente->id, 'empresa_id' => 1, 'sede_id' => 1]);
@@ -985,7 +1034,7 @@ it('adjusts the warehouse balance to zero atomically without fabricating variant
     DB::table('productos')->insert(['id' => 1, 'nombre' => 'Producto de prueba', 'empresa_id' => 1, 'existencias' => 99]);
     DB::table('existencias_almacen')->insert(['id' => 1, 'almacen_id' => 1, 'producto_id' => 1, 'empresa_id' => 1, 'sede_id' => 1, 'cantidad_fisica' => 5, 'cantidad_reservada' => 0]);
 
-    $movement = app(ServicioInventario::class)->adjust(Producto::findOrFail(1), 'ajuste', 0, 'Conteo', $user);
+    $movement = app(ServicioInventario::class)->ajustar(Producto::findOrFail(1), 'ajuste', 0, 'Conteo', $user);
 
     expect((float) $movement->cantidad)->toBe(-5.0)
         ->and((int) DB::table('existencias_almacen')->where('id', 1)->value('cantidad_fisica'))->toBe(0)
@@ -993,25 +1042,25 @@ it('adjusts the warehouse balance to zero atomically without fabricating variant
         ->and(DB::table('registros_auditoria')->where('accion', 'inventory.adjusted')->count())->toBe(1)
         ->and(DB::table('variantes_productos')->count())->toBe(0);
 
-    $ajusteSinDiferencia = app(ServicioInventario::class)->adjust(Producto::findOrFail(1), 'ajuste', 0, 'Conteo repetido', $user);
+    $ajusteSinDiferencia = app(ServicioInventario::class)->ajustar(Producto::findOrFail(1), 'ajuste', 0, 'Conteo repetido', $user);
     expect($ajusteSinDiferencia)->toBeNull()
         ->and(DB::table('movimientos_inventario')->count())->toBe(1)
         ->and(DB::table('registros_auditoria')->count())->toBe(1);
 
     DB::table('existencias_almacen')->where('id', 1)->update(['cantidad_fisica' => 2, 'cantidad_reservada' => 1]);
-    expect(fn () => app(ServicioInventario::class)->adjust(Producto::findOrFail(1), 'ajuste', 0, 'Conteo', $user))
+    expect(fn () => app(ServicioInventario::class)->ajustar(Producto::findOrFail(1), 'ajuste', 0, 'Conteo', $user))
         ->toThrow(HttpException::class);
     expect((int) DB::table('existencias_almacen')->where('id', 1)->value('cantidad_fisica'))->toBe(2)
         ->and(DB::table('movimientos_inventario')->count())->toBe(1)
         ->and(DB::table('registros_auditoria')->count())->toBe(1);
 
     DB::table('productos')->insert(['id' => 2, 'nombre' => 'Producto nuevo', 'empresa_id' => 1, 'existencias' => 3]);
-    DB::transaction(fn () => app(ServicioInventario::class)->registerNewProduct(Producto::findOrFail(2), $user));
+    DB::transaction(fn () => app(ServicioInventario::class)->registrarProductoNuevo(Producto::findOrFail(2), $user));
     expect((int) DB::table('existencias_almacen')->where('producto_id', 2)->value('cantidad_fisica'))->toBe(0)
         ->and((int) DB::table('productos')->where('id', 2)->value('existencias'))->toBe(0)
         ->and(DB::table('movimientos_inventario')->count())->toBe(1)
         ->and(DB::table('variantes_productos')->count())->toBe(0);
-    app(ServicioInventario::class)->adjust(Producto::findOrFail(2), 'entrada', 3, 'Ingreso desde inventario', $user);
+    app(ServicioInventario::class)->ajustar(Producto::findOrFail(2), 'entrada', 3, 'Ingreso desde inventario', $user);
     expect((int) DB::table('existencias_almacen')->where('producto_id', 2)->value('cantidad_fisica'))->toBe(3)
         ->and(DB::table('movimientos_inventario')->count())->toBe(2);
 
@@ -1051,24 +1100,24 @@ it('adjusts the warehouse balance to zero atomically without fabricating variant
         ['rol_id' => 1, 'permiso_id' => 2, 'alcance' => 'sede'],
         ['rol_id' => 1, 'permiso_id' => 3, 'alcance' => 'sede'],
     ]);
-    $order = app(ServicioPedidos::class)->checkout($user, [2 => 1], null, null, str_repeat('a', 64));
+    $order = app(ServicioPedidos::class)->finalizarCompra($user, [2 => 1], null, null, str_repeat('a', 64));
     expect($order->canal)->toBe('ecommerce')
         ->and($order->estado)->toBe('Pendiente')
         ->and((int) DB::table('existencias_almacen')->where('producto_id', 2)->value('cantidad_fisica'))->toBe(2);
 
-    $replayedOrder = app(ServicioPedidos::class)->checkout($user, [2 => 1], null, null, str_repeat('a', 64));
+    $replayedOrder = app(ServicioPedidos::class)->finalizarCompra($user, [2 => 1], null, null, str_repeat('a', 64));
     expect($replayedOrder->id)->toBe($order->id)
         ->and(DB::table('pedidos')->count())->toBe(1)
         ->and((int) DB::table('existencias_almacen')->where('producto_id', 2)->value('cantidad_fisica'))->toBe(2);
 
-    app(ServicioPedidos::class)->updateStatus($order, $user, 'Cancelado', null);
-    app(ServicioPedidos::class)->updateStatus($order, $user, 'Cancelado', null);
+    app(ServicioPedidos::class)->actualizarEstado($order, $user, 'Cancelado', null);
+    app(ServicioPedidos::class)->actualizarEstado($order, $user, 'Cancelado', null);
     expect((int) DB::table('existencias_almacen')->where('producto_id', 2)->value('cantidad_fisica'))->toBe(3)
         ->and(DB::table('movimientos_inventario')->count())->toBe(4);
 
     DB::table('existencias_almacen')->where('producto_id', 2)->update(['cantidad_fisica' => 1]);
     expect((int) DB::table('productos')->where('id', 2)->value('existencias'))->toBe(3)
-        ->and(fn () => app(ServicioPedidos::class)->checkout($user, [2 => 2], null, null, str_repeat('f', 64)))
+        ->and(fn () => app(ServicioPedidos::class)->finalizarCompra($user, [2 => 2], null, null, str_repeat('f', 64)))
         ->toThrow(HttpException::class);
     $this->actingAs($user)->postJson(route('cart.add', 2), ['cantidad' => 2])->assertStatus(422);
     Schema::create('campanas_publicitarias', function (Blueprint $table): void {
@@ -1105,7 +1154,7 @@ it('adjusts the warehouse balance to zero atomically without fabricating variant
     expect(DB::table('pedidos')->count())->toBe(1);
     $this->post(route('checkout'), ['checkout_token' => $token])->assertRedirect();
     $this->postJson(route('checkout'), ['checkout_token' => $token])->assertStatus(422);
-    app(ServicioPedidos::class)->checkout($user, [2 => 1], 'PRUEBA', null, $token);
+    app(ServicioPedidos::class)->finalizarCompra($user, [2 => 1], 'PRUEBA', null, $token);
     expect(DB::table('pedidos')->count())->toBe(2)
         ->and((int) DB::table('existencias_almacen')->where('producto_id', 2)->value('cantidad_fisica'))->toBe(2)
         ->and((int) DB::table('cupones')->where('codigo', 'PRUEBA')->value('usos'))->toBe(1);
@@ -1115,12 +1164,12 @@ it('adjusts the warehouse balance to zero atomically without fabricating variant
         $table->unsignedBigInteger('pedido_id');
     });
     DB::table('pagos')->insert(['pedido_id' => 2]);
-    expect(fn () => app(ServicioPedidos::class)->updateStatus(Pedido::findOrFail(2), $user, 'Cancelado', null))
+    expect(fn () => app(ServicioPedidos::class)->actualizarEstado(Pedido::findOrFail(2), $user, 'Cancelado', null))
         ->toThrow(HttpException::class);
     expect((int) DB::table('existencias_almacen')->where('producto_id', 2)->value('cantidad_fisica'))->toBe(2);
     DB::table('pagos')->where('pedido_id', 2)->delete();
     DB::table('movimientos_inventario')->where('documento_tipo', 'pedido')->where('documento_id', '2')->update(['documento_tipo' => 'historico']);
-    expect(fn () => app(ServicioPedidos::class)->updateStatus(Pedido::findOrFail(2), $user, 'Cancelado', null))
+    expect(fn () => app(ServicioPedidos::class)->actualizarEstado(Pedido::findOrFail(2), $user, 'Cancelado', null))
         ->toThrow(HttpException::class);
     expect((int) DB::table('existencias_almacen')->where('producto_id', 2)->value('cantidad_fisica'))->toBe(2);
     DB::table('movimientos_inventario')->where('documento_tipo', 'historico')->where('documento_id', '2')->update(['documento_tipo' => 'pedido']);
@@ -1128,7 +1177,7 @@ it('adjusts the warehouse balance to zero atomically without fabricating variant
     Schema::table('variantes_productos', fn (Blueprint $table) => $table->boolean('controla_serie')->default(false));
     DB::table('variantes_productos')->insert(['id' => 2, 'producto_id' => 2, 'controla_serie' => true]);
     DB::table('existencias_almacen')->where('producto_id', 2)->update(['variante_id' => 2]);
-    expect(fn () => app(ServicioPedidos::class)->checkout($user, [2 => 1], null, null, str_repeat('e', 64)))
+    expect(fn () => app(ServicioPedidos::class)->finalizarCompra($user, [2 => 1], null, null, str_repeat('e', 64)))
         ->toThrow(HttpException::class);
     $this->postJson(route('cart.add', 2), ['cantidad' => 1])->assertStatus(422);
     $this->withSession(['cart' => [2 => 1]])->get(route('checkout.form'))
@@ -1140,7 +1189,7 @@ it('adjusts the warehouse balance to zero atomically without fabricating variant
     $this->postJson(route('cart.add', 2), ['cantidad' => 1])->assertForbidden();
 
     Schema::drop('registros_auditoria');
-    expect(fn () => app(ServicioInventario::class)->adjust(Producto::findOrFail(1), 'ajuste', 1, 'Conteo', $user))
+    expect(fn () => app(ServicioInventario::class)->ajustar(Producto::findOrFail(1), 'ajuste', 1, 'Conteo', $user))
         ->toThrow(QueryException::class);
     expect((int) DB::table('existencias_almacen')->where('id', 1)->value('cantidad_fisica'))->toBe(2)
         ->and(DB::table('movimientos_inventario')->count())->toBe(5);
@@ -1149,7 +1198,7 @@ it('adjusts the warehouse balance to zero atomically without fabricating variant
     DB::table('almacenes')->insert(['id' => 2, 'sede_id' => 2]);
     DB::table('variantes_productos')->insert(['id' => 1, 'producto_id' => 1, 'existencias' => 2]);
     DB::table('existencias_almacen')->insert(['almacen_id' => 2, 'producto_id' => 1, 'variante_id' => 1, 'empresa_id' => 1, 'sede_id' => 2, 'cantidad_fisica' => 2, 'cantidad_reservada' => 0]);
-    expect(fn () => app(ServicioInventario::class)->adjust(Producto::findOrFail(1), 'entrada', 1, 'Conteo', $user))
+    expect(fn () => app(ServicioInventario::class)->ajustar(Producto::findOrFail(1), 'entrada', 1, 'Conteo', $user))
         ->toThrow(HttpException::class);
     expect((int) DB::table('existencias_almacen')->where('id', 1)->value('cantidad_fisica'))->toBe(2);
 });
@@ -1663,7 +1712,7 @@ it('confirms a physical sale once, deducts stock, and does not create an order o
     $this->post(route('management.sales.store'), $datos)->assertRedirect(route('management.sales'));
     $venta = DB::table('ventas')->first();
     expect($venta->canal)->toBe('presencial')->and($venta->estado)->toBe('confirmada')
-        ->and((float) $venta->total)->toBe(24.70)->and($venta->observaciones)->toBe('Entrega directa')
+        ->and((float) $venta->total)->toBe(29.15)->and($venta->observaciones)->toBe('Entrega directa')
         ->and(DB::table('pedidos')->count())->toBe(0)->and(DB::table('pagos')->count())->toBe(0)
         ->and((int) DB::table('existencias_almacen')->value('cantidad_fisica'))->toBe(3)
         ->and(DB::table('movimientos_inventario')->where('documento_tipo', 'venta')->count())->toBe(1)
@@ -1783,6 +1832,7 @@ it('accepts zero only for an inventory adjustment', function (): void {
 it('does not create a public user when the customer role is missing', function (): void {
     $this->post(route('register.store'), [
         'nombre' => 'Prueba', 'correo' => 'prueba@example.test',
+        'tipo_cliente' => 'minorista',
         'password' => 'ClaveSegura123', 'password_confirmation' => 'ClaveSegura123',
         'rol' => 'administrador',
     ])->assertStatus(503);
@@ -1798,6 +1848,7 @@ it('assigns only the server-selected customer role at public registration', func
 
     $this->post(route('register.store'), [
         'nombre' => 'Prueba', 'correo' => 'prueba@example.test',
+        'tipo_cliente' => 'minorista',
         'password' => 'ClaveSegura123', 'password_confirmation' => 'ClaveSegura123',
         'rol' => 'administrador',
     ])->assertRedirect(route('dashboard'));

@@ -10,7 +10,7 @@ use App\Models\Compras\Compra;
 use App\Models\Compras\Proveedor;
 use App\Models\Marketing\Campania;
 use App\Models\User;
-use App\Servicios\ServicioCompras;
+use App\Servicios\Gestion\Comercial\Compras\ServicioCompras;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
@@ -46,6 +46,12 @@ function productoParaIntegracionUnidadDos(array $attributes = []): Producto
     return $product;
 }
 
+/**
+ * Registra la información recibida y coordina su persistencia.
+ *
+ * @param  mixed  $nombre  Parámetro recibido por la operación.
+ * @return UploadedFile Resultado de la operación.
+ */
 function crearImagenPngParaPruebaCatalogo(string $nombre): UploadedFile
 {
     $contenido = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=', true);
@@ -53,6 +59,11 @@ function crearImagenPngParaPruebaCatalogo(string $nombre): UploadedFile
     return UploadedFile::fake()->createWithContent($nombre, $contenido === false ? '' : $contenido);
 }
 
+/**
+ * Ejecuta la operación prepararEsquemaDispositivosRecepcionCompra definida por la clase ModuloAndSecurityIntegrationTest.
+ *
+ * @return void Resultado de la operación.
+ */
 function prepararEsquemaDispositivosRecepcionCompra(): void
 {
     if (! Schema::hasTable('dispositivos')) {
@@ -434,7 +445,7 @@ it('completa desde los formularios el flujo de categoría, producto, inventario 
         'id' => $venta->id,
         'estado' => 'confirmada',
         'canal' => 'presencial',
-        'total' => 200,
+        'total' => 236,
     ]);
     expect((float) DB::table('existencias_almacen')->where('producto_id', $producto->id)->sum('cantidad_fisica'))->toBe(3.0)
         ->and(DB::table('movimientos_inventario')->where('producto_id', $producto->id)->count())->toBe(2)
@@ -450,7 +461,7 @@ it('completa desde los formularios el flujo de categoría, producto, inventario 
     $this->actingAs($administrador)
         ->get(route('management.dashboard'))
         ->assertOk()
-        ->assertViewHas('salesThisMonth', 200.0);
+        ->assertViewHas('salesThisMonth', 236.0);
 
     $this->actingAs($administrador)
         ->post(route('management.sales.cancel', ['venta' => $venta->id]), ['motivo' => 'La operación fue capturada por error.'])
@@ -898,7 +909,8 @@ it('creates an administrator-managed wholesale user and customer profile atomica
             'rol' => 'cliente_mayorista',
             'password' => 'IntegracionSegura123',
             'password_confirmation' => 'IntegracionSegura123',
-            'documento' => 'RUC-20001',
+            'tipo_documento' => 'ruc',
+            'documento' => '20123456789',
             'razon_social' => 'Empresa Mayorista',
             'telefono' => '999555666',
             'ciudad' => 'Lima',
@@ -911,7 +923,7 @@ it('creates an administrator-managed wholesale user and customer profile atomica
     $this->assertDatabaseHas('clientes', [
         'usuario_id' => $user->id,
         'tipo' => 'mayorista',
-        'documento' => 'RUC-20001',
+        'documento' => '20123456789',
     ]);
 });
 
@@ -920,20 +932,24 @@ it('completes the supplier lifecycle for purchasing roles', function (): void {
 
     $this->actingAs($purchasing)
         ->post(route('management.suppliers.store'), [
-            'nombre' => 'Proveedor Integración',
-            'ruc' => 'RUC-30001',
+            'tipo_persona' => 'juridica',
+            'tipo_documento' => 'ruc',
+            'razon_social' => 'Proveedor Integración S.A.C.',
+            'ruc' => '20123456789',
             'correo' => 'proveedor.integracion@example.test',
             'telefono' => '999777888',
             'ciudad' => 'Lima',
         ])
         ->assertRedirect();
 
-    $supplier = Proveedor::query()->where('ruc', 'RUC-30001')->firstOrFail();
+    $supplier = Proveedor::query()->where('ruc', '20123456789')->firstOrFail();
 
     $this->actingAs($purchasing)
         ->put(route('management.suppliers.update', $supplier), [
             'nombre' => 'Proveedor Actualizado',
-            'ruc' => 'RUC-30001',
+            'tipo_persona' => 'juridica',
+            'tipo_documento' => 'ruc',
+            'ruc' => '20123456789',
             'correo' => 'proveedor.actualizado@example.test',
             'telefono' => '999777999',
             'ciudad' => 'Cusco',
@@ -953,6 +969,29 @@ it('completes the supplier lifecycle for purchasing roles', function (): void {
         'id' => $supplier->id,
         'nombre' => 'Proveedor Actualizado',
         'activo' => 0,
+    ]);
+});
+
+it('registers a natural supplier from the visible form fields', function (): void {
+    $purchasing = SpanishAccessFixture::user('compras_logistica');
+
+    $this->actingAs($purchasing)
+        ->post(route('management.suppliers.store'), [
+            'tipo_persona' => 'natural',
+            'tipo_documento' => 'dni',
+            'nombres' => 'Ana',
+            'apellidos' => 'Proveedor',
+            'ruc' => '12345678',
+            'correo' => 'ana.proveedor@example.test',
+            'telefono' => '999111222',
+            'ciudad' => 'Lima',
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('proveedores', [
+        'nombre' => 'Ana Proveedor',
+        'ruc' => '12345678',
+        'correo' => 'ana.proveedor@example.test',
     ]);
 });
 
@@ -1553,7 +1592,7 @@ it('enforces the role matrix for protected module entry points', function (): vo
     ];
 
     foreach ($matrix as $routeName => $allowedRoles) {
-        foreach (User::ROLES as $role) {
+        foreach (User::availableRoleCodes() as $role) {
             $user = SpanishAccessFixture::user($role);
             $response = $this->actingAs($user)->get(route($routeName));
 

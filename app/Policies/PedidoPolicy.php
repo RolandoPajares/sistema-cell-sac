@@ -4,10 +4,22 @@ namespace App\Policies;
 
 use App\Models\Comercio\Pedido;
 use App\Models\User;
-use App\Servicios\ServicioAutorizacion;
+use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 
+/**
+ * Define la responsabilidad de la clase PedidoPolicy dentro de su módulo.
+ *
+ * La clase mantiene la responsabilidad que le corresponde dentro de la arquitectura actual.
+ */
 class PedidoPolicy
 {
+    /**
+     * Recupera y presenta el detalle de la información solicitada.
+     *
+     * @param  mixed  $user  Parámetro recibido por la operación.
+     * @param  mixed  $order  Parámetro recibido por la operación.
+     * @return bool Resultado de la operación.
+     */
     public function view(User $user, Pedido $order): bool
     {
         $autorizacion = app(ServicioAutorizacion::class);
@@ -33,10 +45,17 @@ class PedidoPolicy
         }
 
         return $order->user !== null
-            && (($autorizacion->hasRole($order->user, 'cliente_mayorista') && $autorizacion->hasRole($user, 'ventas_mayoristas'))
-                || ($autorizacion->hasRole($order->user, 'cliente_minorista') && $autorizacion->hasRole($user, 'ventas_minoristas')));
+            && (($autorizacion->allows($order->user, 'gestion.cotizaciones.consultar') && $autorizacion->allows($user, 'gestion.cotizaciones.consultar'))
+                || ($autorizacion->allows($order->user, 'gestion.pedidos.consultar') && $autorizacion->allows($user, 'gestion.ventas.consultar')));
     }
 
+    /**
+     * Actualiza la información existente con los datos recibidos.
+     *
+     * @param  mixed  $user  Parámetro recibido por la operación.
+     * @param  mixed  $order  Parámetro recibido por la operación.
+     * @return bool Resultado de la operación.
+     */
     public function updateStatus(User $user, Pedido $order): bool
     {
         $autorizacion = app(ServicioAutorizacion::class);

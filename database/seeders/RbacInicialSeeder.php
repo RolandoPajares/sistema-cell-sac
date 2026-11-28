@@ -2,11 +2,15 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Define la responsabilidad de la clase RbacInicialSeeder dentro de su módulo.
+ *
+ * La clase mantiene la responsabilidad que le corresponde dentro de la arquitectura actual.
+ */
 class RbacInicialSeeder extends Seeder
 {
     private const TABLAS_REQUERIDAS = [
@@ -85,6 +89,11 @@ class RbacInicialSeeder extends Seeder
         ];
     }
 
+    /**
+     * Ejecuta la operación principal asignada al componente.
+     *
+     * @return void Resultado de la operación.
+     */
     public function run(): void
     {
         $diagnostico = $this->diagnosticarPreparacion();
@@ -154,6 +163,9 @@ class RbacInicialSeeder extends Seeder
             ['codigo' => 'cliente_mayorista', 'nombre' => 'Cliente mayorista', 'descripcion' => 'Acceso de ecommerce y cotizaciones propias.', 'alcance_permitido' => 'propio'],
             ['codigo' => 'cliente_minorista', 'nombre' => 'Cliente minorista', 'descripcion' => 'Acceso de ecommerce y pedidos propios.', 'alcance_permitido' => 'propio'],
         ];
+        if ($this->esInstalacionLimpia()) {
+            $roles = array_slice($roles, 0, 1);
+        }
 
         $rolesExistentes = DB::table('roles')
             ->get(['id', 'codigo', 'alcance_permitido', 'es_sistema', 'activo'])
@@ -198,17 +210,17 @@ class RbacInicialSeeder extends Seeder
             return [];
         }
 
-        $codigosEsperados = User::ROLES;
+        $codigosEsperados = array_keys($this->rolesEsperados());
         $codigosExistentes = $rolesExistentes->pluck('codigo')->all();
         sort($codigosEsperados);
         sort($codigosExistentes);
 
-        if ($codigosExistentes !== $codigosEsperados) {
-            return ['Los códigos de roles existentes no coinciden exactamente con los siete roles del sistema.'];
+        if (array_diff($codigosEsperados, $codigosExistentes) !== []) {
+            return ['Faltan roles base requeridos por la inicialización del catálogo RBAC.'];
         }
 
         $errores = [];
-        foreach (self::ALCANCES_ROL as $codigo => $alcanceEsperado) {
+        foreach ($this->rolesEsperados() as $codigo => $alcanceEsperado) {
             $rol = $rolesExistentes->firstWhere('codigo', $codigo);
             if ($rol === null
                 || $rol->alcance_permitido !== $alcanceEsperado
@@ -219,6 +231,21 @@ class RbacInicialSeeder extends Seeder
         }
 
         return $errores;
+    }
+
+    /** @return array<string, string> */
+    private function rolesEsperados(): array
+    {
+        if ($this->esInstalacionLimpia()) {
+            return ['administrador' => 'empresa'];
+        }
+
+        return self::ALCANCES_ROL;
+    }
+
+    private function esInstalacionLimpia(): bool
+    {
+        return DB::connection()->getDatabaseName() === 'cell_sac_limpia';
     }
 
     /** @return array<string, int> */
@@ -284,19 +311,13 @@ class RbacInicialSeeder extends Seeder
         return [
             'admin.dashboard' => ['module' => 'panel', 'name' => 'Dashboard global', 'route' => 'management.dashboard', 'icon' => 'bi-speedometer2', 'active' => true],
             'admin.company' => ['module' => 'organizacion', 'name' => 'Datos de la empresa', 'route' => 'management.company_settings.data', 'icon' => 'bi-building', 'active' => true],
-            'admin.sites' => ['module' => 'organizacion', 'name' => 'Sedes', 'route' => 'management.company_settings.sites', 'icon' => 'bi-buildings', 'active' => true],
-            'admin.warehouses' => ['module' => 'organizacion', 'name' => 'Almacenes', 'route' => 'management.company_settings.warehouses', 'icon' => 'bi-house-gear', 'active' => true],
-            'admin.staff' => ['module' => 'organizacion', 'name' => 'Personal por sede', 'route' => 'management.company_settings.staff', 'icon' => 'bi-person-workspace', 'active' => true],
-            'admin.responsibles' => ['module' => 'organizacion', 'name' => 'Responsables de sede', 'route' => 'management.company_settings.responsibles', 'icon' => 'bi-person-badge', 'active' => true],
             'admin.users' => ['module' => 'seguridad', 'name' => 'Gestión de usuarios', 'route' => 'management.users', 'icon' => 'bi-people', 'active' => true],
             'admin.roles' => ['module' => 'seguridad', 'name' => 'Roles y permisos', 'route' => 'management.roles_permissions', 'icon' => 'bi-key', 'active' => true],
+            'admin.permissions_matrix' => ['module' => 'seguridad', 'name' => 'Matriz de privilegios', 'route' => 'management.permissions_matrix', 'icon' => 'bi-grid-3x3-gap', 'active' => true],
             'admin.user_assignments' => ['module' => 'seguridad', 'name' => 'Asignaciones globales y por sede', 'route' => 'management.user_assignments', 'icon' => 'bi-person-gear', 'active' => true],
             'admin.menus' => ['module' => 'seguridad', 'name' => 'Menús y submenús dinámicos', 'route' => 'management.menus', 'icon' => 'bi-list-nested', 'active' => true],
             'admin.modules' => ['module' => 'seguridad', 'name' => 'Módulos y pantallas', 'route' => 'management.modules', 'icon' => 'bi-grid-3x3-gap', 'active' => true],
-            'admin.delegation' => ['module' => 'seguridad', 'name' => 'Políticas de aprobación y delegación', 'route' => null, 'icon' => 'bi-person-lock', 'active' => false],
-            'admin.sessions' => ['module' => 'seguridad', 'name' => 'Sesiones y accesos', 'route' => 'management.security_sessions', 'icon' => 'bi-pc-display-horizontal', 'active' => true],
-            'admin.account_status' => ['module' => 'seguridad', 'name' => 'Bloqueo y reactivación de cuentas', 'route' => 'management.users', 'icon' => 'bi-person-lock', 'active' => true],
-            'admin.retail_sales' => ['module' => 'ventas', 'name' => 'Ventas minoristas', 'route' => 'management.sales', 'icon' => 'bi-cart-check', 'active' => true],
+            'admin.retail_sales' => ['module' => 'ventas', 'name' => 'Ventas', 'route' => 'management.sales', 'icon' => 'bi-cart-check', 'active' => true],
             'admin.wholesale_sales' => ['module' => 'ventas', 'name' => 'Ventas mayoristas', 'route' => null, 'icon' => 'bi-box-seam', 'active' => false],
             'admin.online_orders' => ['module' => 'pedidos', 'name' => 'Pedidos online', 'route' => 'management.orders', 'icon' => 'bi-bag-check', 'active' => true],
             'admin.purchases' => ['module' => 'compras', 'name' => 'Compras', 'route' => 'management.purchases', 'icon' => 'bi-cart-plus', 'active' => true],
@@ -309,16 +330,13 @@ class RbacInicialSeeder extends Seeder
             'admin.inventory' => ['module' => 'inventario', 'name' => 'Inventario por almacén', 'route' => 'management.inventory', 'icon' => 'bi-boxes', 'active' => true],
             'admin.stock_movements' => ['module' => 'inventario', 'name' => 'Movimientos de inventario', 'route' => 'management.inventory', 'icon' => 'bi-arrow-left-right', 'active' => true],
             'admin.transfers' => ['module' => 'inventario', 'name' => 'Transferencias entre sedes', 'route' => 'management.inventory.preview.transfers', 'icon' => 'bi-arrow-left-right', 'active' => true],
-            'admin.shipments' => ['module' => 'inventario', 'name' => 'Envíos y entregas', 'route' => 'management.inventory.preview.shipments', 'icon' => 'bi-truck', 'active' => true],
-            'admin.imei' => ['module' => 'inventario', 'name' => 'IMEI y números de serie', 'route' => 'management.inventory.preview.serials', 'icon' => 'bi-upc-scan', 'active' => true],
+            'admin.shipments' => ['module' => 'inventario', 'name' => 'Envíos y entregas', 'route' => 'management.inventory.preview.shipments', 'icon' => 'bi-truck', 'active' => false],
+            'admin.imei' => ['module' => 'inventario', 'name' => 'IMEI y números de serie', 'route' => 'management.inventory.preview.serials', 'icon' => 'bi-upc-scan', 'active' => false],
             'admin.payments' => ['module' => 'pagos', 'name' => 'Pagos y cobros', 'route' => 'management.payments', 'icon' => 'bi-credit-card', 'active' => true],
             'admin.cash_registers' => ['module' => 'pagos', 'name' => 'Cajas, aperturas y cierres', 'route' => 'management.payments.preview.cash_registers', 'icon' => 'bi-cash-stack', 'active' => true],
-            'admin.receivables' => ['module' => 'pagos', 'name' => 'Cuentas por cobrar y pagar', 'route' => 'management.payments', 'icon' => 'bi-journal-text', 'active' => false],
+            'admin.receivables' => ['module' => 'pagos', 'name' => 'Cuentas por cobrar y pagar', 'route' => 'management.payments.preview.accounts', 'icon' => 'bi-journal-text', 'active' => true],
             'admin.refunds' => ['module' => 'reembolsos', 'name' => 'Reembolsos', 'route' => 'management.refunds', 'icon' => 'bi-arrow-return-left', 'active' => true],
-            'admin.electronic_invoices' => ['module' => 'facturacion', 'name' => 'Facturas y boletas electrónicas', 'route' => 'management.billing', 'icon' => 'bi-receipt', 'active' => true],
-            'admin.credit_debit_notes' => ['module' => 'facturacion', 'name' => 'Notas de crédito y débito', 'route' => 'management.billing', 'icon' => 'bi-file-earmark-minus', 'active' => false],
-            'admin.series' => ['module' => 'facturacion', 'name' => 'Series y correlativos', 'route' => 'management.billing', 'icon' => 'bi-123', 'active' => false],
-            'admin.sunat' => ['module' => 'facturacion', 'name' => 'Seguimiento SUNAT', 'route' => 'management.billing', 'icon' => 'bi-cloud-check', 'active' => false],
+            'admin.electronic_invoices' => ['module' => 'facturacion', 'name' => 'Comprobantes de pago', 'route' => 'management.billing', 'icon' => 'bi-receipt', 'active' => true],
             'admin.public_catalog' => ['module' => 'catalogo', 'name' => 'Catálogo público', 'route' => 'catalog.index', 'icon' => 'bi-shop', 'active' => true],
             'admin.prices' => ['module' => 'productos', 'name' => 'Precios minoristas y mayoristas', 'route' => 'management.products', 'icon' => 'bi-tags', 'active' => true],
             'admin.campaigns' => ['module' => 'campanias', 'name' => 'Campañas publicitarias', 'route' => 'management.campaigns', 'icon' => 'bi-megaphone', 'active' => true],
@@ -489,6 +507,10 @@ class RbacInicialSeeder extends Seeder
             ]);
         }
 
+        if ($this->esInstalacionLimpia()) {
+            return;
+        }
+
         $roleModules = [
             'compras_logistica' => [
                 'inventario' => ['consultar', 'ajustar', 'transferir'],
@@ -515,7 +537,7 @@ class RbacInicialSeeder extends Seeder
                 'catalogo' => ['consultar'], 'cotizaciones' => ['consultar', 'crear'], 'pedidos' => ['consultar'],
             ],
             'cliente_minorista' => [
-                'catalogo' => ['consultar'], 'pedidos' => ['consultar', 'crear'],
+                'catalogo' => ['consultar'], 'pedidos' => ['consultar'],
             ],
         ];
 
@@ -562,11 +584,11 @@ class RbacInicialSeeder extends Seeder
         }
 
         $adminGroups = [
-            ['codigo' => 'organizacion', 'etiqueta' => 'Organización y sedes', 'icono' => 'bi-buildings', 'pantallas' => ['admin.company', 'admin.sites', 'admin.warehouses', 'admin.staff', 'admin.responsibles']],
-            ['codigo' => 'seguridad', 'etiqueta' => 'Seguridad y delegación', 'icono' => 'bi-shield-lock', 'pantallas' => ['admin.users', 'admin.roles', 'admin.user_assignments', 'admin.menus', 'admin.modules', 'admin.delegation', 'admin.sessions', 'admin.account_status']],
-            ['codigo' => 'operaciones', 'etiqueta' => 'Operaciones comerciales', 'icono' => 'bi-briefcase', 'pantallas' => ['admin.retail_sales', 'admin.wholesale_sales', 'admin.online_orders', 'admin.purchases', 'admin.quotations', 'admin.customers', 'admin.suppliers', 'admin.returns', 'support.reclamos']],
+            ['codigo' => 'organizacion', 'etiqueta' => 'Organización y sedes', 'icono' => 'bi-buildings', 'pantallas' => ['admin.company']],
+            ['codigo' => 'seguridad', 'etiqueta' => 'Seguridad y delegación', 'icono' => 'bi-shield-lock', 'pantallas' => ['admin.users', 'admin.roles', 'admin.permissions_matrix', 'admin.user_assignments', 'admin.menus', 'admin.modules']],
+            ['codigo' => 'operaciones', 'etiqueta' => 'Operaciones comerciales', 'icono' => 'bi-briefcase', 'pantallas' => ['admin.retail_sales', 'admin.online_orders', 'admin.purchases', 'admin.quotations', 'admin.customers', 'admin.suppliers', 'admin.returns']],
             ['codigo' => 'inventario', 'etiqueta' => 'Inventario y logística', 'icono' => 'bi-boxes', 'pantallas' => ['admin.products', 'admin.categories', 'admin.inventory', 'admin.stock_movements', 'admin.transfers', 'admin.shipments', 'admin.imei']],
-            ['codigo' => 'finanzas', 'etiqueta' => 'Finanzas y facturación', 'icono' => 'bi-wallet2', 'pantallas' => ['admin.payments', 'admin.cash_registers', 'admin.receivables', 'admin.refunds', 'admin.electronic_invoices', 'admin.credit_debit_notes', 'admin.series', 'admin.sunat']],
+            ['codigo' => 'finanzas', 'etiqueta' => 'Finanzas y facturación', 'icono' => 'bi-wallet2', 'pantallas' => ['admin.payments', 'admin.cash_registers', 'admin.receivables', 'admin.refunds', 'admin.electronic_invoices']],
             ['codigo' => 'ecommerce', 'etiqueta' => 'Ecommerce y marketing', 'icono' => 'bi-shop', 'pantallas' => ['admin.public_catalog', 'admin.prices', 'admin.campaigns', 'admin.promotions', 'admin.segments', 'admin.store_settings']],
             ['codigo' => 'analisis', 'etiqueta' => 'Análisis y auditoría', 'icono' => 'bi-graph-up-arrow', 'pantallas' => ['admin.reports', 'admin.site_reports', 'admin.audit', 'admin.role_history', 'admin.security_events', 'admin.exports']],
             ['codigo' => 'configuracion', 'etiqueta' => 'Configuración del sistema', 'icono' => 'bi-gear', 'pantallas' => ['admin.general_settings', 'admin.integrations', 'admin.notifications', 'admin.security_settings', 'admin.backups']],
@@ -574,6 +596,10 @@ class RbacInicialSeeder extends Seeder
 
         $this->createMenuElements($menus['administrador'], $adminGroups, $screenIds, $permissionIds);
         $this->createMenuElements($menus['administrador'], [['codigo' => 'dashboard', 'etiqueta' => 'Dashboard global', 'icono' => 'bi-speedometer2', 'pantallas' => ['admin.dashboard']]], $screenIds, $permissionIds, 0, false);
+
+        if ($this->esInstalacionLimpia()) {
+            return;
+        }
 
         $roleScreens = [
             'compras_logistica' => ['account.dashboard', 'admin.inventory', 'admin.stock_movements', 'admin.suppliers', 'admin.purchases', 'admin.products'],

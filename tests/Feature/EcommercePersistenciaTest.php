@@ -1,14 +1,19 @@
 <?php
 
 use App\Models\Catalogo\Producto;
-use App\Servicios\ServicioConfiguracionTienda;
-use App\Servicios\ServicioPreciosMayoristas;
+use App\Servicios\Gestion\InventarioLogistica\Productos\ServicioConfiguracionTienda;
+use App\Servicios\Gestion\InventarioLogistica\Productos\ServicioPreciosMayoristas;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\SpanishAccessFixture;
 
+/**
+ * Ejecuta la operación prepararTablasEcommercePersistente definida por la clase EcommercePersistenciaTest.
+ *
+ * @return void Resultado de la operación.
+ */
 function prepararTablasEcommercePersistente(): void
 {
     Schema::create('precios_mayoristas', function (Blueprint $tabla): void {

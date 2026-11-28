@@ -2,7 +2,7 @@
 
 use App\Models\Comercio\Cupon;
 use App\Models\User;
-use App\Servicios\ServicioCupones;
+use App\Servicios\Gestion\EcommerceMarketing\PromocionesCupones\ServicioCupones;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -58,6 +58,11 @@ beforeEach(function (): void {
     createCouponSyntheticAuthorization();
 });
 
+/**
+ * Registra la información recibida y coordina su persistencia.
+ *
+ * @return void Resultado de la operación.
+ */
 function createCouponSyntheticAuthorization(): void
 {
     Schema::create('empresas', function (Blueprint $table): void {
@@ -129,6 +134,12 @@ function createCouponSyntheticAuthorization(): void
     DB::table('usuarios_roles')->insert(['usuario_id' => 21, 'rol_id' => 1, 'activo' => true]);
 }
 
+/**
+ * Ejecuta la operación makeCouponForServiceTest definida por la clase ServicioCuponesTest.
+ *
+ * @param  mixed  $attributes  Parámetro recibido por la operación.
+ * @return Cupon Resultado de la operación.
+ */
 function makeCouponForServiceTest(array $attributes = []): Cupon
 {
     return Cupon::query()->create($attributes + [
@@ -146,6 +157,11 @@ function makeCouponForServiceTest(array $attributes = []): Cupon
     ]);
 }
 
+/**
+ * Ejecuta la operación couponTestActor definida por la clase ServicioCuponesTest.
+ *
+ * @return User Resultado de la operación.
+ */
 function couponTestActor(): User
 {
     $actor = new User;
@@ -166,7 +182,7 @@ it('filters persisted coupons using code, discount type and current validity', f
 });
 
 it('registers a normalized coupon and writes one audit event', function (): void {
-    $coupon = app(ServicioCupones::class)->register([
+    $coupon = app(ServicioCupones::class)->registrar([
         'codigo' => 'verano-15', 'tipo_descuento' => 'porcentaje', 'valor' => '15.00', 'minimo_compra' => '50.00',
         'limite_usos' => 25, 'inicia_en' => now(), 'finaliza_en' => now()->addDays(10),
     ], couponTestActor(), '127.0.0.1');
@@ -177,7 +193,7 @@ it('registers a normalized coupon and writes one audit event', function (): void
 
 it('rejects invalid percentage values and usage limits below existing redemptions', function (): void {
     $service = app(ServicioCupones::class);
-    expect(fn () => $service->register([
+    expect(fn () => $service->registrar([
         'codigo' => 'PORCENTAJE-INVALIDO', 'tipo_descuento' => 'porcentaje', 'valor' => 100.01,
         'minimo_compra' => 0, 'limite_usos' => null, 'inicia_en' => now(), 'finaliza_en' => now()->addDays(2),
     ], couponTestActor(), null))->toThrow(HttpException::class);

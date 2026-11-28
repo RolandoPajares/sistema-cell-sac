@@ -1,9 +1,9 @@
 <?php
 
 use App\Models\User;
-use App\Servicios\ServicioAutorizacion;
-use App\Servicios\ServicioDelegacion;
-use App\Servicios\ServicioMenuDinamico;
+use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Compartidos\Seguridad\ServicioMenuDinamico;
+use App\Servicios\Gestion\Administracion\Seguridad\ServicioDelegacion;
 use Database\Seeders\RbacInicialSeeder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +15,7 @@ it('seeds the seven RBAC roles without inventing organization data', function ()
     $this->seed(RbacInicialSeeder::class);
 
     $roleCodes = DB::table('roles')->orderBy('codigo')->pluck('codigo')->all();
-    $expectedRoleCodes = User::ROLES;
+    $expectedRoleCodes = User::availableRoleCodes();
     sort($roleCodes);
     sort($expectedRoleCodes);
 
@@ -24,19 +24,21 @@ it('seeds the seven RBAC roles without inventing organization data', function ()
         ->and(DB::table('empresas')->count())->toBe(0)
         ->and(DB::table('sedes')->count())->toBe(0)
         ->and(DB::table('almacenes')->count())->toBe(0)
-        ->and(DB::table('permisos')->count())->toBe(174)
+        ->and(DB::table('permisos')->count())->toBe(180)
         ->and(DB::table('pantallas')->whereIn('codigo', ['admin.payments', 'admin.cash_registers', 'admin.refunds'])
             ->where('habilitada', true)->count())->toBe(3)
         ->and(DB::table('pantallas')->where('codigo', 'admin.cash_registers')->value('ruta'))
         ->toBe('management.payments.preview.cash_registers')
         ->and(DB::table('permisos')->where('codigo', 'pantalla.admin.payments.consultar')->exists())->toBeTrue()
-        ->and(DB::table('permisos')->where('codigo', 'pantalla.admin.warehouses.consultar')->exists())->toBeTrue()
-        ->and(DB::table('permisos')->where('codigo', 'pantalla.admin.sites.consultar')->exists())->toBeTrue()
+        ->and(DB::table('permisos')->whereIn('codigo', [
+            'pantalla.admin.warehouses.consultar',
+            'pantalla.admin.sites.consultar',
+            'pantalla.admin.staff.consultar',
+            'pantalla.admin.responsibles.consultar',
+        ])->count())->toBe(0)
         ->and(DB::table('pantallas')->where('codigo', 'admin.company')->value('ruta'))->toBe('management.company_settings.data')
         ->and(DB::table('permisos')->where('codigo', 'pantalla.admin.company.consultar')->exists())->toBeTrue()
-        ->and(DB::table('pantallas')->where('codigo', 'admin.staff')->where('habilitada', true)->value('ruta'))
-        ->toBe('management.company_settings.staff')
-        ->and(DB::table('permisos')->where('codigo', 'pantalla.admin.staff.consultar')->exists())->toBeTrue()
+        ->and(DB::table('pantallas')->whereIn('codigo', ['admin.staff', 'admin.responsibles', 'admin.sites', 'admin.warehouses'])->count())->toBe(0)
         ->and(DB::table('permisos')->where('codigo', 'gestion.seguridad.actualizar')->exists())->toBeTrue();
 });
 
@@ -291,11 +293,10 @@ it('restricts assigned employee permissions to their company site and customer p
 });
 
 it('builds role-specific menus from the database and enforces route permissions', function (): void {
-    $usersByRole = collect(User::ROLES)->mapWithKeys(fn (string $role): array => [$role => SpanishAccessFixture::user($role)]);
+    $this->seed(RbacInicialSeeder::class);
+    $usersByRole = collect(User::availableRoleCodes())->mapWithKeys(fn (string $role): array => [$role => SpanishAccessFixture::user($role)]);
     $administrator = $usersByRole['administrador'];
     $marketingUser = $usersByRole['marketing'];
-
-    $this->seed(RbacInicialSeeder::class);
 
     $menuService = app(ServicioMenuDinamico::class);
     $administratorMenu = $menuService->paraUsuario($administrator);
@@ -303,6 +304,7 @@ it('builds role-specific menus from the database and enforces route permissions'
     $menusByRole = $usersByRole->map(fn (User $user): array => $menuService->paraUsuario($user));
     $administratorRoutes = collect($administratorMenu['grupos'])->flatMap(fn (array $group): array => $group['items'])->pluck('route')->all();
     $marketingRoutes = collect($marketingMenu['grupos'])->flatMap(fn (array $group): array => $group['items'])->pluck('route')->all();
+    $retailCustomerRoutes = collect($menusByRole['cliente_minorista']['grupos'])->flatMap(fn (array $group): array => $group['items'])->pluck('route')->filter()->values()->all();
 
     expect($menusByRole->every(fn (array $menu): bool => $menu['dinamico'] && $menu['grupos'] !== []))->toBeTrue()
         ->and(DB::table('roles_menus')->count())->toBe(7)
@@ -310,7 +312,8 @@ it('builds role-specific menus from the database and enforces route permissions'
         ->and($administratorRoutes)->toContain('management.roles_permissions')
         ->and($marketingMenu['dinamico'])->toBeTrue()
         ->and($marketingRoutes)->toContain('management.campaigns')
-        ->and($marketingRoutes)->not->toContain('management.roles_permissions');
+        ->and($marketingRoutes)->not->toContain('management.roles_permissions')
+        ->and($retailCustomerRoutes)->toEqualCanonicalizing(['dashboard', 'catalog.index', 'orders.index']);
 
     $this->actingAs($marketingUser)->get(route('management.campaigns'))->assertOk();
     $this->actingAs($marketingUser)->get(route('management.users'))->assertForbidden();
@@ -345,15 +348,12 @@ it('updates menu role assignments using the Spanish pivot timestamp from the SQL
     expect(DB::table('roles_menus')->where('menu_id', $menuId)->where('rol_id', $rolId)->value('creado_en'))->not->toBeNull();
 });
 
-it('keeps global session management inaccessible while its RBAC screen is disabled', function (): void {
+it('keeps the security catalog limited to the six configured interfaces', function (): void {
     $administrador = SpanishAccessFixture::user('administrador');
     $this->seed(RbacInicialSeeder::class);
 
-    $this->actingAs($administrador)
-        ->get(route('management.security_sessions'))
-        ->assertForbidden();
-
-    expect(DB::table('pantallas')->where('codigo', 'admin.sessions')->value('habilitada'))->toBe(0);
+    expect(DB::table('pantallas')->whereIn('codigo', ['admin.delegation', 'admin.sessions', 'admin.account_status'])->count())->toBe(0)
+        ->and(DB::table('pantallas')->where('codigo', 'admin.permissions_matrix')->value('habilitada'))->toBe(1);
 });
 
 it('abre las gestiones de seguridad reales y elimina los resultados simulados de sus alias', function (): void {
@@ -363,6 +363,7 @@ it('abre las gestiones de seguridad reales y elimina los resultados simulados de
     foreach ([
         'management.users',
         'management.roles_permissions',
+        'management.permissions_matrix',
         'management.user_assignments',
         'management.menus',
         'management.modules',
@@ -370,38 +371,9 @@ it('abre las gestiones de seguridad reales y elimina los resultados simulados de
         $this->actingAs($administrador)->get(route($rutaOperativa))->assertOk();
     }
 
-    $redireccionesOperativas = [
-        'management.roles_permissions.preview.users' => ['management.users', []],
-        'management.roles_permissions.preview.roles' => ['management.roles_permissions', []],
-        'management.roles_permissions.preview.matrix' => ['management.roles_permissions', []],
-        'management.roles_permissions.preview.assignments' => ['management.user_assignments', []],
-        'management.roles_permissions.preview.site_assignments' => ['management.user_assignments', []],
-        'management.roles_permissions.preview.menus' => ['management.menus', []],
-        'management.roles_permissions.preview.modules' => ['management.modules', []],
-        'management.roles_permissions.preview.blocks' => ['management.users', ['estado' => 'inactivo']],
-    ];
-
-    foreach ($redireccionesOperativas as $rutaAnterior => [$rutaOperativa, $parametros]) {
-        $this->actingAs($administrador)
-            ->get(route($rutaAnterior))
-            ->assertRedirect(route($rutaOperativa, $parametros));
-    }
-
-    $this->actingAs($administrador)
-        ->get(route('management.roles_permissions.preview.policies'))
-        ->assertOk()
-        ->assertSee('El esquema actual no contiene una entidad')
-        ->assertDontSee('Compras Demo');
-
-    $this->actingAs($administrador)
-        ->get(route('management.roles_permissions.preview.sessions'))
-        ->assertOk()
-        ->assertSee('El catálogo RBAC mantiene deshabilitado el submenú global')
-        ->assertDontSee('Administrador Demo');
-
     $usuarioMarketing = SpanishAccessFixture::user('marketing');
     $this->actingAs($usuarioMarketing)
-        ->get(route('management.roles_permissions.preview.users'))
+        ->get(route('management.users'))
         ->assertForbidden();
 });
 
@@ -424,4 +396,57 @@ it('preserves the last active global administrator assignment', function (): voi
         'rol_id' => $administratorRoleId,
         'activo' => true,
     ]);
+});
+
+it('does not deactivate a role that is still assigned at a site', function (): void {
+    $administrator = SpanishAccessFixture::user('administrador');
+    $roleId = (int) DB::table('roles')->where('codigo', 'marketing')->value('id');
+    $siteId = (int) DB::table('sedes')->where('activa', true)->value('id');
+
+    DB::table('usuarios_sedes_roles')->insert([
+        'usuario_id' => $administrator->id,
+        'sede_id' => $siteId,
+        'rol_id' => $roleId,
+        'asignado_por_usuario_id' => $administrator->id,
+        'asignado_en' => now(),
+        'activo' => true,
+    ]);
+
+    $this->actingAs($administrator)
+        ->patch(route('management.roles_permissions.status', $roleId), ['activo' => 0])
+        ->assertStatus(409);
+
+    expect(DB::table('roles')->where('id', $roleId)->value('activo'))->toBe(1);
+});
+
+it('does not change role scope while active assignments exist', function (): void {
+    $administrator = SpanishAccessFixture::user('administrador');
+    $roleId = (int) DB::table('roles')->where('codigo', 'marketing')->value('id');
+
+    DB::table('usuarios_roles')->insert([
+        'usuario_id' => $administrator->id,
+        'rol_id' => $roleId,
+        'asignado_por_usuario_id' => $administrator->id,
+        'asignado_en' => now(),
+        'activo' => true,
+    ]);
+
+    $this->actingAs($administrator)
+        ->put(route('management.roles_permissions.update', $roleId), [
+            'nombre' => 'Marketing',
+            'descripcion' => 'Rol de marketing',
+            'alcance_permitido' => 'empresa',
+        ])
+        ->assertStatus(409);
+});
+
+it('keeps indispensable RBAC screens enabled', function (): void {
+    $administrator = SpanishAccessFixture::user('administrador');
+    $screenId = (int) DB::table('pantallas')->where('codigo', 'admin.roles')->value('id');
+
+    $this->actingAs($administrator)
+        ->patch(route('management.modules.screens.update', $screenId), ['habilitada' => 0])
+        ->assertStatus(422);
+
+    expect(DB::table('pantallas')->where('id', $screenId)->value('habilitada'))->toBe(1);
 });

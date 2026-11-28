@@ -1,67 +1,15 @@
-@php
-    $isAdminPanel = (bool) ($adminView ?? false);
-    $isAdmin = ($adminView ?? false)
-        || auth()->user()?->isRole('administrador')
-        || auth()->user()?->isRole('ventas_minoristas')
-        || auth()->user()?->isRole('ventas_mayoristas');
-@endphp
-@extends($isAdmin ? 'layouts.administracion' : 'layouts.tienda')
+@extends($isAdmin ? 'layouts.panel.principal' : 'layouts.tienda.principal')
 
+
+{{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('title', 'Pedidos')
+{{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('body_class', 'modulo-pedidos')
 
+{{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('content')
-    @if ($isAdminPanel || ($isAdmin && auth()->user()->isRole('administrador')))
-        @php
-            $productImage = static function (?string $path): ?string {
-                if (!$path) {
-                    return null;
-                }
-
-                return str_starts_with($path, 'http') ? $path : asset(ltrim($path, '/'));
-            };
-            $statusFor = static function (string $status): array {
-                return match ($status) {
-                    'Pendiente' => ['label' => 'Pendiente', 'class' => 'pending'],
-                    'En proceso' => ['label' => 'En preparación', 'class' => 'preparing'],
-                    'Enviado' => ['label' => 'Enviado', 'class' => 'sent'],
-                    'Entregado' => ['label' => 'Entregado', 'class' => 'delivered'],
-                    'Cancelado' => ['label' => 'Cancelado', 'class' => 'cancelled'],
-                    default => ['label' => $status, 'class' => 'muted'],
-                };
-            };
-            $shippingFor = static function (string $status): array {
-                return match ($status) {
-                    'Pendiente' => ['label' => 'Por preparar', 'class' => 'muted'],
-                    'En proceso' => ['label' => 'En preparación', 'class' => 'sent'],
-                    'Enviado' => ['label' => 'En tránsito', 'class' => 'sent'],
-                    'Entregado' => ['label' => 'Entregado', 'class' => 'delivered'],
-                    'Cancelado' => ['label' => 'Cancelado', 'class' => 'cancelled'],
-                    default => ['label' => 'Sin información', 'class' => 'muted'],
-                };
-            };
-            $initialsFor = static function (?string $name): string {
-                $parts = preg_split('/\s+/', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY);
-
-                return collect(array_slice($parts ?: ['CL'], 0, 2))->map(static fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');
-            };
-            $months = [1 => 'ene.', 2 => 'feb.', 3 => 'mar.', 4 => 'abr.', 5 => 'may.', 6 => 'jun.', 7 => 'jul.', 8 => 'ago.', 9 => 'sep.', 10 => 'oct.', 11 => 'nov.', 12 => 'dic.'];
-            $orderDate = static fn ($date): string => $date ? $date->format('d').' '.$months[(int) $date->format('n')].' '.$date->format('Y') : 'Sin fecha';
-            $palette = ['yellow' => '#f5a900', 'blue' => '#2b8df3', 'purple' => '#7137e8', 'green' => '#08a66b', 'red' => '#ef334f'];
-            $gradientSegments = [];
-            $gradientStart = 0;
-            foreach ($statusSummary as $summary) {
-                $gradientEnd = $gradientStart + $summary['percent'];
-                $gradientSegments[] = $palette[$summary['color']].' '.$gradientStart.'% '.$gradientEnd.'%';
-                $gradientStart = $gradientEnd;
-            }
-            $donutStyle = 'background: conic-gradient('.implode(', ', $gradientSegments ?: ['#dce8f5 0% 100%']).');';
-            $alerts = [
-                ['show' => $pendingOrders > 0, 'icon' => 'exclamation-triangle', 'class' => 'warning', 'title' => number_format($pendingOrders).' pedidos pendientes', 'detail' => 'Requieren atención inmediata.'],
-                ['show' => $cancelledOrders > 0, 'icon' => 'bag-x', 'class' => 'danger', 'title' => number_format($cancelledOrders).' pedidos cancelados', 'detail' => 'Revisa los reembolsos y el stock.'],
-                ['show' => $staleOrders > 0, 'icon' => 'bell', 'class' => 'purple', 'title' => number_format($staleOrders).' pedidos sin movimiento', 'detail' => 'Sin actualización en 48 horas.'],
-            ];
-        @endphp
+{{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
+    @if ($isAdminPanel || ($isAdmin && $canManageSecurity))
 
         <section class="pedidos-page" data-admin-orders-page>
             <header class="pedidos-hero">
@@ -83,17 +31,27 @@
             </section>
 
             <div class="pedidos-toolbar">
-                <button class="pedidos-primary-button" type="button" disabled title="Los pedidos se crean desde la tienda"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo pedido</button>
-                <details class="pedidos-export-menu"><summary class="pedidos-toolbar-button"><i class="bi bi-download" aria-hidden="true"></i> Exportar <i class="bi bi-chevron-down" aria-hidden="true"></i></summary><div class="pedidos-export-options"><a href="{{ route('management.orders.export', ['format' => 'excel'] + request()->query()) }}">Excel (.xlsx)</a><a href="{{ route('management.orders.export', ['format' => 'pdf'] + request()->query()) }}">PDF (.pdf)</a><a href="{{ route('management.orders.export', ['format' => 'csv'] + request()->query()) }}">CSV (.csv)</a></div></details>
+                <button class="pedidos-primary-button" type="button" data-admin-dialog-open="nuevo-pedido" title="Crear un pedido desde la tienda"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo pedido</button>
+                <details class="pedidos-export-menu"><summary class="pedidos-toolbar-button"><i class="bi bi-download" aria-hidden="true"></i> Exportar <i class="bi bi-chevron-down" aria-hidden="true"></i></summary><div class="pedidos-export-options"><a href="{{ route('management.orders.export', ['format' => 'pdf'] + request()->query()) }}"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span><strong>Exportar PDF</strong><small>Documento imprimible</small></span></a><a href="{{ route('management.orders.export', ['format' => 'excel'] + request()->query()) }}"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i><span><strong>Exportar Excel</strong><small>Archivo compatible .xlsx</small></span></a><a href="{{ route('management.orders.export', ['format' => 'csv'] + request()->query()) }}"><i class="bi bi-filetype-csv" aria-hidden="true"></i><span><strong>Exportar CSV</strong><small>Datos delimitados</small></span></a></div></details>
                 <button class="pedidos-toolbar-button" type="button" data-refresh-orders><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Actualizar</button>
             </div>
 
+            <dialog class="admin-dialog pedidos-create-dialog" id="nuevo-pedido" aria-labelledby="nuevo-pedido-title">
+                <div class="pedidos-create-card">
+                    <header class="pedidos-create-header"><span class="pedidos-create-icon"><i class="bi bi-cart-plus" aria-hidden="true"></i></span><div><small>Operaciones comerciales</small><h2 id="nuevo-pedido-title">Nuevo pedido</h2><p>Selecciona productos y completa el pedido en la tienda.</p></div><button type="button" class="admin-dialog-close" data-admin-dialog-close aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header>
+                    <div class="pedidos-create-body"><div class="pedidos-create-step"><b>1</b><span><strong>Selecciona los productos</strong><small>Consulta el catálogo y agrega los artículos disponibles.</small></span></div><div class="pedidos-create-step"><b>2</b><span><strong>Completa los datos del pedido</strong><small>El cliente, cantidades y total se validan antes de guardar.</small></span></div><div class="pedidos-create-step"><b>3</b><span><strong>Confirma la compra</strong><small>El pedido se registra mediante el flujo real de la tienda.</small></span></div></div>
+                    <footer class="pedidos-create-footer"><button type="button" class="pedidos-toolbar-button" data-admin-dialog-close>Cancelar</button><a class="pedidos-primary-button" href="{{ route('catalog.index') }}"><i class="bi bi-shop" aria-hidden="true"></i> Abrir tienda</a></footer>
+                </div>
+            </dialog>
+
+{{-- formulario que recopila datos y los envia a la ruta indicada. --}}
             <form class="pedidos-filters" method="get" action="{{ route('management.orders') }}">
                 <label class="pedidos-search"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Buscar pedido o cliente</span><input type="search" name="buscar" value="{{ $filters['buscar'] ?? '' }}" placeholder="Buscar pedido o cliente..."></label>
                 <label><span class="visually-hidden">Filtrar por estado</span><select name="estado"><option value="">Estado: Todos</option><option value="pendiente" @selected(($filters['estado'] ?? null) === 'Pendiente')>Pendiente</option><option value="en_proceso" @selected(($filters['estado'] ?? null) === 'En proceso')>En preparación</option><option value="enviado" @selected(($filters['estado'] ?? null) === 'Enviado')>Enviado</option><option value="entregado" @selected(($filters['estado'] ?? null) === 'Entregado')>Entregado</option><option value="cancelado" @selected(($filters['estado'] ?? null) === 'Cancelado')>Cancelado</option></select></label>
                 <label><span class="visually-hidden">Filtrar por fecha</span><select name="periodo"><option value="7" @selected($filters['periodo'] === '7')>Últimos 7 días</option><option value="30" @selected($filters['periodo'] === '30')>Últimos 30 días</option><option value="90" @selected($filters['periodo'] === '90')>Últimos 90 días</option><option value="all" @selected($filters['periodo'] === 'all')>Todo el historial</option></select></label>
                 <label><span class="visually-hidden">Filtrar por canal</span><select name="canal"><option value="">Canal: Todos</option><option value="ecommerce" @selected(($filters['canal'] ?? null) === 'ecommerce')>Tienda online</option></select></label>
                 <button class="pedidos-more-filters" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i> Más filtros</button>
+{{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
                 @if (($filters['buscar'] ?? null) || ($filters['estado'] ?? null) || $filters['periodo'] !== '30')<a class="pedidos-clear-filters" href="{{ route('management.orders') }}">Limpiar</a>@endif
             </form>
 
@@ -103,22 +61,18 @@
                     <table class="pedidos-table">
                         <thead><tr><th><span class="pedidos-checkbox" aria-hidden="true"></span></th><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Canal</th><th>Total</th><th>Estado</th><th>Pago</th><th>Envío</th><th>Acciones</th></tr></thead>
                         <tbody>
+{{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
                             @forelse ($orders as $order)
-                                @php
-                                    $status = $statusFor($order->estado);
-                                    $payment = ['label' => 'No verificado', 'class' => 'muted'];
-                                    $shipping = $shippingFor($order->estado);
-                                @endphp
                                 <tr>
                                     <td><span class="pedidos-checkbox" aria-hidden="true"></span></td>
                                     <td><button class="pedidos-number" type="button" data-open-order-dialog="pedido-{{ $order->id }}">#PED-{{ str_pad((string) $order->id, 5, '0', STR_PAD_LEFT) }}</button></td>
-                                    <td><span class="pedidos-customer"><b>{{ $initialsFor($order->user?->nombre) }}</b><span><strong>{{ $order->user?->nombre ?: 'Cliente eliminado' }}</strong><small>{{ $order->user?->correo ?: 'Sin correo' }}</small></span></span></td>
-                                    <td class="pedidos-date">{{ $orderDate($order->creado_en) }}<small>{{ $order->creado_en?->format('H:i') }}</small></td>
+                                    <td><span class="pedidos-customer"><b>{{ $presentationOrders[$order->id]['initials'] }}</b><span><strong>{{ $order->user?->nombre ?: ($order->cliente_invitado_nombre ?: 'Cliente invitado') }}</strong><small>{{ $order->user?->correo ?: ($order->cliente_invitado_correo ?: 'Sin correo') }}</small></span></span></td>
+                                    <td class="pedidos-date">{{ $presentationOrders[$order->id]['date'] }}<small>{{ $order->creado_en?->setTimezone(config('app.timezone'))->format('H:i') }}</small></td>
                                     <td><span class="pedidos-channel"><i class="bi bi-shop" aria-hidden="true"></i> Tienda online</span></td>
                                     <td><strong class="pedidos-total">S/ {{ number_format((float) $order->total, 2) }}</strong></td>
-                                    <td><span class="pedidos-status pedidos-status--{{ $status['class'] }}"><i class="bi bi-circle-fill" aria-hidden="true"></i>{{ $status['label'] }}</span></td>
-                                    <td><span class="pedidos-status pedidos-status--{{ $payment['class'] }}"><i class="bi bi-circle-fill" aria-hidden="true"></i>{{ $payment['label'] }}</span></td>
-                                    <td><span class="pedidos-status pedidos-status--{{ $shipping['class'] }}"><i class="bi bi-circle-fill" aria-hidden="true"></i>{{ $shipping['label'] }}</span></td>
+                                    <td><span class="pedidos-status pedidos-status--{{ $presentationOrders[$order->id]['status']['class'] }}"><i class="bi bi-circle-fill" aria-hidden="true"></i>{{ $presentationOrders[$order->id]['status']['label'] }}</span></td>
+                                    <td><span class="pedidos-status pedidos-status--{{ $presentationOrders[$order->id]['payment']['class'] }}"><i class="bi bi-circle-fill" aria-hidden="true"></i>{{ $presentationOrders[$order->id]['payment']['label'] }}</span></td>
+                                    <td><span class="pedidos-status pedidos-status--{{ $presentationOrders[$order->id]['shipping']['class'] }}"><i class="bi bi-circle-fill" aria-hidden="true"></i>{{ $presentationOrders[$order->id]['shipping']['label'] }}</span></td>
                                     <td><button class="pedidos-action-button" type="button" data-open-order-dialog="pedido-{{ $order->id }}" aria-label="Ver pedido {{ $order->id }}"><i class="bi bi-three-dots" aria-hidden="true"></i></button></td>
                                 </tr>
                             @empty
@@ -127,7 +81,7 @@
                         </tbody>
                     </table>
                 </div>
-                <footer class="pedidos-pagination"><span>Mostrando {{ $orders->firstItem() ?? 0 }}–{{ $orders->lastItem() ?? 0 }} de {{ number_format($orders->total()) }} pedidos</span><form class="pedidos-per-page" method="get" action="{{ route('management.orders') }}">@foreach (request()->except(['page', 'por_pagina']) as $key => $value)@if(is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif @endforeach<label for="pedidos-por-pagina">Pedidos por página</label><select id="pedidos-por-pagina" name="por_pagina" onchange="this.form.submit()" aria-label="Pedidos por página">@foreach ([10, 20, 50] as $option)<option value="{{ $option }}" @selected(($filters['por_pagina'] ?? 10) === $option)>{{ $option }}</option>@endforeach</select></form>{{ $orders->onEachSide(1)->links() }}</footer>
+                <footer class="pedidos-pagination"><span>Mostrando {{ $orders->firstItem() ?? 0 }}–{{ $orders->lastItem() ?? 0 }} de {{ number_format($orders->total()) }} pedidos</span><form class="pedidos-per-page" method="get" action="{{ route('management.orders') }}">@foreach (request()->except(['page', 'por_pagina']) as $key => $value)@if(is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif @endforeach<label for="pedidos-por-pagina">Pedidos por página</label><select id="pedidos-por-pagina" name="por_pagina" data-pedidos-per-page aria-label="Pedidos por página">@foreach ([10, 20, 50] as $option)<option value="{{ $option }}" @selected(($filters['por_pagina'] ?? 10) === $option)>{{ $option }}</option>@endforeach</select></form>{{ $orders->onEachSide(1)->links() }}</footer>
             </section>
 
             <div class="pedidos-insights-grid">
@@ -144,40 +98,43 @@
 
             <div class="pedidos-bottom-grid">
                 <section class="pedidos-secondary-card"><header class="pedidos-card-header"><div class="pedidos-card-title"><i class="bi bi-bag-check" aria-hidden="true"></i><div><h2>Pedidos recientes</h2><p>Últimas operaciones registradas.</p></div></div><button class="pedidos-view-all" type="button" data-refresh-orders>Actualizar</button></header><div class="pedidos-recent-list">
+{{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
                     @forelse ($recentOrders as $order)
-                        @php $recentStatus = $statusFor($order->estado); $recentProduct = $order->details->first()?->product; $recentImage = $productImage($recentProduct?->url_imagen); @endphp
-                        <button class="pedidos-recent-row" type="button" data-open-order-dialog="pedido-{{ $order->id }}">@if($recentImage)<img src="{{ $recentImage }}" alt="{{ $recentProduct?->nombre }}">@else<span class="pedidos-recent-image"><i class="bi bi-box-seam" aria-hidden="true"></i></span>@endif<span><strong>#PED-{{ str_pad((string) $order->id, 5, '0', STR_PAD_LEFT) }}</strong><small>{{ $order->user?->nombre ?: 'Cliente eliminado' }} · S/ {{ number_format((float) $order->total, 2) }}</small></span><em class="pedidos-status pedidos-status--{{ $recentStatus['class'] }}">{{ $recentStatus['label'] }}</em></button>
+                        <button class="pedidos-recent-row" type="button" data-open-order-dialog="pedido-{{ $order->id }}">@if($presentationOrders[$order->id]['image'])<img src="{{ $presentationOrders[$order->id]['image'] }}" alt="{{ $order->details->first()?->product?->nombre }}">@else<span class="pedidos-recent-image"><i class="bi bi-box-seam" aria-hidden="true"></i></span>@endif<span><strong>#PED-{{ str_pad((string) $order->id, 5, '0', STR_PAD_LEFT) }}</strong><small>{{ $order->user?->nombre ?: ($order->cliente_invitado_nombre ?: 'Cliente invitado') }} · S/ {{ number_format((float) $order->total, 2) }}</small></span><em class="pedidos-status pedidos-status--{{ $presentationOrders[$order->id]['status']['class'] }}">{{ $presentationOrders[$order->id]['status']['label'] }}</em></button>
                     @empty
                         <div class="pedidos-secondary-empty">Todavía no hay pedidos recientes.</div>
                     @endforelse
                 </div></section>
 
                 <section class="pedidos-secondary-card"><header class="pedidos-card-header"><div class="pedidos-card-title"><i class="bi bi-stars" aria-hidden="true"></i><div><h2>Actividad reciente</h2><p>Últimos cambios de la operación.</p></div></div><button class="pedidos-view-all" type="button" data-refresh-orders>Ver todo →</button></header><div class="pedidos-activity-list">
+{{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
                     @forelse ($recentOrders as $order)
-                        @php $activity = $statusFor($order->estado); $activityIcon = match($order->estado) { 'Entregado' => 'check2', 'Cancelado' => 'x-lg', 'Enviado' => 'truck', 'En proceso' => 'box-seam', default => 'cart3' }; @endphp
-                        <div class="pedidos-activity-row"><span class="pedidos-activity-icon pedidos-activity-icon--{{ $activity['class'] }}"><i class="bi bi-{{ $activityIcon }}" aria-hidden="true"></i></span><span><strong>Pedido #PED-{{ str_pad((string) $order->id, 5, '0', STR_PAD_LEFT) }} {{ strtolower($activity['label']) }}</strong><small>{{ $order->user?->nombre ?: 'Cliente eliminado' }} · {{ $order->creado_en?->format('d/m/Y H:i') }}</small></span></div>
+                        <div class="pedidos-activity-row"><span class="pedidos-activity-icon pedidos-activity-icon--{{ $presentationOrders[$order->id]['status']['class'] }}"><i class="bi bi-{{ $presentationOrders[$order->id]['activity_icon'] }}" aria-hidden="true"></i></span><span><strong>Pedido #PED-{{ str_pad((string) $order->id, 5, '0', STR_PAD_LEFT) }} {{ strtolower($presentationOrders[$order->id]['status']['label']) }}</strong><small>{{ $order->user?->nombre ?: ($order->cliente_invitado_nombre ?: 'Cliente invitado') }} · {{ $order->creado_en?->setTimezone(config('app.timezone'))->format('d/m/Y H:i') }}</small></span></div>
                     @empty
                         <div class="pedidos-secondary-empty">Todavía no hay actividad.</div>
                     @endforelse
                 </div></section>
 
                 <section class="pedidos-secondary-card pedidos-alert-card"><header class="pedidos-card-header"><div class="pedidos-card-title"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div><h2>Alertas e incidencias</h2><p>Situaciones que requieren seguimiento.</p></div></div><span class="pedidos-alert-count">{{ collect($alerts)->where('show', true)->count() }}</span></header><div class="pedidos-alert-list">
+{{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
                     @forelse (collect($alerts)->where('show', true) as $alert)<div class="pedidos-alert-row"><span class="pedidos-alert-icon pedidos-alert-icon--{{ $alert['class'] }}"><i class="bi bi-{{ $alert['icon'] }}" aria-hidden="true"></i></span><span><strong>{{ $alert['title'] }}</strong><small>{{ $alert['detail'] }}</small></span></div>@empty<div class="pedidos-secondary-empty"><i class="bi bi-check-circle" aria-hidden="true"></i>Operación al día.</div>@endforelse
                 </div></section>
             </div>
         </section>
 
+{{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
         @foreach ($orders as $order)
-            @php $dialogStatus = $statusFor($order->estado); @endphp
-            <dialog class="pedidos-dialog" id="pedido-{{ $order->id }}"><div class="pedidos-dialog-card"><header class="pedidos-dialog-header"><div><span class="pedidos-eyebrow">Detalle del pedido</span><h2>#PED-{{ str_pad((string) $order->id, 5, '0', STR_PAD_LEFT) }}</h2><p>{{ $order->user?->nombre ?: 'Cliente eliminado' }} · {{ $orderDate($order->creado_en) }}</p></div><button class="pedidos-dialog-close" type="button" data-close-order-dialog aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header><div class="pedidos-dialog-body"><div class="pedidos-dialog-summary"><div><small>Total</small><strong>S/ {{ number_format((float) $order->total, 2) }}</strong></div><div><small>Estado</small><span class="pedidos-status pedidos-status--{{ $dialogStatus['class'] }}">{{ $dialogStatus['label'] }}</span></div><div><small>Cliente</small><strong>{{ $order->user?->correo ?: 'Sin correo' }}</strong></div></div><h3>Productos del pedido</h3><div class="pedidos-dialog-products">@forelse($order->details as $line)<div><span>{{ $line->product?->nombre ?: 'Producto eliminado' }} × {{ $line->cantidad }}</span><strong>S/ {{ number_format($line->cantidad * $line->precio_unitario, 2) }}</strong></div>@empty<div class="pedidos-secondary-empty">Sin detalle de productos.</div>@endforelse</div><form method="post" action="{{ route('legacy.admin.orders.status', $order) }}" class="pedidos-status-form">@csrf @method('PATCH')<label><span>Actualizar estado</span><select name="estado">@foreach(['Pendiente', 'En proceso', 'Enviado', 'Entregado', 'Cancelado'] as $state)<option value="{{ $state }}" @selected($order->estado === $state)>{{ $state === 'En proceso' ? 'En preparación' : $state }}</option>@endforeach</select></label><button class="pedidos-primary-button" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> Guardar estado</button></form></div></div></dialog>
+            <dialog class="pedidos-dialog" id="pedido-{{ $order->id }}"><div class="pedidos-dialog-card"><header class="pedidos-dialog-header"><div><span class="pedidos-eyebrow">Detalle del pedido</span><h2>#PED-{{ str_pad((string) $order->id, 5, '0', STR_PAD_LEFT) }}</h2><p>{{ $order->user?->nombre ?: ($order->cliente_invitado_nombre ?: 'Cliente invitado') }} · {{ $presentationOrders[$order->id]['date'] }}</p></div><button class="pedidos-dialog-close" type="button" data-close-order-dialog aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header><div class="pedidos-dialog-body"><div class="pedidos-dialog-summary"><div><small>Total</small><strong>S/ {{ number_format((float) $order->total, 2) }}</strong></div><div><small>Estado</small><span class="pedidos-status pedidos-status--{{ $presentationOrders[$order->id]['status']['class'] }}">{{ $presentationOrders[$order->id]['status']['label'] }}</span></div><div><small>Cliente</small><strong>{{ $order->user?->correo ?: ($order->cliente_invitado_correo ?: 'Sin correo') }}</strong></div></div><h3>Productos del pedido</h3><div class="pedidos-dialog-products">@forelse($order->details as $line)<div><span>{{ $line->product?->nombre ?: 'Producto eliminado' }} × {{ $line->cantidad }}</span><strong>S/ {{ number_format($line->cantidad * $line->precio_unitario, 2) }}</strong></div>@empty<div class="pedidos-secondary-empty">Sin detalle de productos.</div>@endforelse</div><form method="post" action="{{ route('legacy.admin.orders.status', $order) }}" class="pedidos-status-form">@csrf @method('PATCH')<label><span>Actualizar estado</span><select name="estado">@foreach(['Pendiente', 'En proceso', 'Enviado', 'Entregado', 'Cancelado'] as $state)<option value="{{ $state }}" @selected($order->estado === $state)>{{ $state === 'En proceso' ? 'En preparación' : $state }}</option>@endforeach</select></label><button class="pedidos-primary-button" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> Guardar estado</button></form></div></div></dialog>
         @endforeach
+{{-- alternativa del condicional cuando la condicion anterior no se cumple. --}}
     @else
         <section class="container content-page">
             <header class="admin-page-head">
                 <div><span class="eyebrow">Operación comercial</span><h1>Pedidos <i class="bi bi-cart3"></i></h1><p>Consulta el historial y actualiza el estado según tu rol.</p></div>
             </header>
+{{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
             @forelse ($orders as $order)
-                <article class="data-row"><div><b>Pedido #{{ $order->id }}</b><small>{{ $order->creado_en?->format('d/m/Y H:i') ?? $order->creado_en }} · {{ $order->estado }}</small></div><strong>S/ {{ number_format((float) $order->total, 2) }}</strong><a class="btn btn-secondary" href="{{ route('orders.show', $order) }}">Ver detalle</a></article>
+                <article class="data-row"><div><b>Pedido #{{ $order->id }}</b><small>{{ $order->creado_en?->setTimezone(config('app.timezone'))->format('d/m/Y H:i') ?? $order->creado_en }} · {{ $order->estado }}</small></div><strong>S/ {{ number_format((float) $order->total, 2) }}</strong><a class="btn btn-secondary" href="{{ route('orders.show', $order) }}">Ver detalle</a></article>
             @empty
                 <p>Aún no hay pedidos.</p>
             @endforelse
@@ -185,30 +142,3 @@
         </section>
     @endif
 @endsection
-
-@if ($isAdminPanel || ($isAdmin && auth()->user()->isRole('administrador')))
-    @push('scripts')
-        <script>
-            (() => {
-                const page = document.querySelector('[data-admin-orders-page]');
-
-                if (!page) {
-                    return;
-                }
-
-                page.querySelectorAll('[data-open-order-dialog]').forEach((button) => {
-                    button.addEventListener('click', () => document.getElementById(button.dataset.openOrderDialog)?.showModal());
-                });
-                document.querySelectorAll('.pedidos-dialog').forEach((dialog) => {
-                    dialog.querySelectorAll('[data-close-order-dialog]').forEach((button) => button.addEventListener('click', () => dialog.close()));
-                    dialog.addEventListener('click', (event) => {
-                        if (event.target === dialog) {
-                            dialog.close();
-                        }
-                    });
-                });
-                page.querySelectorAll('[data-refresh-orders]').forEach((button) => button.addEventListener('click', () => window.location.reload()));
-            })();
-        </script>
-    @endpush
-@endif

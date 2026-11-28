@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Agrega los datos de canal y observaciones al registro de ventas.
      */
     public function up(): void
     {
@@ -34,7 +34,7 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Evita una reversión destructiva de datos comerciales.
      */
     public function down(): void
     {

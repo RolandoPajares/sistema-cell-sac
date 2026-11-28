@@ -8,10 +8,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * Define la responsabilidad de la clase EnvioPedido dentro de su módulo.
+ *
+ * La clase mantiene la responsabilidad que le corresponde dentro de la arquitectura actual.
+ */
 final class EnvioPedido extends Model
 {
+    // Usa la tabla 'envios_pedidos' como origen de los registros de este modelo.
     protected $table = 'envios_pedidos';
 
+    // Define los campos que pueden asignarse de forma masiva desde formularios o servicios.
     protected $fillable = [
         'empresa_id', 'sede_id', 'pedido_id', 'almacen_id', 'guia_remision_id', 'codigo', 'modalidad',
         'transportista', 'servicio', 'numero_seguimiento', 'estado', 'moneda', 'costo_envio',
@@ -21,6 +28,11 @@ final class EnvioPedido extends Model
 
     public $timestamps = false;
 
+    /**
+     * Ejecuta la operación casts definida por la clase EnvioPedido.
+     *
+     * @return array Resultado de la operación.
+     */
     protected function casts(): array
     {
         return [
@@ -33,21 +45,41 @@ final class EnvioPedido extends Model
         ];
     }
 
+    /**
+     * Ejecuta la operación pedido definida por la clase EnvioPedido.
+     *
+     * @return BelongsTo Resultado de la operación.
+     */
     public function pedido(): BelongsTo
     {
         return $this->belongsTo(Pedido::class, 'pedido_id');
     }
 
+    /**
+     * Ejecuta la operación almacen definida por la clase EnvioPedido.
+     *
+     * @return BelongsTo Resultado de la operación.
+     */
     public function almacen(): BelongsTo
     {
         return $this->belongsTo(Almacen::class, 'almacen_id');
     }
 
+    /**
+     * Ejecuta la operación eventos definida por la clase EnvioPedido.
+     *
+     * @return HasMany Resultado de la operación.
+     */
     public function eventos(): HasMany
     {
         return $this->hasMany(EventoEnvioPedido::class, 'envio_pedido_id');
     }
 
+    /**
+     * Ejecuta la operación ultimoEvento definida por la clase EnvioPedido.
+     *
+     * @return HasOne Resultado de la operación.
+     */
     public function ultimoEvento(): HasOne
     {
         return $this->hasOne(EventoEnvioPedido::class, 'envio_pedido_id')->latestOfMany('ocurrido_en');

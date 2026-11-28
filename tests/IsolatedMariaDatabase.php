@@ -6,6 +6,11 @@ use PDO;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
+/**
+ * Define la responsabilidad de la clase IsolatedMariaDatabase dentro de su módulo.
+ *
+ * La clase mantiene la responsabilidad que le corresponde dentro de la arquitectura actual.
+ */
 final class IsolatedMariaDatabase
 {
     /** @return array{0:PDO,1:string} */
@@ -38,7 +43,7 @@ final class IsolatedMariaDatabase
             throw new RuntimeException('No se pudo leer el SQL de referencia.');
         }
         $import = new Process([
-            $client, '--no-defaults', '--protocol=pipe', '--socket='.$pipe, '-uroot',
+            $client, '--no-defaults', '--protocol=pipe', '--socket=\\\\.\\pipe\\'.$pipe, '-uroot',
             '--default-character-set=utf8mb4', '--database='.$database,
         ], base_path(), null, $sql, 180);
         $import->run();

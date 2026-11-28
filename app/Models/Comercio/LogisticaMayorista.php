@@ -5,12 +5,19 @@ namespace App\Models\Comercio;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Define la responsabilidad de la clase LogisticaMayorista dentro de su módulo.
+ *
+ * La clase mantiene la responsabilidad que le corresponde dentro de la arquitectura actual.
+ */
 class LogisticaMayorista extends Model
 {
+    // Usa la tabla 'logistica_mayorista' como origen de los registros de este modelo.
     protected $table = 'logistica_mayorista';
 
     protected $primaryKey = 'pedido_id';
 
+    // Define los campos que pueden asignarse de forma masiva desde formularios o servicios.
     protected $fillable = [
         'pedido_id', 'exportador', 'direccion_exportador', 'contacto_exportador',
         'direccion_consignatario', 'contacto_consignatario', 'factura_numero',
@@ -24,6 +31,11 @@ class LogisticaMayorista extends Model
 
     public $timestamps = false;
 
+    /**
+     * Ejecuta la operación order definida por la clase LogisticaMayorista.
+     *
+     * @return BelongsTo Resultado de la operación.
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Pedido::class, 'pedido_id');

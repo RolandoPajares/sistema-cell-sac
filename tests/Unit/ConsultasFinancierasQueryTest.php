@@ -1,14 +1,14 @@
 <?php
 
-use App\Http\Controllers\Gestion\FinanzasController;
-use App\Http\Requests\FiltroPagosRequest;
+use App\Http\Controllers\Gestion\Finanzas\FinanzasController;
+use App\Http\Requests\Gestion\Finanzas\PagosCobros\FiltroPagosRequest;
 use App\Models\Finanzas\Pago;
 use App\Models\User;
-use App\Servicios\RegistradorAuditoria;
-use App\Servicios\ServicioAutorizacion;
-use App\Servicios\ServicioCajas;
-use App\Servicios\ServicioConsultasFinancieras;
-use App\Servicios\ServicioOperacionesFinancieras;
+use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
+use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Gestion\Finanzas\ServicioCajas;
+use App\Servicios\Gestion\Finanzas\ServicioConsultasFinancieras;
+use App\Servicios\Gestion\Finanzas\ServicioOperacionesFinancieras;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +18,11 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+/**
+ * Ejecuta la operación prepareFinanzasAuthorization definida por la clase ConsultasFinancierasQueryTest.
+ *
+ * @return ServicioAutorizacion Resultado de la operación.
+ */
 function prepareFinanzasAuthorization(): ServicioAutorizacion
 {
     Schema::create('empresas', function (Blueprint $table): void {
@@ -84,10 +89,12 @@ function prepareFinanzasAuthorization(): ServicioAutorizacion
     DB::table('permisos')->insert([
         ['id' => 1, 'codigo' => 'gestion.pagos.consultar', 'modulo_id' => 1, 'activo' => true],
         ['id' => 2, 'codigo' => 'gestion.reembolsos.consultar', 'modulo_id' => 1, 'activo' => true],
+        ['id' => 9, 'codigo' => 'gestion.organizacion.consultar', 'modulo_id' => 1, 'activo' => true],
     ]);
     DB::table('roles_permisos')->insert([
         ['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'empresa'],
         ['rol_id' => 1, 'permiso_id' => 2, 'alcance' => 'empresa'],
+        ['rol_id' => 1, 'permiso_id' => 9, 'alcance' => 'empresa'],
     ]);
     DB::table('usuarios_roles')->insert(['usuario_id' => 7, 'rol_id' => 1, 'activo' => true]);
 
@@ -237,6 +244,11 @@ test('arma el listado de pagos desde Eloquent sin ofrecer acciones de escritura'
         ->and($module['export_route'])->toBeNull();
 });
 
+/**
+ * Ejecuta la operación prepareFinancialOperationsTables definida por la clase ConsultasFinancierasQueryTest.
+ *
+ * @return void Resultado de la operación.
+ */
 function prepareFinancialOperationsTables(): void
 {
     Schema::create('pedidos', function (Blueprint $table): void {
@@ -373,6 +385,11 @@ function prepareFinancialOperationsTables(): void
     ]);
 }
 
+/**
+ * Ejecuta la operación prepareFinancialOperations definida por la clase ConsultasFinancierasQueryTest.
+ *
+ * @return array Resultado de la operación.
+ */
 function prepareFinancialOperations(): array
 {
     $authorization = prepareFinanzasAuthorization();
@@ -384,6 +401,7 @@ function prepareFinancialOperations(): array
         6 => 'gestion.reembolsos.aprobar',
         7 => 'gestion.reembolsos.anular',
         8 => 'gestion.pagos.actualizar',
+        10 => 'gestion.seguridad.consultar',
     ];
     foreach ($permissions as $id => $code) {
         DB::table('permisos')->insert(['id' => $id, 'codigo' => $code, 'modulo_id' => 1, 'activo' => true]);

@@ -8,6 +8,12 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Tests\SpanishAccessFixture;
 
+/**
+ * Ejecuta la operación productForCellSac definida por la clase CellSacCommerceTest.
+ *
+ * @param  mixed  $attributes  Parámetro recibido por la operación.
+ * @return Producto Resultado de la operación.
+ */
 function productForCellSac(array $attributes = []): Producto
 {
     $scope = SpanishAccessFixture::organization();
@@ -36,6 +42,7 @@ it('registers public accounts only as retail customers', function () {
     $response = $this->post(route('register.store'), [
         'nombre' => 'Cliente Prueba',
         'correo' => 'cliente@example.test',
+        'tipo_cliente' => 'minorista',
         'password' => 'PruebaSegura123',
         'password_confirmation' => 'PruebaSegura123',
     ]);
@@ -94,6 +101,18 @@ it('applies a valid coupon once and records the discounted total', function () {
 
     $this->assertDatabaseHas('pedidos', ['subtotal' => 100, 'descuento' => 10, 'total' => 90, 'cupon_id' => $coupon->id]);
     expect((int) $coupon->fresh()->usos)->toBe(1);
+});
+
+it('returns an error when a public coupon does not exist', function () {
+    $user = SpanishAccessFixture::user('cliente_minorista');
+    $product = productForCellSac(['precio' => 100, 'existencias' => 3]);
+
+    $this->actingAs($user)
+        ->withSession(['cart' => [$product->id => 1]])
+        ->from(route('cart.index'))
+        ->post(route('cart.coupon'), ['codigo' => 'NOEXISTE'])
+        ->assertRedirect(route('cart.index'))
+        ->assertSessionHasErrors('codigo');
 });
 
 it('forbids a customer from viewing another user order', function () {
@@ -166,8 +185,10 @@ it('limits customer assistant order summaries to the authenticated customer', fu
 });
 
 it('preserves the seven supported roles', function () {
-    expect(User::ROLES)->toHaveCount(7);
+    SpanishAccessFixture::organization();
+
+    expect(User::availableRoleCodes())->toHaveCount(7);
     foreach (['administrador', 'compras_logistica', 'ventas_mayoristas', 'ventas_minoristas', 'marketing', 'cliente_mayorista', 'cliente_minorista'] as $role) {
-        expect(User::ROLES)->toContain($role);
+        expect(User::availableRoleCodes())->toContain($role);
     }
 });

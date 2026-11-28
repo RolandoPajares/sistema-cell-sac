@@ -275,54 +275,11 @@ html {
   scroll-margin-top: 100px;
 }
 
-/* "mapa" hecho con CSS: las lineas blancas simulan las calles */
-.contacto-mapa-dibujo {
-  flex: 1;
+.contacto-mapa-iframe {
+  display: block;
+  width: 100%;
   min-height: 330px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #e5ecf5;
-  background-image:
-    linear-gradient(transparent 56%, #fde68a 56%, #fde68a 61%, transparent 61%),
-    linear-gradient(
-      90deg,
-      transparent 30%,
-      #ffffff 30%,
-      #ffffff 34%,
-      transparent 34%
-    ),
-    linear-gradient(#ffffff 6px, transparent 6px),
-    linear-gradient(90deg, #ffffff 6px, transparent 6px);
-  background-size:
-    100% 100%,
-    100% 100%,
-    60px 60px,
-    60px 60px; /* avenida, calle y manzanas */
-}
-
-/* marcador de la tienda */
-.contacto-pin {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.contacto-pin i {
-  font-size: 54px;
-  color: #1356e8;
-  text-shadow: 0 8px 16px rgba(19, 86, 232, 0.35);
-}
-
-.contacto-pin span {
-  padding: 7px 14px;
-  border-radius: 20px;
-  background: #fff;
-  color: #0b1b3f;
-  font-weight: bold;
-  font-size: 14px;
-  box-shadow: 0 6px 16px rgba(15, 40, 90, 0.18);
+  border: 0;
 }
 
 .contacto-mapa-pie {
