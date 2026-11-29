@@ -6,6 +6,7 @@
  */
 
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import '../../inteligente/asistente/mini-chat.js';
 import './encabezado.js';
 import './pie-pagina.js';
 import '../../componentes/publico/publicidad.js';
