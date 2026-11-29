@@ -4,7 +4,7 @@
 
 ```env
 GEMINI_API_KEY=tu_clave            # se crea gratis en https://aistudio.google.com/apikey
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.8-flash
 IA_HABILITADA=true
 IA_PUBLICA_HABILITADA=true
 IA_PRIVADA_HABILITADA=true
@@ -30,7 +30,8 @@ php artisan technology-cell:probar-ia
 |---|---|
 | `La IA esta apagada` | `IA_HABILITADA` no está en `true` o falta `config:clear`. |
 | `Falta GEMINI_API_KEY` | La clave está vacía. |
-| `HTTP 400` | Modelo mal escrito o datos inválidos. |
+| `HTTP 400` | Datos inválidos. |
+| `HTTP 404` | El modelo ya no existe para tu clave (pasó con `gemini-2.5-flash`): usar `gemini-3.8-flash`. |
 | `HTTP 403` | La clave no tiene permiso o está mal copiada. |
 | `HTTP 429` | Se acabó la cuota gratuita por ahora; esperar o usar otra clave. |
 | `Gemini respondio: OK` | Todo listo. |
