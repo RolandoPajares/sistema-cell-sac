@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
+use App\Servicios\Inteligente\GeminiService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -45,10 +46,11 @@ final class ProbarAsistenteIa extends Command
 
         // 2) Consulta corta de prueba.
         $this->info('Enviando una consulta de prueba a Gemini...');
-        $generacion = ['temperature' => 0, 'maxOutputTokens' => 20];
-        if (str_contains((string) $config['model'], '2.5-flash')) {
-            $generacion['thinkingConfig'] = ['thinkingBudget' => 0];
-        }
+        $generacion = [
+            'temperature' => 0,
+            'maxOutputTokens' => 512,
+            'thinkingConfig' => GeminiService::configuracionPensamiento((string) $config['model']),
+        ];
 
         try {
             $respuesta = Http::asJson()->acceptJson()
@@ -67,7 +69,7 @@ final class ProbarAsistenteIa extends Command
 
         if (! $respuesta->successful()) {
             $this->error('Gemini respondio HTTP '.$respuesta->status().': '.mb_substr((string) $respuesta->json('error.message', $respuesta->body()), 0, 200));
-            $this->line('400 = modelo o datos invalidos, 403 = clave sin permiso, 429 = se acabo la cuota gratis por ahora.');
+            $this->line('400 = datos invalidos, 403 = clave sin permiso, 404 = modelo no disponible (cambia GEMINI_MODEL), 429 = se acabo la cuota gratis por ahora.');
 
             return self::FAILURE;
         }
