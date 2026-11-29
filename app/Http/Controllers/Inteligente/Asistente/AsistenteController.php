@@ -80,7 +80,8 @@ final class AsistenteController extends Controller
         abort_unless($usuario instanceof User, 401);
         $resultado = $this->asistente->responderPrivado($usuario, (string) $request->validated('consulta'), $request->historial());
         if ($request->expectsJson()) {
-            return response()->json(['ok' => true, 'respuesta' => ['mensaje' => $resultado['mensaje'], 'datos' => $resultado['datos']]]);
+            // tambien se mandan los productos para que el mini chat los muestre como enlaces
+            return response()->json(['ok' => true, 'respuesta' => ['mensaje' => $resultado['mensaje'], 'productos' => $resultado['datos']['productos'] ?? [], 'datos' => $resultado['datos']]]);
         }
 
         return back()->with('assistant_answer', $resultado['mensaje']);
