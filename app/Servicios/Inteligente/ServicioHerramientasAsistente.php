@@ -62,6 +62,8 @@ final class ServicioHerramientasAsistente
         $consulta = trim(mb_substr((string) ($argumentos['consulta'] ?? ''), 0, 120));
         try {
             $productos = $this->buscarProductos($consulta);
+            // se cargan antes las caracteristicas y la categoria, porque el proyecto no deja cargarlas una por una
+            $productos->loadMissing(['features', 'category']);
         } catch (Throwable) {
             return ['ok' => true, 'productos' => []];
         }
