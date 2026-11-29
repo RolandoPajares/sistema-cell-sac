@@ -106,3 +106,19 @@ it('envia el historial empezando por el usuario y alternando con el modelo', fun
         return $roles === ['user', 'model', 'user'];
     });
 });
+
+it('usa thinkingLevel low con los modelos gemini 3', function (): void {
+    config()->set('services.gemini.enabled', true);
+    config()->set('services.gemini.key', 'test-key');
+    config()->set('services.gemini.model', 'gemini-3.8-flash');
+    config()->set('services.gemini.endpoint', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');
+
+    Http::preventStrayRequests();
+    Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+        'candidates' => [['content' => ['parts' => [['text' => 'Hola.']]]]],
+    ])]);
+
+    app(GeminiService::class)->responderConHerramientas('hola', [], []);
+
+    Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'generationConfig.thinkingConfig.thinkingLevel') === 'low');
+});
