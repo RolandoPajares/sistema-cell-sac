@@ -77,13 +77,8 @@ final class GeminiService
      */
     private function cuerpo(string $system, array $contents, array $herramientas): array
     {
-        $generacion = ['temperature' => 0.2, 'maxOutputTokens' => 600];
-
-        // Los modelos 2.5 "piensan" antes de responder y ese pensamiento gasta los tokens de salida.
-        // Con un limite chico la respuesta llegaba vacia, por eso se apaga el pensamiento.
-        if (str_contains((string) config('services.gemini.model'), '2.5-flash')) {
-            $generacion['thinkingConfig'] = ['thinkingBudget' => 0];
-        }
+        $generacion = ['temperature' => 0.2, 'maxOutputTokens' => 2048];
+        $generacion['thinkingConfig'] = $this->configuracionPensamiento();
 
         $cuerpo = [
             'systemInstruction' => ['parts' => [['text' => $system]]],
@@ -97,6 +92,20 @@ final class GeminiService
         }
 
         return $cuerpo;
+    }
+
+    /**
+     * Los modelos "piensan" antes de responder y ese pensamiento gasta tokens de salida.
+     * - gemini-2.5: se apaga con thinkingBudget = 0.
+     * - gemini-3.x (por ejemplo gemini-3.8-flash): no se puede apagar, se usa el nivel mas bajo "low".
+     *
+     * @return array<string, int|string>
+     */
+    public static function configuracionPensamiento(?string $modelo = null): array
+    {
+        $modelo ??= (string) config('services.gemini.model');
+
+        return str_contains($modelo, '2.5') ? ['thinkingBudget' => 0] : ['thinkingLevel' => 'low'];
     }
 
     /**
