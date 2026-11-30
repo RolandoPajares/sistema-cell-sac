@@ -7,6 +7,33 @@ todo esto se aplica ina busqueda asincrona de productos
     let solicitudActual = null;
     let secuenciaSolicitud = 0;
     let temporizadorFiltros = null;
+    const botonFiltros = document.querySelector("[data-catalog-filter-toggle]");
+    const vistaCompacta = window.matchMedia("(max-width: 760px)");
+
+    const actualizarFiltros = (abiertos) => {
+        const panelFiltros = document.getElementById("catalog-filters");
+        if (!botonFiltros || !panelFiltros) {
+            return;
+        }
+
+        const mostrarFiltros = !vistaCompacta.matches || abiertos;
+        botonFiltros.hidden = !vistaCompacta.matches;
+        botonFiltros.setAttribute("aria-expanded", String(mostrarFiltros));
+        panelFiltros.hidden = !mostrarFiltros;
+    };
+
+    if (botonFiltros) {
+        actualizarFiltros(false);
+        botonFiltros.addEventListener("click", () => actualizarFiltros(botonFiltros.getAttribute("aria-expanded") !== "true"));
+        vistaCompacta.addEventListener("change", () => actualizarFiltros(false));
+        document.addEventListener("keydown", (evento) => {
+            if (evento.key === "Escape" && vistaCompacta.matches && botonFiltros.getAttribute("aria-expanded") === "true"
+                && evento.target.closest?.("#catalog-filters, [data-catalog-filter-toggle]")) {
+                actualizarFiltros(false);
+                botonFiltros.focus();
+            }
+        });
+    }
 
     const cargarCatalogo = async (url, agregarHistorial = true) => {
         const catalogo = document.querySelector(".catalog-page");
@@ -44,6 +71,7 @@ todo esto se aplica ina busqueda asincrona de productos
 
             sidebarActual.replaceWith(sidebarNueva);
             contenidoActual.replaceWith(contenidoNuevo);
+            actualizarFiltros(botonFiltros?.getAttribute("aria-expanded") === "true");
             if (agregarHistorial) {
                 window.history.pushState({ catalogo: true }, "", url);
             }

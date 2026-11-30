@@ -893,9 +893,10 @@ body.modulo-about > main .about-values {
     body.modulo-autenticacion .auth-wrap h2 {
         font-size: 1.5rem;
     }
-    body.modulo-autenticacion .assistant-float {
-        display: none !important;
-    }
+}
+
+body.modulo-autenticacion .assistant-float {
+    display: none !important;
 }
 
 /* Login público: campos legibles y control de contraseña integrado. */
