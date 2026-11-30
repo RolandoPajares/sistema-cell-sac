@@ -1,7 +1,6 @@
 /* Define los estilos visuales del modulo o componente 'responsive'. */
 
-/* Aplica estos estilos al bloque '@media (min-width: 981px) and (max-width: 1450px)'. */
-@media (min-width: 981px) and (max-width: 1450px) {
+@media (min-width: 1120px) and (max-width: 1450px) {
 /* Aplica estos estilos al bloque '.navbar'. */
   .navbar {
     gap: 12px;
@@ -44,7 +43,7 @@
   }
 }
 
-@media (min-width: 781px) {
+@media (min-width: 1120px) {
 /* Aplica estos estilos al bloque '.site-header .container'. */
   .site-header .container {
     width: min(1340px, 94%);
@@ -127,14 +126,16 @@
   }
 }
 
-@media (max-width: 780px) {
+@media (width < 1120px) {
 /* Aplica estos estilos al bloque '.navlinks'. */
   .navlinks {
     display: none;
     position: absolute;
     left: 4%;
     right: 4%;
-    top: 76px;
+    top: 100%;
+    max-height: min(28rem, 70dvh);
+    overflow-y: auto;
     background: var(--card);
     padding: 18px;
     border: 1px solid var(--line);
@@ -167,6 +168,23 @@
     display: flex;
   }
 
+  .navlinks .navlinks__account-actions {
+    display: grid;
+    padding-top: 6px;
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+
+  .navlinks__sign-out {
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-weight: 650;
+    text-align: left;
+  }
+
 /* Aplica estos estilos al bloque '.menu-toggle'. */
   .menu-toggle {
     display: block;
@@ -179,12 +197,14 @@
 
 /* Aplica estos estilos al bloque '.header-search'. */
   .header-search {
-    margin-left: auto;
+    min-width: 0;
     max-width: 320px;
+    margin-left: 0;
   }
 
-/* Aplica estos estilos al bloque '.nav-actions .btn'. */
-  .nav-actions .btn {
+  .nav-actions .btn,
+  .nav-actions .header-account,
+  .nav-actions > form {
     display: none;
   }
 
@@ -198,7 +218,9 @@
     width: 150px;
     height: 58px;
   }
+}
 
+@media (max-width: 780px) {
   .hero-grid,
 /* Aplica estos estilos al bloque '.detail-grid'. */
   .detail-grid {
@@ -354,7 +376,7 @@
   }
 }
 
-@media (min-width: 781px) {
+@media (min-width: 1120px) {
 /* Aplica estos estilos al bloque '.site-header .container'. */
   .site-header .container {
     width: 92%;
@@ -504,8 +526,7 @@
   }
 }
 
-/* Aplica estos estilos al bloque '@media (min-width: 781px) and (max-width: 1399px)'. */
-@media (min-width: 781px) and (max-width: 1399px) {
+@media (min-width: 1120px) and (max-width: 1399px) {
 /* Aplica estos estilos al bloque '.site-header .container'. */
   .site-header .container {
     width: 94%;
@@ -553,8 +574,7 @@
   }
 }
 
-/* El encabezado público conserva una sola fila en cualquier resolución de escritorio. */
-@media (min-width: 781px) {
+@media (min-width: 1120px) {
   .site-header .container {
     width: 94%;
     max-width: 1340px;

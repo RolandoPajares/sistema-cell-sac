@@ -20,11 +20,25 @@ const inicializarEncabezado = () => {
         return;
     }
 
-    // Evento: escucha el evento click y ejecuta la funcion asociada cuando ocurre.
-    botonMenu.addEventListener('click', (evento) => {
-        const abierta = navegacion.classList.toggle('open');
+    const actualizarMenu = (abierto) => {
+        navegacion.classList.toggle('open', abierto);
+        botonMenu.setAttribute('aria-expanded', String(abierto));
+        botonMenu.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
+    };
 
-        evento.currentTarget.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+    botonMenu.addEventListener('click', () => actualizarMenu(!navegacion.classList.contains('open')));
+
+    document.addEventListener('keydown', (evento) => {
+        if (evento.key === 'Escape' && navegacion.classList.contains('open')) {
+            actualizarMenu(false);
+            botonMenu.focus();
+        }
+    });
+
+    window.matchMedia('(min-width: 1120px)').addEventListener('change', (evento) => {
+        if (evento.matches) {
+            actualizarMenu(false);
+        }
     });
 };
 

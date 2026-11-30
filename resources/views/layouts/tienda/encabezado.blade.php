@@ -22,6 +22,18 @@
             <a class="{{ request()->routeIs('recommendations') ? 'active' : '' }}" href="{{ route('recommendations') }}">SmartMatch</a>
             <a class="{{ request()->routeIs('pages.about') ? 'active' : '' }}" href="{{ route('pages.about') }}">Nosotros</a>
             <a class="{{ request()->routeIs('pages.contact*') ? 'active' : '' }}" href="{{ route('pages.contact') }}">Contacto</a>
+            <div class="navlinks__account-actions">
+                @if ($headerAuthenticated)
+                    <a href="{{ route('dashboard') }}">Mi cuenta</a>
+                    <form method="post" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="navlinks__sign-out" type="submit">Cerrar sesión</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}">Ingresar</a>
+                    <a href="{{ route('register') }}">Registrarme</a>
+                @endif
+            </div>
         </div>
 {{-- formulario que recopila datos y los envia a la ruta indicada. --}}
         <form class="header-search" method="get" action="{{ route('catalog.index') }}" role="search">
