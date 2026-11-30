@@ -263,7 +263,10 @@
 .compras-table-header h2,
 .compras-summary-card h2 { margin: 0; color: #122a5a; font-size: 0.86rem; letter-spacing: -0.02em; }
 .compras-table-header span { color: #7489aa; font-size: 0.64rem; }
-.compras-table-scroll { overflow-x: auto; }
+.compras-table-scroll {
+    position: relative;
+    overflow-x: auto;
+}
 
 .compras-table {
     width: 100%;
@@ -549,7 +552,6 @@
     .compras-hero { align-items: flex-start; flex-direction: column; }
     .compras-hero-actions { width: 100%; justify-content: stretch; }
     .compras-hero-actions > * { flex: 1 1 auto; }
-    .compras-recent-row .compras-reception-open { flex: 1 0 100%; width: 100%; margin-left: 14px; }
     .compras-kpi-grid { gap: 8px; }
     .compras-kpi { min-height: 83px; gap: 8px; padding: 10px; }
     .compras-kpi-icon { flex-basis: 36px; width: 36px; height: 36px; font-size: 1rem; }

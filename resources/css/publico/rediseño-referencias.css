@@ -678,29 +678,6 @@ body.modulo-about > main .about-values {
     .catalog-product-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .auth-reference,
-    .auth-reference__inner {
-        min-height: auto;
-    }
-    .auth-reference__inner {
-        grid-template-columns: 1fr;
-        gap: 12px;
-        padding: 30px 16px 50px;
-    }
-    .auth-intro {
-        min-height: 580px;
-        padding: 34px 20px 0;
-    }
-    .auth-reference__devices {
-        left: 8%;
-        width: 84%;
-    }
-    .auth-intro h1 {
-        font-size: 2.7rem;
-    }
-    .auth-reference__inner .auth-wrap {
-        order: -1;
-    }
     .compare-picker,
     .comparator-steps {
         grid-template-columns: 1fr;
@@ -916,9 +893,10 @@ body.modulo-about > main .about-values {
     body.modulo-autenticacion .auth-wrap h2 {
         font-size: 1.5rem;
     }
-    body.modulo-autenticacion .assistant-float {
-        display: none !important;
-    }
+}
+
+body.modulo-autenticacion .assistant-float {
+    display: none !important;
 }
 
 /* Login público: campos legibles y control de contraseña integrado. */
@@ -1070,5 +1048,53 @@ body.modulo-autenticacion .auth-register-page [hidden] {
     }
     .auth-reference__secure small i {
         font-size: 1.1rem;
+    }
+}
+
+@media (max-width: 991px) {
+    .auth-reference,
+    .auth-reference__inner {
+        min-height: auto;
+    }
+
+    .auth-reference__inner {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+        padding: 24px 16px 48px;
+        justify-items: center;
+    }
+
+    .auth-reference__inner > .auth-intro,
+    body.modulo-autenticacion .auth-reference__inner > .auth-wrap {
+        width: min(100%, 500px);
+        min-width: 0;
+    }
+
+    body.modulo-autenticacion .auth-reference__inner > .auth-wrap {
+        order: -1;
+        padding: clamp(16px, 5vw, 28px);
+    }
+
+    .auth-reference__inner > .auth-intro {
+        min-height: 0;
+        padding: clamp(20px, 5vw, 36px);
+    }
+
+    .auth-reference__badge,
+    .auth-intro h1 {
+        overflow-wrap: anywhere;
+    }
+
+    .auth-intro h1 {
+        font-size: clamp(1.85rem, 6vw, 2.7rem);
+    }
+
+    body.modulo-autenticacion .auth-reference__options {
+        flex-wrap: wrap;
+    }
+
+    .auth-reference__secure > div {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        overflow-wrap: anywhere;
     }
 }

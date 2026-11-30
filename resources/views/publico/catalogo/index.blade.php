@@ -20,7 +20,10 @@
         </nav>
 
         <div class="catalog-layout">
-            <aside class="catalog-sidebar" aria-label="Filtros del catálogo">
+            <button type="button" class="catalog-mobile-filter-button btn btn-ghost" data-catalog-filter-toggle aria-controls="catalog-filters" aria-expanded="false" hidden>
+                <i class="bi bi-sliders" aria-hidden="true"></i> Filtros
+            </button>
+            <aside id="catalog-filters" class="catalog-sidebar" aria-label="Filtros del catálogo">
                 <section class="catalog-filter-section">
                     <h2>Categorías</h2>
                     <nav class="catalog-filter-list" aria-label="Categorías">

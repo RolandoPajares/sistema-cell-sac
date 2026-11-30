@@ -98,7 +98,7 @@
                 <h2 id="compras-list-title">Órdenes de compra</h2><span>{{ number_format($purchases->total()) }} registros</span>
             </div>
         </header>
-        <div class="compras-table-scroll">
+        <div class="compras-table-scroll" role="region" aria-label="Tabla de órdenes de compra" tabindex="0">
             <table class="compras-table">
                 <thead>
                     <tr>

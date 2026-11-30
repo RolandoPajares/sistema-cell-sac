@@ -145,9 +145,16 @@
 @keyframes assistantFloatSlideIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
 @media (max-width: 650px) {
 /* Aplica estos estilos al bloque '.assistant-float'. */
-    .assistant-float { right: 12px; bottom: 12px; left: 12px; }
+    .assistant-float { right: 12px; bottom: 12px; }
 /* Aplica estos estilos al bloque '.assistant-float-launcher'. */
-    .assistant-float-launcher { width: 100%; justify-content: center; }
+    .assistant-float-launcher {
+        width: 52px;
+        min-height: 52px;
+        padding: 0;
+        border-radius: 50%;
+        justify-content: center;
+    }
+    .assistant-float-launcher-label { display: none; }
 /* Aplica estos estilos al bloque '.assistant-float-panel'. */
     .assistant-float-panel { width: 100%; min-width: 0; max-height: min(620px, calc(100vh - 24px)); resize: none; }
 /* Aplica estos estilos al bloque '.assistant-float-messages'. */

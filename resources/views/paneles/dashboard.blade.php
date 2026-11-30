@@ -279,7 +279,7 @@
                     </div>
                 </div><a href="{{ route('management.orders') }}">Ver todos</a>
             </header>
-            <div class="dashboard-table-wrap">
+            <div class="dashboard-table-wrap" role="region" aria-label="Pedidos recientes" tabindex="0">
                 <table class="dashboard-table">
                     <thead>
                         <tr>

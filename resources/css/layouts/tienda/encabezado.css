@@ -41,6 +41,9 @@
   gap: 21px;
   margin-left: auto;
 }
+.navlinks__account-actions {
+  display: none;
+}
 .navlinks a {
   position: relative;
   display: flex;
