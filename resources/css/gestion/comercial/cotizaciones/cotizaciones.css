@@ -305,7 +305,10 @@
 }
 
 /* Aplica estos estilos al bloque '.cotizaciones-table-scroll'. */
-.cotizaciones-table-scroll { overflow-x: auto; }
+.cotizaciones-table-scroll {
+    position: relative;
+    overflow-x: auto;
+}
 
 /* Aplica estos estilos al bloque '.cotizaciones-table'. */
 .cotizaciones-table {
