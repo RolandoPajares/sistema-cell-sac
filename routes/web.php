@@ -138,11 +138,13 @@ Route::get('/optimizador', [InteligenciaComercialController::class, 'optimizer']
 // [GET /asistente] Muestra la interfaz del asistente. Controlador: AsistenteController::index(). Nombre: assistant.
 Route::get('/asistente', [AsistenteController::class, 'index'])->name('assistant');
 // [POST /asistente] Envía una consulta al asistente. Controlador: AsistenteController::ask(). Nombre: assistant.ask. Límite de solicitudes (throttle).
-Route::post('/asistente', [AsistenteController::class, 'ask'])->middleware('throttle:10,1')->name('assistant.ask');
+Route::post('/asistente', [AsistenteController::class, 'ask'])->middleware('throttle:10,1')->block(40)->name('assistant.ask');
+Route::post('/asistente/nueva-conversacion', [AsistenteController::class, 'reiniciar'])->block(40)->name('assistant.reset');
 
 Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (): void {
     Route::get('/panel/asistente', [AsistenteController::class, 'index'])->name('assistant.private');
-    Route::post('/panel/asistente', [AsistenteController::class, 'privateAsk'])->middleware('throttle:10,1')->name('assistant.private.ask');
+    Route::post('/panel/asistente', [AsistenteController::class, 'privateAsk'])->middleware('throttle:10,1')->block(40)->name('assistant.private.ask');
+    Route::post('/panel/asistente/nueva-conversacion', [AsistenteController::class, 'reiniciar'])->block(40)->name('assistant.private.reset');
 });
 
 // @MODULO 05 | AUTENTICACIÓN: LOGIN, REGISTRO Y LOGOUT
@@ -975,7 +977,7 @@ Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (
 // [GET /smart/assistant] Muestra la interfaz del asistente. Controlador: AsistenteController::index(). Nombre: legacy.assistant.
 Route::get('/smart/assistant', [AsistenteController::class, 'index'])->name('legacy.assistant');
 // [POST /smart/assistant/reply] Envía una consulta al asistente. Controlador: AsistenteController::ask(). Nombre: legacy.assistant.reply. Límite de solicitudes (throttle).
-Route::post('/smart/assistant/reply', [AsistenteController::class, 'legacyAsk'])->middleware('throttle:10,1')->name('legacy.assistant.reply');
+Route::post('/smart/assistant/reply', [AsistenteController::class, 'legacyAsk'])->middleware('throttle:10,1')->block(40)->name('legacy.assistant.reply');
 
 // @MODULO 39 | COMPATIBILIDAD: PANEL /admin
 // Mismas acciones expuestas en rutas históricas para enlaces antiguos.

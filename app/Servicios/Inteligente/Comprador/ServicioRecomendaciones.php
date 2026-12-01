@@ -17,9 +17,21 @@ class ServicioRecomendaciones
      */
     public function recomendar(array $filters): Collection
     {
-        // ORM: consulta productos y sus relaciones para calcular recomendaciones.
-        // Busca productos y los ordena segun los criterios seleccionados por el comprador.
-        // Guarda en $weights el resultado necesario para continuar la operacion.
+        return Producto::with('features', 'perfilInteligencia', 'category', 'images')
+            ->active()
+            ->get()
+            ->pipe(fn (Collection $productos): Collection => $this->ordenar($productos, $filters))
+            ->take(10)
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, Producto>  $productos
+     * @param  array{presupuesto?:numeric-string|float|int|null, uso?:string|null, prioridad?:string|null}  $filters
+     * @return Collection<int, Producto>
+     */
+    public function ordenar(Collection $productos, array $filters): Collection
+    {
         $weights = match ($filters['uso'] ?? 'general') {
             'gaming' => ['rendimiento' => 1.7, 'bateria' => 1.1, 'camara' => .4, 'valor' => 1.2],
             'camera' => ['rendimiento' => .6, 'bateria' => .7, 'camara' => 1.8, 'valor' => 1.0],
@@ -29,16 +41,11 @@ class ServicioRecomendaciones
             default => ['rendimiento' => 1.0, 'bateria' => 1.0, 'camara' => 1.0, 'valor' => 1.0],
         };
 
-        // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
-        // Aplica una prioridad opcional sin modificar los filtros originales.
         if (isset($filters['prioridad'])) {
             $weights[$filters['prioridad']] += .9;
         }
 
-        // Devuelve el resultado obtenido mediante el modelo correspondiente.
-        return Producto::with('features', 'perfilInteligencia', 'category', 'images')
-            ->active()
-            ->get()
+        return $productos
             ->filter(fn (Producto $product): bool => ! isset($filters['presupuesto']) || (float) $product->effective_price <= (float) $filters['presupuesto'])
             ->map(function (Producto $product) use ($weights): Producto {
                 $features = $product->features->pluck('valor', 'nombre')->map(fn (string $value): float => (float) $value);
@@ -66,7 +73,6 @@ class ServicioRecomendaciones
                 return $product;
             })
             ->sortByDesc('recommendation_score')
-            ->take(10)
             ->values();
     }
 }

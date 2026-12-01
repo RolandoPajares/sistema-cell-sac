@@ -35,6 +35,10 @@ return [
         ],
     ],
 
+    'ia_local' => [
+        'habilitada' => filter_var(env('IA_MODELO_LOCAL', false), FILTER_VALIDATE_BOOL),
+    ],
+
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),

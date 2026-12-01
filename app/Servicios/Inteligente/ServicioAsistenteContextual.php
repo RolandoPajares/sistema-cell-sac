@@ -8,35 +8,53 @@ use Illuminate\Support\Facades\DB;
 /** Orquesta los asistentes público y privado sin mezclar sus contextos. */
 final class ServicioAsistenteContextual
 {
-    public function __construct(private readonly GeminiService $gemini, private readonly ServicioHerramientasAsistente $herramientas) {}
+    public function __construct(
+        private readonly GeminiService $gemini,
+        private readonly ServicioHerramientasAsistente $herramientas,
+        private readonly ServicioModeloLocal $modeloLocal,
+    ) {}
 
-    /** @return array{mensaje:string,datos:array<string,mixed>} */
-    public function responderPublico(string $consulta): array
+    /** @return array{mensaje:string,datos:array<string,mixed>,motor:string} */
+    public function responderPublico(string $consulta, ?User $usuario = null, array $criterios = []): array
     {
-        $datos = $this->herramientas->ejecutarPublica('catalogo_productos_publicos', ['consulta' => $consulta]);
+        $intencion = $criterios === [] ? $this->modeloLocal->clasificar($consulta) : null;
+        $datos = $this->herramientas->ejecutarPublica('catalogo_productos_publicos', ['consulta' => $consulta], $criterios, $intencion);
         $mensaje = $this->respuestaLocalPublica($datos);
-        $ia = config('services.gemini.public_enabled')
-            ? $this->gemini->responderConHerramientas($consulta, ['ambito' => 'publico', 'datos' => $datos], $this->herramientas->definicionesPublicas(), fn (string $nombre, array $argumentos): array => $this->herramientas->ejecutarPublica($nombre, $argumentos))
-            : null;
-        $this->auditar(null, 'publico', 'catalogo_productos_publicos', true);
+        $ia = $usuario === null && $criterios === [] && config('services.gemini.public_enabled')
+            && ! in_array($datos['tipo'] ?? '', ['comparacion', 'comparacion_incompleta'], true)
+            ? $this->gemini->responderConHerramientas($consulta, ['ambito' => 'publico', 'datos' => $datos['productos']], $this->herramientas->definicionesPublicas(), function (string $nombre, array $argumentos): array {
+                $resultado = $this->herramientas->ejecutarPublica($nombre, $argumentos);
 
-        return ['mensaje' => $ia ?? $mensaje, 'datos' => $datos];
+                return array_intersect_key($resultado, array_flip(['ok', 'mensaje', 'productos']));
+            })
+            : null;
+        $this->auditar($usuario, $usuario === null ? 'publico' : 'privado', 'catalogo_productos_publicos', true);
+
+        return [
+            'mensaje' => $ia ?? $mensaje, 'datos' => $datos,
+            'motor' => $ia !== null ? 'gemini' : ($intencion !== null ? 'modelo_local' : 'consulta_local'),
+        ];
     }
 
-    /** @return array{mensaje:string,datos:array<string,mixed>} */
-    public function responderPrivado(User $usuario, string $consulta): array
+    /** @return array{mensaje:string,datos:array<string,mixed>,motor:string} */
+    public function responderPrivado(User $usuario, string $consulta, array $criterios = []): array
     {
         $definiciones = $this->herramientas->definicionesPrivadas($usuario);
         $nombres = array_map(static fn (array $tool): string => (string) $tool['name'], $definiciones);
         $datos = ['herramientas' => $nombres];
-        $mensaje = $nombres === [] ? 'Tu usuario no tiene herramientas de consulta habilitadas en el alcance vigente.' : 'Puedo consultar únicamente la información autorizada para tu usuario y su alcance actual.';
         $consultaNormalizada = mb_strtolower($consulta);
-        if (str_contains($consultaNormalizada, 'pedido') && in_array('mis_pedidos_autorizados', $nombres, true)) {
-            $datos = $this->herramientas->ejecutarPrivada($usuario, 'mis_pedidos_autorizados', []);
-            $pendientes = collect($datos['pedidos'] ?? [])->where('estado', 'Pendiente')->count();
-            $mensaje = 'Hay '.$pendientes.' '.($pendientes === 1 ? 'pedido pendiente' : 'pedidos pendientes').' en tu alcance autorizado.';
+        $preguntaPedidos = preg_match('/\bpedidos?\b/u', $consultaNormalizada) === 1;
+        $preguntaVentas = preg_match('/\bventas?\b/u', $consultaNormalizada) === 1;
+        if (! $preguntaPedidos && ! $preguntaVentas) {
+            return $this->responderPublico($consulta, $usuario, $criterios);
         }
-        if (str_contains($consultaNormalizada, 'venta') && in_array('resumen_ventas_autorizadas', $nombres, true)) {
+
+        $mensaje = 'Tu rol puede consultar el catálogo público. Esta consulta interna requiere un permiso adicional.';
+        if ($preguntaPedidos && in_array('mis_pedidos_autorizados', $nombres, true)) {
+            $datos = $this->herramientas->ejecutarPrivada($usuario, 'mis_pedidos_autorizados', []);
+            $pendientes = (int) ($datos['pendientes'] ?? 0);
+            $mensaje = 'Hay '.$pendientes.' '.($pendientes === 1 ? 'pedido pendiente' : 'pedidos pendientes').' en tu alcance autorizado.';
+        } elseif ($preguntaVentas && in_array('resumen_ventas_autorizadas', $nombres, true)) {
             $datos = $this->herramientas->ejecutarPrivada($usuario, 'resumen_ventas_autorizadas', []);
             $totales = collect($datos['ventas'] ?? [])->groupBy('moneda')->map(fn ($ventas): float => $ventas->sum('total'));
             $mensaje = $totales->isEmpty()
@@ -48,18 +66,80 @@ final class ServicioAsistenteContextual
             : null;
         $this->auditar($usuario, 'privado', implode(',', $nombres), $nombres !== []);
 
-        return ['mensaje' => $ia ?? $mensaje, 'datos' => $datos];
+        return ['mensaje' => $ia ?? $mensaje, 'datos' => $datos, 'motor' => $ia !== null ? 'gemini' : 'consulta_local'];
     }
 
     /** @param array<string,mixed> $datos */
     private function respuestaLocalPublica(array $datos): string
     {
         $productos = $datos['productos'] ?? [];
-        if (! is_array($productos) || $productos === []) {
-            return 'No encontré productos públicos que coincidan con tu consulta.';
+        $tipo = $datos['tipo'] ?? '';
+        if ($tipo === 'comparacion') {
+            return $this->respuestaComparacion($productos, $datos['comparacion']);
+        }
+        if ($tipo === 'comparacion_incompleta') {
+            return 'Necesito identificar dos celulares distintos. Escribe los dos modelos completos, por ejemplo «Compara Galaxy A27 5G con Galaxy A37», o usa «compara el primero y el segundo» después de una búsqueda.';
+        }
+        if (in_array($tipo, ['seleccion', 'recomendacion'], true)) {
+            $producto = $productos[0] ?? null;
+
+            return $producto === null
+                ? 'Esa opción no aparece en la última lista. Pídeme que busque celulares para ver las opciones actuales.'
+                : ($tipo === 'recomendacion' ? 'Con los filtros que elegiste, mi primera opción es ' : '').$producto['nombre']
+                    .($tipo === 'recomendacion' ? '. Cuesta S/ ' : ' cuesta S/ ').number_format($producto['precio'], 2).'. '
+                    .($producto['disponible'] ? 'Hay stock disponible.' : 'Por ahora figura sin stock.');
+        }
+        if ($tipo === 'ayuda') {
+            return 'Dime una marca, un modelo o tu presupuesto en soles. También puedes contarme si lo necesitas para jugar, estudiar o tomar fotos.';
+        }
+        if ($productos === []) {
+            return $tipo === 'mas'
+                ? 'Ya viste todas las opciones con esos filtros. Puedes cambiar la marca o el presupuesto.'
+                : 'No encontré equipos con esos filtros. Prueba otra marca o cambia el presupuesto.';
         }
 
-        return 'Encontré '.count($productos).' producto(s) público(s): '.collect($productos)->map(fn (array $producto): string => (string) ($producto['nombre'] ?? 'Producto').' (S/ '.number_format((float) ($producto['precio'] ?? 0), 2).')')->join(', ').'.';
+        $criterios = $datos['criterios'] ?? [];
+        $marca = isset($criterios['marca']) ? ' de '.$criterios['marca'] : '';
+        $precio = isset($criterios['max']) ? ' hasta S/ '.number_format($criterios['max'], 2) : '';
+        $orden = ($criterios['orden'] ?? '') === 'precio_asc' ? ' Ordené las opciones del menor al mayor precio.' : '';
+        $introduccion = $tipo === 'mas' ? 'Estas son más opciones' : 'Estas son las opciones que encontré';
+
+        return $introduccion.$marca.$precio.'.'.$orden;
+    }
+
+    /**
+     * @param  array<int, array<string,mixed>>  $productos
+     * @param  array{presupuesto:?float,recomendado_id:?int}  $comparacion
+     */
+    private function respuestaComparacion(array $productos, array $comparacion): string
+    {
+        [$primero, $segundo] = $productos;
+        $diferencia = round(abs($primero['precio'] - $segundo['precio']), 2);
+        $economico = $primero['precio'] <= $segundo['precio'] ? $primero : $segundo;
+        $precios = $diferencia === 0.0
+            ? 'Ambos cuestan S/ '.number_format($primero['precio'], 2).'.'
+            : $economico['nombre'].' cuesta S/ '.number_format($diferencia, 2).' menos.';
+        $presupuesto = $comparacion['presupuesto'];
+        if ($presupuesto === null) {
+            return $precios.' ¿Cuál es tu presupuesto en soles? Así puedo decirte cuál te conviene.';
+        }
+
+        $limite = 'S/ '.number_format($presupuesto, 2);
+        $id = $comparacion['recomendado_id'];
+        if ($id === null) {
+            return $precios.' Ambos superan tu presupuesto de '.$limite.'. Para el más económico te faltan S/ '
+                .number_format($economico['precio'] - $presupuesto, 2).'.';
+        }
+
+        $opcion = $primero['id'] === $id ? $primero : $segundo;
+        $sobrante = round($presupuesto - $opcion['precio'], 2);
+        $saldo = $sobrante > 0 ? ' Te quedan S/ '.number_format($sobrante, 2).' de tu presupuesto.' : ' Queda justo dentro de tu presupuesto.';
+        if (! $opcion['disponible']) {
+            return $opcion['nombre'].' entra en tu presupuesto de '.$limite.', pero figura sin stock.'.$saldo;
+        }
+
+        return 'Con '.$limite.' te conviene '.$opcion['nombre'].': cuesta S/ '.number_format($opcion['precio'], 2)
+            .' y hay stock.'.$saldo.' '.$precios;
     }
 
     private function auditar(?User $usuario, string $ambito, string $herramienta, bool $autorizado): void

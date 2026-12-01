@@ -42,7 +42,10 @@ export async function request(url, options = {}) {
     // Condicional: evalua "!response.ok" para decidir si ejecuta el bloque siguiente.
     if (!response.ok) {
         const message = typeof body === 'object' && body?.message ? body.message : `HTTP ${response.status}`;
-        throw new Error(message);
+        throw Object.assign(new Error(message), {
+            status: response.status,
+            retryAfter: Number(response.headers.get('Retry-After')) || 0,
+        });
     }
 
     return body;
