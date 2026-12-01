@@ -15,7 +15,7 @@ final class ServicioMinimizacionDatos
     {
         return $this->limpiar($datos, [
             'id', 'nombre', 'marca', 'categoria', 'precio', 'precio_original',
-            'descripcion', 'imagen', 'disponible', 'atributos', 'promocion', 'url',
+            'descripcion', 'imagen', 'disponible', 'atributos', 'promocion', 'url', 'almacenamiento', 'especificaciones', 'valor',
         ]);
     }
 

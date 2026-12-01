@@ -5,6 +5,7 @@ namespace App\Servicios\Inteligente;
 use App\Models\Catalogo\Producto;
 use App\Servicios\Compartidos\Catalogo\ServicioCatalogo;
 use App\Servicios\Inteligente\Comprador\ServicioRecomendaciones;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -13,7 +14,12 @@ final class ServicioBusquedaAsistente
 {
     private const POR_PAGINA = 4;
 
-    private const PRESUPUESTO = '~(?:s\s*/\.?\s*|presupuesto(?:\s+es)?(?:\s+de)?\s+|hasta\s+|(?:menor(?:es)?\s+a|menos de|maximo|sube a|subo a|baja a|bajo a)\s+)(\d+(?:[.,]\d+)*)|(\d+(?:[.,]\d+)*)\s*(?:soles|pen)\b~u';
+    private const VOCABULARIO = [
+        'celular', 'celulares', 'telefono', 'telefonos', 'compara', 'comparar', 'busco',
+        'presupuesto', 'hasta', 'soles', 'camara', 'bateria', 'juegos', 'recomiendame', 'economico',
+    ];
+
+    private const PRESUPUESTO = '~(?:s\s*/\.?\s*|presupuesto(?:\s+es)?(?:\s+de)?\s+|hasta\s+|(?:menor(?:es)?\s+a|menos de|maximo|sube a|subo a|baja a|bajo a|tengo|puedo gastar|cuento con)\s+)(\d+(?:[.,]\d+)*)|(\d+(?:[.,]\d+)*)\s*(?:soles|pen)\b~u';
 
     public function __construct(private readonly ServicioCatalogo $catalogo, private readonly ServicioRecomendaciones $recomendaciones) {}
 
@@ -24,6 +30,22 @@ final class ServicioBusquedaAsistente
     public function buscar(string $pregunta, array $anterior, ?string $intencion): array
     {
         $texto = trim(Str::lower(Str::ascii($pregunta)), " \t\n¿?¡!.");
+        $texto = (string) preg_replace('/\bcelu\b/', 'celular', $texto);
+        $texto = (string) preg_replace_callback('/\b[a-z]{4,}\b/', function (array $fragmento): string {
+            $palabra = $fragmento[0];
+            if (in_array($palabra, self::VOCABULARIO, true)) {
+                return $palabra;
+            }
+
+            $correcciones = array_filter(self::VOCABULARIO, fn (string $opcion): bool => $this->distancia($palabra, $opcion) === 1);
+
+            return count($correcciones) === 1 ? reset($correcciones) : $palabra;
+        }, $texto);
+        $texto = (string) preg_replace(
+            '/\b(celular(?:es)?|telefonos?|moviles?|smartphones?)\s+(?:(?:con|de|por|a)\s+){1,2}(\d+(?:[.,]\d+)*)(?![.,]\d|\s*(?:gb|tb|mb|mah|hz|mp|mil)\b)(?=\s|$|[,;.!?])/',
+            '$1 hasta s/ $2',
+            $texto,
+        );
         $tope = $this->presupuesto($texto);
         if ($tope === null && isset($anterior['comparados'])
             && preg_match('/\A(?:(?:tengo|puedo gastar)\s+)?(\d+(?:[.,]\d+)*)\z/', $texto, $cantidad) === 1) {
@@ -52,14 +74,14 @@ final class ServicioBusquedaAsistente
         $stock = preg_match('/\b(?:con stock|en stock|disponibles?|que tengas)\b/', $texto) === 1;
         $sinTope = preg_match('/\b(?:sin (?:limite|presupuesto|tope)|quita el presupuesto)\b/', $texto) === 1;
         $uso = match (true) {
-            preg_match('/gaming|juego|jugar/', $texto) === 1 => 'gaming',
+            preg_match('/gaming|juego|jugar|free fire|roblox|minecraft/', $texto) === 1 => 'gaming',
             preg_match('/camara|fotograf|\bfotos?\b|\bgrabar\b/', $texto) === 1 => 'camera',
             preg_match('/estudi|universidad|clases/', $texto) === 1 => 'study',
             preg_match('/trabaj|oficina/', $texto) === 1 => 'work',
             preg_match('/redes sociales|instagram/', $texto) === 1 => 'social',
             default => null,
         };
-        $bateria = preg_match('/bateria|autonomia/', $texto) === 1;
+        $bateria = preg_match('/bateria|autonomia|dure todo el dia|dure toda la jornada/', $texto) === 1;
         $esCelular = preg_match('/\b(?:celular(?:es)?|telefonos?|moviles?|smartphones?)\b/', $texto) === 1;
         $modelo = $this->textoDeBusqueda($texto, $marca);
         if (($uso !== null || $bateria) && $marca === null && preg_match('/\d/', $modelo ?? '') !== 1) {
@@ -68,7 +90,7 @@ final class ServicioBusquedaAsistente
         $soloMarca = $marca !== null && $modelo === null;
         $seguimiento = $anterior !== [] && (
             preg_match('/^(?:y\b|pero\b|ahora\b|solo\b|de esos\b)/', $texto) === 1
-            || $barato || $mas || $stock || $sinTope || $soloMarca || ($tope !== null && $modelo === null)
+            || $barato || $mas || $stock || $sinTope || $soloMarca || ($tope !== null && $modelo === null && ! $esCelular)
             || ($modelo === null && ! $esCelular && ($uso !== null || $bateria))
         );
 
@@ -118,10 +140,8 @@ final class ServicioBusquedaAsistente
 
         $avanzar = $mas && $seguimiento && $marca === null && $tope === null && ! $barato && ! $stock;
         $pagina = $avanzar ? min(49, (int) ($anterior['pagina'] ?? 0) + 1) : 0;
-        $consulta = $this->catalogo->query($criterios)->with('variants.images');
-        if ($criterios['celulares'] ?? false) {
-            $consulta->whereHas('category', fn ($categoria) => $categoria->whereRaw('LOWER(nombre) = ?', ['celulares']));
-        }
+        [$consulta, $aproximada] = $this->consultaPorNombre($criterios);
+        $consulta->with('variants.images');
 
         $ordenarPorUso = empty($criterios['orden']) && (isset($criterios['uso']) || isset($criterios['prioridad']));
         if ($ordenarPorUso) {
@@ -151,7 +171,86 @@ final class ServicioBusquedaAsistente
             $criterios['pagina'] = $pagina;
         }
 
-        return ['productos' => $productos, 'criterios' => $criterios, 'tipo' => $avanzar ? 'mas' : 'lista', 'hay_mas' => $hayMas];
+        return ['productos' => $productos, 'criterios' => $criterios, 'tipo' => $avanzar ? 'mas' : 'lista', 'hay_mas' => $hayMas, 'coincidencia_aproximada' => $aproximada];
+    }
+
+    /**
+     * @param  array<string,mixed>  $criterios
+     * @return array{Builder<Producto>,bool}
+     */
+    private function consultaPorNombre(array $criterios): array
+    {
+        $consulta = $this->consultaCatalogo($criterios);
+        $nombre = $criterios['q'] ?? null;
+        if ($nombre === null || $consulta->exists()) {
+            return [$consulta, false];
+        }
+
+        unset($criterios['q']);
+        $base = $this->consultaCatalogo($criterios);
+        $terminos = preg_split('/[^a-z0-9]+/', $nombre, -1, PREG_SPLIT_NO_EMPTY);
+        if ($terminos === [] || count($terminos) > 6) {
+            return [$consulta, false];
+        }
+
+        $candidatos = (clone $base)->without(['category', 'images', 'variants'])->reorder()
+            ->select(['productos.id', 'productos.nombre', 'productos.marca'])
+            ->lazyById(250, 'productos.id', 'id');
+        $mejorDistancia = PHP_INT_MAX;
+        $ids = [];
+        foreach ($candidatos as $producto) {
+            $palabras = preg_split('/[^a-z0-9]+/', Str::lower(Str::ascii($producto->nombre.' '.$producto->marca)), -1, PREG_SPLIT_NO_EMPTY);
+            if ($palabras === []) {
+                continue;
+            }
+
+            $distancia = 0;
+            foreach ($terminos as $termino) {
+                $distancia += min(array_map(fn (string $palabra): int => $this->distancia($termino, $palabra), $palabras));
+            }
+            if ($distancia >= 100 || $distancia > $mejorDistancia) {
+                continue;
+            }
+            if ($distancia < $mejorDistancia) {
+                $mejorDistancia = $distancia;
+                $ids = [];
+            }
+            $ids[] = (int) $producto->getKey();
+        }
+
+        return $ids === [] ? [$consulta, false] : [$base->whereIntegerInRaw('productos.id', $ids), true];
+    }
+
+    /** @param  array<string,mixed>  $criterios
+     * @return Builder<Producto>
+     */
+    private function consultaCatalogo(array $criterios): Builder
+    {
+        return $this->catalogo->query($criterios)->when(
+            $criterios['celulares'] ?? false,
+            fn (Builder $consulta) => $consulta->whereHas('category', fn (Builder $categoria) => $categoria->whereRaw('LOWER(nombre) = ?', ['celulares'])),
+        );
+    }
+
+    private function distancia(string $termino, string $palabra): int
+    {
+        if ($termino === $palabra) {
+            return 0;
+        }
+        if (min(strlen($termino), strlen($palabra)) < 4 || preg_match('/\d/', $termino.$palabra) === 1) {
+            return 100;
+        }
+
+        $distancia = levenshtein($termino, $palabra);
+        if ($distancia === 2 && strlen($termino) === strlen($palabra)) {
+            $primeraDiferencia = strspn($termino ^ $palabra, "\0");
+            $parejaInvertida = strrev(substr($termino, $primeraDiferencia, 2));
+            if (substr_replace($termino, $parejaInvertida, $primeraDiferencia, 2) === $palabra) {
+                return 1;
+            }
+        }
+
+        return $distancia === 1 || ($distancia === 2 && min(strlen($termino), strlen($palabra)) >= 7) ? $distancia : 100;
     }
 
     /**
@@ -224,9 +323,8 @@ final class ServicioBusquedaAsistente
             return null;
         }
 
-        $opciones = $this->catalogo->query(['q' => $nombre, 'marca' => $marca])
-            ->whereHas('category', fn ($categoria) => $categoria->whereRaw('LOWER(nombre) = ?', ['celulares']))
-            ->limit(8)->get();
+        [$consulta] = $this->consultaPorNombre(['q' => $nombre, 'marca' => $marca, 'celulares' => true]);
+        $opciones = $consulta->limit(8)->get();
         if ($opciones->count() === 1) {
             return (int) $opciones->first()->id;
         }
@@ -264,7 +362,7 @@ final class ServicioBusquedaAsistente
     {
         $texto = (string) preg_replace(self::PRESUPUESTO, '', $texto);
         $texto = (string) preg_split('/\b(?:para|con buena|con buen|con stock|en stock|disponibles?)\b/', $texto, 2)[0];
-        $texto = (string) preg_replace('/\b(?:y|pero|ahora|quiero|busco|tienes|tienen|muestra|muestrame|ver|dame|recomiendame|recomienda|recomendaciones|necesito|precio|precios|hola|buenas|gracias|favor|un|una|uno|unos|unas|el|la|los|las|de|del|que|me|por|marca|solo|solamente|celular(?:es)?|telefonos?|moviles?|smartphones?|mas|muy|barat\w*|economic\w*|opciones|resultados|otr[ao]s?|siguiente|pagina|presupuesto|limite|quita|tope|sin|stock|hasta|menor|menos|maximo|sube|baja|a|cuanto|cuesta|cuestan|soles|pen)\b/', ' ', $texto);
+        $texto = (string) preg_replace('/\b(?:y|pero|ahora|quiero|busco|tienes|tienen|muestra|muestrame|ver|dame|recomiendame|recomienda|recomendaciones|necesito|precio|precios|hola|buenas|gracias|favor|un|una|uno|unos|unas|el|la|los|las|de|del|con|que|me|por|marca|solo|solamente|celular(?:es)?|telefonos?|moviles?|smartphones?|mas|muy|barat\w*|economic\w*|opciones|resultados|otr[ao]s?|siguiente|pagina|presupuesto|limite|quita|tope|sin|stock|hasta|menor|menos|maximo|sube|baja|a|cuanto|cuesta|cuestan|soles|pen)\b/', ' ', $texto);
         $texto = trim(Str::squish($texto), ' ,.:?');
         if ($marca !== null) {
             $texto = trim((string) preg_replace('/^'.preg_quote(Str::lower(Str::ascii($marca)), '/').'(?:\s+|$)/', '', $texto));

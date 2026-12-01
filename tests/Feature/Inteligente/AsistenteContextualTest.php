@@ -2,6 +2,7 @@
 
 use App\Models\Catalogo\Categoria;
 use App\Models\Catalogo\Producto;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\SpanishAccessFixture;
@@ -18,6 +19,108 @@ it('recomienda celulares dentro del presupuesto expresado en lenguaje natural', 
         ->assertJsonPath('respuesta.motor', 'consulta_local')
         ->assertJsonCount(1, 'respuesta.productos')
         ->assertJsonPath('respuesta.productos.0.id', $equipo->id);
+});
+
+it('interpreta una consulta con erratas y un importe sin símbolo de moneda', function (): void {
+    $categoria = Categoria::factory()->create(['nombre' => 'Celulares']);
+    $equipo = Producto::factory()->create(['categoria_id' => $categoria->id, 'nombre' => 'Celular QA', 'precio' => 1799]);
+    Producto::factory()->create(['categoria_id' => $categoria->id, 'precio' => 2100]);
+
+    $this->postJson(route('assistant.ask'), ['consulta' => 'Modelo sin coincidencia QA'])
+        ->assertOk()
+        ->assertJsonCount(0, 'respuesta.productos');
+
+    $this->postJson(route('assistant.ask'), ['consulta' => 'celulr con de 2000'])
+        ->assertOk()
+        ->assertJsonPath('respuesta.motor', 'consulta_local')
+        ->assertJsonCount(1, 'respuesta.productos')
+        ->assertJsonPath('respuesta.productos.0.url', route('catalog.show', $equipo));
+});
+
+it('corrige marca y nombre sin alterar la referencia ni el presupuesto', function (): void {
+    $categoria = Categoria::factory()->create(['nombre' => 'Celulares']);
+    $equipo = Producto::factory()->create(['categoria_id' => $categoria->id, 'marca' => 'Samsung', 'nombre' => 'Galaxy A37', 'precio' => 899]);
+    Producto::factory()->create(['categoria_id' => $categoria->id, 'marca' => 'Samsung', 'nombre' => 'Galaxy A57', 'precio' => 749]);
+    Producto::factory()->create(['categoria_id' => $categoria->id, 'marca' => 'Samsung', 'nombre' => 'Galaxy A37 Ultra', 'precio' => 1599]);
+
+    $this->postJson(route('assistant.ask'), ['consulta' => 'Buskco Samsun Galaxi A37 con presupuetso de S/1000'])
+        ->assertOk()
+        ->assertJsonCount(1, 'respuesta.productos')
+        ->assertJsonPath('respuesta.productos.0.url', route('catalog.show', $equipo))
+        ->assertJsonPath('respuesta.motor', 'consulta_local');
+
+    $this->postJson(route('assistant.ask'), ['consulta' => 'Busco Samsun Galaxi A99'])
+        ->assertOk()
+        ->assertJsonCount(0, 'respuesta.productos');
+});
+
+it('encuentra ambos modelos cuando la comparación tiene erratas', function (): void {
+    $categoria = Categoria::factory()->create(['nombre' => 'Celulares']);
+    $primero = Producto::factory()->create(['categoria_id' => $categoria->id, 'marca' => 'Samsung', 'nombre' => 'Galaxy A37', 'precio' => 1099]);
+    $segundo = Producto::factory()->create(['categoria_id' => $categoria->id, 'marca' => 'Motorola', 'nombre' => 'Moto G85', 'precio' => 949]);
+
+    $this->postJson(route('assistant.ask'), ['consulta' => 'Cmpara Galaxi A37 con Motrola Moto G85, presupuesto S/1000'])
+        ->assertOk()
+        ->assertJsonCount(2, 'respuesta.productos')
+        ->assertJsonPath('respuesta.productos.0.url', route('catalog.show', $primero))
+        ->assertJsonPath('respuesta.productos.1.url', route('catalog.show', $segundo))
+        ->assertJsonPath('respuesta.comparacion.recomendado_id', $segundo->id);
+});
+
+it('envía datos públicos a Gemini en un seguimiento y conserva el enlace del catálogo', function (): void {
+    $categoria = Categoria::factory()->create(['nombre' => 'Celulares']);
+    $equipo = Producto::factory()->create(['categoria_id' => $categoria->id, 'nombre' => 'Celular QA', 'precio' => 1799, 'almacenamiento' => '128 GB']);
+    $equipo->features()->create(['nombre' => 'Batería', 'valor' => '5000 mAh']);
+    $this->postJson(route('assistant.ask'), ['consulta' => 'Celular de 2000'])->assertOk();
+
+    $endpoint = 'https://gemini.example.test/generar';
+    config([
+        'services.gemini.enabled' => true,
+        'services.gemini.public_enabled' => true,
+        'services.gemini.key' => 'prueba',
+        'services.gemini.endpoint' => $endpoint,
+    ]);
+    Http::fake([$endpoint => Http::response(['candidates' => [['content' => ['parts' => [
+        ['thought' => true, 'text' => 'Esto no se muestra'],
+        ['text' => 'El primer equipo tiene una batería '],
+        ['text' => 'de 5000 mAh.'],
+    ]]]]])]);
+
+    $this->postJson(route('assistant.ask'), ['consulta' => '¿Y la batería del primero?'])
+        ->assertOk()
+        ->assertJsonPath('respuesta.motor', 'gemini')
+        ->assertJsonPath('respuesta.mensaje', 'El primer equipo tiene una batería de 5000 mAh.')
+        ->assertJsonPath('respuesta.productos.0.url', route('catalog.show', $equipo));
+
+    Http::assertSent(function (Request $request): bool {
+        $texto = data_get($request->data(), 'contents.0.parts.0.text');
+
+        return str_contains($texto, '5000 mAh') && ! str_contains($texto, '/catalogo/');
+    });
+});
+
+it('muestra las fichas cuando Gemini reformula una consulta que no tenía coincidencias', function (): void {
+    $categoria = Categoria::factory()->create(['nombre' => 'Celulares']);
+    $equipo = Producto::factory()->create(['categoria_id' => $categoria->id, 'nombre' => 'Celular QA', 'precio' => 1799]);
+    $endpoint = 'https://gemini.example.test/generar';
+    config([
+        'services.gemini.enabled' => true,
+        'services.gemini.public_enabled' => true,
+        'services.gemini.key' => 'prueba',
+        'services.gemini.endpoint' => $endpoint,
+    ]);
+    Http::fakeSequence($endpoint)
+        ->push(['candidates' => [['content' => ['parts' => [['functionCall' => [
+            'name' => 'catalogo_productos_publicos', 'args' => ['consulta' => 'Celulares hasta 2000 soles'],
+        ]]]]]]])
+        ->push(['candidates' => [['content' => ['parts' => [['text' => 'Encontré un celular dentro de tu presupuesto.']]]]]]);
+
+    $this->postJson(route('assistant.ask'), ['consulta' => 'crlfr 2000'])
+        ->assertOk()
+        ->assertJsonPath('respuesta.motor', 'gemini')
+        ->assertJsonPath('respuesta.productos.0.url', route('catalog.show', $equipo));
+
+    Http::assertSentCount(2);
 });
 
 it('permite consultar el catálogo desde el asistente privado aun con el rol de marketing', function (): void {

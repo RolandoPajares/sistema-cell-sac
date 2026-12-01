@@ -7,6 +7,7 @@ use App\Models\Comercio\Pedido;
 use App\Models\Comercio\Venta;
 use App\Models\User;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -23,7 +24,7 @@ final class ServicioHerramientasAsistente
     /** @return array<int, array<string, mixed>> */
     public function definicionesPublicas(): array
     {
-        return [$this->definicion('catalogo_productos_publicos', 'Consulta productos activos con precio comercial público.', ['consulta' => ['type' => 'string']])];
+        return [$this->definicion('catalogo_productos_publicos', 'Repite una búsqueda del catálogo con una frase breve y clara. Conserva el modelo, la marca y el presupuesto expreso en soles.', ['consulta' => ['type' => 'string']])];
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -65,11 +66,15 @@ final class ServicioHerramientasAsistente
         }
 
         $resultado = $this->busqueda->buscar(mb_substr($consulta, 0, 300), $criterios, $intencion);
+        $productos = new Collection($resultado['productos']->all());
+        if ($productos->isNotEmpty() && Schema::hasTable('caracteristicas_productos')) {
+            $productos->loadMissing('features');
+        }
 
         return [
             ...$resultado,
             'ok' => true,
-            'productos' => $resultado['productos']->map(fn (Producto $producto): array => $this->minimizacion->publico([
+            'productos' => $productos->map(fn (Producto $producto): array => $this->minimizacion->publico([
                 'id' => (int) $producto->id,
                 'nombre' => $producto->nombre,
                 'marca' => $producto->marca,
@@ -79,6 +84,10 @@ final class ServicioHerramientasAsistente
                 'imagen' => $producto->url_imagen_principal,
                 'disponible' => (int) $producto->existencias_disponibles > 0,
                 'url' => route('catalog.show', ['product' => $producto]),
+                'almacenamiento' => $producto->almacenamiento,
+                'especificaciones' => $producto->relationLoaded('features') ? $producto->features->take(12)->map(
+                    fn ($caracteristica): array => ['nombre' => $caracteristica->nombre, 'valor' => $caracteristica->valor],
+                )->values()->all() : [],
             ]))->all(),
         ];
     }

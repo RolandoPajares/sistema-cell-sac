@@ -3,6 +3,7 @@
 namespace App\Servicios\Inteligente;
 
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /** Orquesta los asistentes público y privado sin mezclar sus contextos. */
@@ -19,20 +20,48 @@ final class ServicioAsistenteContextual
     {
         $intencion = $criterios === [] ? $this->modeloLocal->clasificar($consulta) : null;
         $datos = $this->herramientas->ejecutarPublica('catalogo_productos_publicos', ['consulta' => $consulta], $criterios, $intencion);
-        $mensaje = $this->respuestaLocalPublica($datos);
-        $ia = $usuario === null && $criterios === [] && config('services.gemini.public_enabled')
-            && ! in_array($datos['tipo'] ?? '', ['comparacion', 'comparacion_incompleta'], true)
-            ? $this->gemini->responderConHerramientas($consulta, ['ambito' => 'publico', 'datos' => $datos['productos']], $this->herramientas->definicionesPublicas(), function (string $nombre, array $argumentos): array {
-                $resultado = $this->herramientas->ejecutarPublica($nombre, $argumentos);
+        $ia = null;
+        if ($usuario === null && config('services.gemini.public_enabled')) {
+            $puedeReintentar = $datos['productos'] === []
+                && in_array($datos['tipo'] ?? '', ['ayuda', 'lista'], true)
+                && preg_match('/\b(?:[a-z]+\d|\d+[a-z]+)/i', $datos['criterios']['q'] ?? '') !== 1;
+            $ia = $this->gemini->responderConHerramientas(
+                $consulta,
+                ['ambito' => 'publico', ...$this->contextoCatalogo($datos)],
+                $puedeReintentar ? $this->herramientas->definicionesPublicas() : [],
+                function (string $nombre, array $argumentos) use (&$datos, $criterios): array {
+                    $alternativa = $this->herramientas->ejecutarPublica($nombre, $argumentos, $criterios);
+                    $originales = Arr::only($datos['criterios'] ?? [], ['marca', 'max', 'stock']);
+                    if (! empty($alternativa['productos'])
+                        && in_array($alternativa['tipo'], ['lista', 'comparacion'], true)
+                        && Arr::only($alternativa['criterios'], array_keys($originales)) == $originales) {
+                        $datos = $alternativa;
+                    }
 
-                return array_intersect_key($resultado, array_flip(['ok', 'mensaje', 'productos']));
-            })
-            : null;
+                    return $this->contextoCatalogo($datos);
+                },
+            );
+        }
         $this->auditar($usuario, $usuario === null ? 'publico' : 'privado', 'catalogo_productos_publicos', true);
 
         return [
-            'mensaje' => $ia ?? $mensaje, 'datos' => $datos,
+            'mensaje' => $ia ?? $this->respuestaLocalPublica($datos), 'datos' => $datos,
             'motor' => $ia !== null ? 'gemini' : ($intencion !== null ? 'modelo_local' : 'consulta_local'),
+        ];
+    }
+
+    /** @param array<string, mixed> $datos */
+    private function contextoCatalogo(array $datos): array
+    {
+        return [
+            'tipo' => $datos['tipo'] ?? 'sin_resultados',
+            'coincidencia_aproximada' => $datos['coincidencia_aproximada'] ?? false,
+            'filtros' => Arr::only($datos['criterios'] ?? [], ['marca', 'max', 'uso', 'prioridad', 'stock']),
+            'comparacion' => $datos['comparacion'] ?? null,
+            'productos' => array_map(
+                fn (array $producto): array => Arr::only($producto, ['id', 'nombre', 'marca', 'precio', 'disponible', 'almacenamiento', 'especificaciones']),
+                $datos['productos'],
+            ),
         ];
     }
 
@@ -102,9 +131,24 @@ final class ServicioAsistenteContextual
         $marca = isset($criterios['marca']) ? ' de '.$criterios['marca'] : '';
         $precio = isset($criterios['max']) ? ' hasta S/ '.number_format($criterios['max'], 2) : '';
         $orden = ($criterios['orden'] ?? '') === 'precio_asc' ? ' Ordené las opciones del menor al mayor precio.' : '';
-        $introduccion = $tipo === 'mas' ? 'Estas son más opciones' : 'Estas son las opciones que encontré';
+        $introduccion = match (true) {
+            $tipo === 'mas' => 'Estas son más opciones',
+            $datos['coincidencia_aproximada'] ?? false => 'Encontré estas coincidencias para lo que escribiste',
+            default => 'Estas son las opciones que encontré',
+        };
 
-        return $introduccion.$marca.$precio.'.'.$orden;
+        $mensaje = $introduccion.$marca.$precio.'.'.$orden;
+        if ($tipo !== 'lista' || ! isset($criterios['max'])) {
+            return $mensaje;
+        }
+
+        $sugerencia = collect($productos)->firstWhere('disponible', true);
+        if ($sugerencia === null) {
+            return $mensaje.' Por ahora estas opciones figuran sin stock.';
+        }
+
+        return $mensaje.' Puedes empezar por '.$sugerencia['nombre'].', que cuesta S/ '.number_format($sugerencia['precio'], 2)
+            .' y está disponible. ¿Prefieres que priorice cámara, batería o juegos?';
     }
 
     /**
