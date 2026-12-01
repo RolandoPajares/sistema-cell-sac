@@ -129,7 +129,7 @@
 }
 
 .admin-theme {
-  --reference-header-height: 72px;
+  --reference-header-height: clamp(72px, 4.2vw, 80px);
   --reference-sidebar-width: 298px;
   margin: 0;
   color: var(--admin-text);
@@ -184,7 +184,7 @@
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 960px) {
   .admin-theme .admin-app {
     display: block;
     padding-top: 60px;

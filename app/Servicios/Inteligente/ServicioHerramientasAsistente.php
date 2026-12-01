@@ -6,11 +6,9 @@ use App\Models\Catalogo\Producto;
 use App\Models\Comercio\Pedido;
 use App\Models\Comercio\Venta;
 use App\Models\User;
-use App\Servicios\Compartidos\Catalogo\ServicioCatalogo;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Schema;
-use Throwable;
 
 /**
  * Registro cerrado de herramientas de solo lectura.
@@ -19,14 +17,14 @@ final class ServicioHerramientasAsistente
 {
     public function __construct(
         private readonly ServicioAutorizacion $autorizacion,
-        private readonly ServicioCatalogo $catalogo,
+        private readonly ServicioBusquedaAsistente $busqueda,
         private readonly ServicioMinimizacionDatos $minimizacion,
     ) {}
 
     /** @return array<int, array<string, mixed>> */
     public function definicionesPublicas(): array
     {
-        return [$this->definicion('catalogo_productos_publicos', 'Consulta productos activos con precio comercial público.', ['consulta' => ['type' => 'string']])];
+        return [$this->definicion('catalogo_productos_publicos', 'Repite una búsqueda del catálogo con una frase breve y clara. Conserva el modelo, la marca y el presupuesto expreso en soles.', ['consulta' => ['type' => 'string']])];
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -47,8 +45,12 @@ final class ServicioHerramientasAsistente
         return $definiciones;
     }
 
-    /** @return array<string, mixed> */
-    public function ejecutarPublica(string $nombre, array $argumentos): array
+    /**
+     * @param  array<string, mixed>  $argumentos
+     * @param  array<string, mixed>  $criterios  Criterios guardados por el servidor.
+     * @return array<string, mixed>
+     */
+    public function ejecutarPublica(string $nombre, array $argumentos, array $criterios = [], ?string $intencion = null): array
     {
         if ($nombre !== 'catalogo_productos_publicos') {
             return ['ok' => false, 'mensaje' => 'Herramienta no disponible.'];
@@ -58,15 +60,19 @@ final class ServicioHerramientasAsistente
             return ['ok' => true, 'productos' => []];
         }
 
-        $consulta = trim(mb_substr((string) ($argumentos['consulta'] ?? ''), 0, 80));
-        $filtros = $consulta === '' ? [] : ['q' => $consulta];
-        try {
-            $productos = $this->catalogo->query($filtros)->limit(8)->get();
-        } catch (Throwable) {
-            return ['ok' => true, 'productos' => []];
+        $consulta = $argumentos['consulta'] ?? '';
+        if (! is_string($consulta)) {
+            return ['ok' => false, 'mensaje' => 'La consulta debe ser un texto.'];
+        }
+
+        $resultado = $this->busqueda->buscar(mb_substr($consulta, 0, 300), $criterios, $intencion);
+        $productos = new Collection($resultado['productos']->all());
+        if ($productos->isNotEmpty() && Schema::hasTable('caracteristicas_productos')) {
+            $productos->loadMissing('features');
         }
 
         return [
+            ...$resultado,
             'ok' => true,
             'productos' => $productos->map(fn (Producto $producto): array => $this->minimizacion->publico([
                 'id' => (int) $producto->id,
@@ -75,11 +81,14 @@ final class ServicioHerramientasAsistente
                 'categoria' => $producto->category?->nombre ?? $producto->categoria,
                 'precio' => (float) $producto->effective_price,
                 'precio_original' => $producto->precio_original,
-                'descripcion' => $producto->descripcion,
                 'imagen' => $producto->url_imagen_principal,
-                'disponible' => $this->disponibleComercial((int) $producto->id),
-                'atributos' => $producto->features->mapWithKeys(fn (object $feature): array => [$feature->nombre => $feature->valor])->all(),
-            ]))->values()->all(),
+                'disponible' => (int) $producto->existencias_disponibles > 0,
+                'url' => route('catalog.show', ['product' => $producto]),
+                'almacenamiento' => $producto->almacenamiento,
+                'especificaciones' => $producto->relationLoaded('features') ? $producto->features->take(12)->map(
+                    fn ($caracteristica): array => ['nombre' => $caracteristica->nombre, 'valor' => $caracteristica->valor],
+                )->values()->all() : [],
+            ]))->all(),
         ];
     }
 
@@ -91,10 +100,11 @@ final class ServicioHerramientasAsistente
                 return ['ok' => false, 'mensaje' => 'Acceso denegado.'];
             }
 
-            $pedidos = $this->autorizacion->scopeRecordsFor(Pedido::query(), $usuario, 'gestion.pedidos.consultar', 'usuario_id')
-                ->latest('creado_en')->limit(10)->get(['id', 'estado', 'total', 'creado_en']);
+            $consultaPedidos = $this->autorizacion->scopeRecordsFor(Pedido::query(), $usuario, 'gestion.pedidos.consultar', 'usuario_id');
+            $pendientes = (clone $consultaPedidos)->where('estado', 'Pendiente')->count();
+            $pedidos = $consultaPedidos->latest('creado_en')->limit(10)->get(['id', 'estado', 'total', 'creado_en']);
 
-            return ['ok' => true, 'pedidos' => $pedidos->map(fn (Pedido $pedido): array => $this->minimizacion->privado([
+            return ['ok' => true, 'pendientes' => $pendientes, 'pedidos' => $pedidos->map(fn (Pedido $pedido): array => $this->minimizacion->privado([
                 'id' => (int) $pedido->id, 'estado' => $pedido->estado, 'total' => (float) $pedido->total, 'creado_en' => optional($pedido->creado_en)->toDateString(),
             ]))->all()];
         }
@@ -104,27 +114,19 @@ final class ServicioHerramientasAsistente
                 return ['ok' => false, 'mensaje' => 'Acceso denegado.'];
             }
 
+            $hoy = now();
             $ventas = $this->autorizacion->scopeRecordsFor(Venta::query(), $usuario, 'gestion.ventas.consultar')
-                ->where('estado', 'confirmada')->latest('fecha_venta')->limit(10)->get(['id', 'total', 'moneda', 'fecha_venta']);
+                ->where('estado', 'confirmada')
+                ->where('fecha_venta', '>=', $hoy->copy()->startOfMonth())
+                ->where('fecha_venta', '<', $hoy->copy()->startOfMonth()->addMonth())
+                ->selectRaw('moneda, SUM(total) AS total')->groupBy('moneda')->orderBy('moneda')->get();
 
             return ['ok' => true, 'ventas' => $ventas->map(fn (object $venta): array => $this->minimizacion->privado([
-                'id' => (int) $venta->id, 'total' => (float) $venta->total, 'moneda' => $venta->moneda, 'creado_en' => optional($venta->fecha_venta)->toDateString(),
+                'total' => (float) $venta->total, 'moneda' => $venta->moneda,
             ]))->all()];
         }
 
         return ['ok' => false, 'mensaje' => 'Herramienta no disponible.'];
-    }
-
-    private function disponibleComercial(int $productoId): bool
-    {
-        if (! Schema::hasTable('existencias_almacen')) {
-            return false;
-        }
-
-        return DB::table('existencias_almacen as existencia')
-            ->join('almacenes as almacen', 'almacen.id', '=', 'existencia.almacen_id')
-            ->where('existencia.producto_id', $productoId)->where('almacen.activo', true)->where('almacen.permite_venta', true)
-            ->whereColumn('existencia.cantidad_fisica', '>', 'existencia.cantidad_reservada')->exists();
     }
 
     /** @param array<string, array<string, string>> $properties */

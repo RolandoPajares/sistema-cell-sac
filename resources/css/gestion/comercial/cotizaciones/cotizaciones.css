@@ -18,6 +18,7 @@
 
 /* Aplica estos estilos al bloque '.cotizaciones-page'. */
 .cotizaciones-page {
+    container: cotizaciones-contenido / inline-size;
     width: 100%;
     max-width: 1540px;
     margin: 0 auto;
@@ -154,11 +155,9 @@
 .cotizaciones-kpi small,
 /* Aplica estos estilos al bloque '.cotizaciones-kpi > div > span'. */
 .cotizaciones-kpi > div > span {
-    overflow: hidden;
     color: #6079a5;
-    font-size: 0.63rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 0.68rem;
+    overflow-wrap: anywhere;
 }
 
 /* Aplica estos estilos al bloque '.cotizaciones-kpi small'. */
@@ -644,7 +643,7 @@
 /* Aplica estos estilos al bloque '.cotizaciones-demo-footer'. */
 .cotizaciones-demo-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px 18px; border-top: 1px solid #e0ebf6; }
 
-@media (max-width: 1180px) {
+@container cotizaciones-contenido (max-width: 1060px) {
 /* Aplica estos estilos al bloque '.cotizaciones-filters'. */
     .cotizaciones-filters {
         grid-template-columns: minmax(200px, 1.5fr) repeat(2, minmax(130px, 1fr)) repeat(2, minmax(130px, 0.9fr)) auto;
@@ -657,14 +656,18 @@
 @media (max-width: 850px) {
 /* Aplica estos estilos al bloque '.cotizaciones-kpi-grid'. */
     .cotizaciones-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Aplica estos estilos al bloque '.cotizaciones-bottom-grid'. */
+    .cotizaciones-bottom-grid { align-items: stretch; }
+}
+
+@container cotizaciones-contenido (max-width: 900px) {
 /* Aplica estos estilos al bloque '.cotizaciones-filters'. */
     .cotizaciones-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Aplica estos estilos al bloque '.cotizaciones-search'. */
     .cotizaciones-search { grid-column: 1 / -1; }
 /* Aplica estos estilos al bloque '.cotizaciones-filter-button'. */
     .cotizaciones-filter-button { min-height: 38px; }
-/* Aplica estos estilos al bloque '.cotizaciones-bottom-grid'. */
-    .cotizaciones-bottom-grid { align-items: stretch; }
+    .cotizaciones-clear-button { grid-column: auto; justify-self: center; }
 }
 
 @media (max-width: 600px) {
@@ -684,7 +687,7 @@
     .cotizaciones-kpi strong { font-size: 1rem; }
     .cotizaciones-kpi small,
 /* Aplica estos estilos al bloque '.cotizaciones-kpi > div > span'. */
-    .cotizaciones-kpi > div > span { font-size: 0.57rem; }
+    .cotizaciones-kpi > div > span { font-size: 0.66rem; }
 /* Aplica estos estilos al bloque '.cotizaciones-filters'. */
     .cotizaciones-filters { gap: 6px; padding: 8px; }
     .cotizaciones-filters input,

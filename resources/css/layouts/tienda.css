@@ -2,7 +2,8 @@
 
 /* Aplica estos estilos al bloque '.container'. */
 .container {
-  width: min(1180px, 92%);
+  width: min(1340px, 94%);
+  max-width: none;
   margin: auto;
 }
 

@@ -24,7 +24,8 @@ const anchoMaximo = 480;
  * @returns {*} Resultado de la operación.
  */
 // Funcion: esVistaMovil concentra una tarea reutilizable del modulo.
-const esVistaMovil = () => matchMedia("(max-width: 800px)").matches;
+const consultaMovil = matchMedia("(max-width: 960px)");
+const esVistaMovil = () => consultaMovil.matches;
 /**
  * Ejecuta la operación anchoDisponible utilizada por el módulo JavaScript.
  *
@@ -152,6 +153,19 @@ botonAlternar?.addEventListener("click", () => {
 
 // Evento: escucha el evento click y ejecuta la funcion asociada cuando ocurre.
 fondo?.addEventListener("click", cerrarBarraLateralMovil);
+document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && esVistaMovil() && barraLateral?.classList.contains("is-open")) {
+        cerrarBarraLateralMovil();
+        botonAlternar?.focus();
+    }
+});
+
+consultaMovil.addEventListener("change", (evento) => {
+    cerrarBarraLateralMovil();
+    if (!evento.matches) {
+        botonAlternar?.setAttribute("aria-expanded", String(!aplicacion?.classList.contains("is-sidebar-collapsed")));
+    }
+});
 // Recorrido: usa forEach para procesar cada elemento y obtener o actualizar datos.
 barraLateral?.querySelectorAll("a").forEach((enlace) =>
     // Evento: escucha el evento click y ejecuta la funcion asociada cuando ocurre.

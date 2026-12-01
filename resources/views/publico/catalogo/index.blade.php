@@ -20,9 +20,14 @@
         </nav>
 
         <div class="catalog-layout">
-            <button type="button" class="catalog-mobile-filter-button btn btn-ghost" data-catalog-filter-toggle aria-controls="catalog-filters" aria-expanded="false" hidden>
-                <i class="bi bi-sliders" aria-hidden="true"></i> Filtros
-            </button>
+            <div class="catalog-mobile-actions">
+                <button type="button" class="catalog-mobile-filter-button btn btn-ghost" data-catalog-filter-toggle aria-controls="catalog-filters" aria-expanded="false" hidden>
+                    <i class="bi bi-sliders" aria-hidden="true"></i> Filtros
+                </button>
+                <a class="catalog-assistant-link btn btn-ghost" href="{{ route('assistant') }}">
+                    <i class="bi bi-stars" aria-hidden="true"></i> Asistente IA
+                </a>
+            </div>
             <aside id="catalog-filters" class="catalog-sidebar" aria-label="Filtros del catálogo">
                 <section class="catalog-filter-section">
                     <h2>Categorías</h2>

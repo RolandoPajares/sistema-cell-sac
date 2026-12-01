@@ -66,12 +66,12 @@ class ServicioCatalogo
 
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if (($minimumPrice = $filters['min'] ?? null) !== null && $minimumPrice !== '') {
-            $productsQuery->whereRaw('COALESCE(precio_oferta, precio) >= ?', [(float) $minimumPrice]);
+            $productsQuery->whereRaw('COALESCE(precio_oferta, precio) >= CAST(? AS DECIMAL(15, 2))', [(float) $minimumPrice]);
         }
 
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if (($maximumPrice = $filters['max'] ?? null) !== null && $maximumPrice !== '') {
-            $productsQuery->whereRaw('COALESCE(precio_oferta, precio) <= ?', [(float) $maximumPrice]);
+            $productsQuery->whereRaw('COALESCE(precio_oferta, precio) <= CAST(? AS DECIMAL(15, 2))', [(float) $maximumPrice]);
         }
 
         if ($this->eavDisponible()) {
