@@ -75,6 +75,7 @@ final class GeminiService
     {
         $response = Http::asJson()->acceptJson()
             ->withHeaders(['x-goog-api-key' => (string) config('services.gemini.key')])
+            ->withOptions(['verify' => config('services.gemini.ca_bundle') ?: true, 'allow_redirects' => false])
             ->connectTimeout((int) config('services.gemini.connect_timeout', 3))
             ->timeout((int) config('services.gemini.timeout', 12))
             ->post($endpoint, $payload);
