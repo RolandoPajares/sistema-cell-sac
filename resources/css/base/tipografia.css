@@ -1,6 +1,7 @@
 /* Fuente actual de tipografía compartida. */
 body {
   font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: clamp(1rem, 0.94rem + 0.25vw, 1.1rem);
   line-height: 1.55;
 }
 a {
@@ -9,6 +10,6 @@ a {
 }
 
 label {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 700;
 }

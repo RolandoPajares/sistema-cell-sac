@@ -149,7 +149,9 @@
 /* Aplica estos estilos al bloque '.navlinks a'. */
   .navlinks a {
     height: auto;
-    padding: 10px 12px;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 1rem;
   }
 
 /* Aplica estos estilos al bloque '.navlinks a.active::after'. */
@@ -177,7 +179,8 @@
 
   .navlinks__sign-out {
     width: 100%;
-    padding: 10px 12px;
+    min-height: 44px;
+    padding: 8px 12px;
     border: 0;
     background: transparent;
     color: var(--text);
@@ -187,8 +190,12 @@
 
 /* Aplica estos estilos al bloque '.menu-toggle'. */
   .menu-toggle {
-    display: block;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
     margin-left: auto;
+    padding: 0;
     border: 0;
     background: transparent;
     color: var(--text);
@@ -577,12 +584,12 @@
 @media (min-width: 1120px) {
   .site-header .container {
     width: 94%;
-    max-width: 1340px;
+    max-width: 1680px;
   }
 
   .navbar {
-    min-height: 60px;
-    gap: 10px;
+    min-height: clamp(68px, 4.2vw, 82px);
+    gap: clamp(8px, 0.75vw, 16px);
     flex-wrap: nowrap;
   }
 
@@ -591,26 +598,30 @@
   }
 
   .brand img {
-    width: 110px;
-    height: 40px;
+    width: clamp(112px, 7.4vw, 146px);
+    height: clamp(44px, 3vw, 57px);
   }
 
   .navlinks {
     flex: 0 1 auto;
-    gap: 18px;
+    gap: clamp(10px, 1.15vw, 22px);
     margin-left: auto;
   }
 
   .navlinks a {
-    font-size: 0.7rem;
+    font-size: clamp(0.88rem, 0.76rem + 0.2vw, 1rem);
     font-weight: 700;
   }
 
   .header-search {
-    flex: 0 1 270px;
-    max-width: 270px;
-    min-width: 160px;
-    height: 30px;
+    flex: 0 1 clamp(160px, 18vw, 340px);
+    max-width: 340px;
+    min-width: 0;
+    height: 40px;
+  }
+
+  .header-search input {
+    font-size: clamp(0.82rem, 0.73rem + 0.16vw, 0.98rem);
   }
 
   .nav-actions {
@@ -620,16 +631,17 @@
   }
 
   .icon-btn {
-    width: 38px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border-radius: 10px;
-    font-size: 0.9rem;
+    font-size: 1rem;
   }
 
-  .nav-actions .btn {
-    min-height: 36px;
-    padding: 0 12px;
+  .nav-actions .btn,
+  .nav-actions .header-login {
+    min-height: 44px;
+    padding: 0 clamp(10px, 0.9vw, 16px);
     border-radius: 10px;
-    font-size: 0.7rem;
+    font-size: clamp(0.85rem, 0.74rem + 0.2vw, 0.98rem);
   }
 }
