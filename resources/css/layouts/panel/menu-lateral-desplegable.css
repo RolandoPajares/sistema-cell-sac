@@ -70,7 +70,7 @@
   margin: 0 0 14px;
   padding: 0 14px;
   gap: 11px;
-  font-size: 0.94rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -78,14 +78,14 @@
 .admin-menu-desplegable .admin-menu-desplegable__toggle {
   appearance: none;
   width: 100%;
-  min-height: 37px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 6px 14px;
   gap: 10px;
   cursor: pointer;
   border: 0;
   background: transparent;
   color: rgba(255, 255, 255, 0.92);
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -159,15 +159,15 @@
 }
 
 .admin-menu-desplegable .admin-menu-desplegable__item {
-  min-height: 33px;
-  padding: 0 10px;
+  min-height: 38px;
+  padding: 5px 10px;
   gap: 8px;
   border-radius: 7px;
   color: rgba(235, 247, 255, 0.86);
-  font-size: 0.82rem;
+  font-size: 0.94rem;
   font-weight: 500;
   line-height: 1.2;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 body[data-panel-role="administrador"] .admin-menu-desplegable__item > i {
@@ -258,9 +258,9 @@ body[data-panel-role="administrador"] .admin-menu-desplegable__item > i {
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 960px) {
   .admin-menu-desplegable {
-    max-height: calc(100vh - 82px);
+    max-height: calc(100dvh - 82px);
     padding: 0 2px 12px;
   }
 
@@ -285,7 +285,7 @@ body[data-panel-role="administrador"] .admin-menu-desplegable__item > i {
   }
 }
 
-@media (min-width: 801px) and (max-width: 1180px) {
+@media (width > 960px) and (max-width: 1180px) {
   body[data-panel-role="administrador"] .admin-sidebar:has(.admin-menu-desplegable):is(:hover, :focus-within) {
     width: var(--reference-sidebar-width);
   }
@@ -331,7 +331,7 @@ body[data-panel-role="administrador"] .admin-menu-desplegable__item > i {
   }
 }
 
-@media (min-width: 801px) {
+@media (width > 960px) {
   body[data-panel-role="administrador"] .admin-app:not(.is-sidebar-collapsed) {
     grid-template-columns: var(--reference-sidebar-width) minmax(0, 1fr);
   }
@@ -410,7 +410,7 @@ body[data-panel-role="administrador"] .admin-menu-desplegable__item > i {
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 960px) {
   .admin-sidebar-resizer {
     display: none;
   }

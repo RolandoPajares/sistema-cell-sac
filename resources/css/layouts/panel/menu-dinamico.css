@@ -183,7 +183,7 @@
   padding: 10px 16px;
   border-radius: 12px;
   color: rgba(255, 255, 255, 0.92);
-  font-size: 0.94rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -232,16 +232,21 @@
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 960px) {
   .admin-sidebar {
     top: 60px;
     width: min(82vw, 280px);
-    height: calc(100vh - 60px);
+    height: calc(100dvh - 60px);
     transform: translateX(-105%);
   }
 
   .admin-sidebar.is-open {
     transform: translateX(0);
+  }
+
+  .admin-sidebar-backdrop.is-visible {
+    display: block;
+    top: 60px;
   }
 
   .admin-sidebar-nav span,
