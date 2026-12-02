@@ -63,15 +63,26 @@ if (sistemaPublicidad) {
     const csrf =
       document.querySelector('meta[name="csrf-token"]')?.content || "";
     // Peticion asincrona: envia datos al servidor con fetch y espera su respuesta sin recargar la pagina.
-    fetch(urlSeguimiento, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-        "X-CSRF-TOKEN": csrf,
-      },
-      body: new URLSearchParams({ tipo: evento, _token: csrf }),
-      keepalive: true,
-    }).catch(() => {});
+    
+fetch(urlSeguimiento, {
+  method: "POST",
+  headers: {
+    "Accept": "application/json",
+    "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+    "X-CSRF-TOKEN": csrf,
+  },
+  body: new URLSearchParams({ tipo: evento, _token: csrf }),
+  keepalive: true,
+})
+  .then((response) => {
+    if (!response.ok) {
+      throw new Error(`Error HTTP ${response.status}`);
+    }
+  })
+  .catch((error) => {
+    console.warn("No se pudo registrar el evento publicitario:", error);
+  });
+
   };
   //  cierra el modal de publicidad, ocultándolo y eliminando la clase que indica que la publicidad está abierta en el cuerpo de la página.
 /**
