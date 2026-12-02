@@ -184,9 +184,29 @@
         try {
             const body = new URLSearchParams({ valoracion: String(rating) });
             // Peticion asincrona: envia datos al servidor con fetch y espera su respuesta sin recargar la pagina.
-            const response = await fetch(root.dataset.reviewUrl, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'X-CSRF-TOKEN': csrfToken || '' }, body });
-            // Condicional: evalua "!response.ok) throw new Error('review-request-failed'" para decidir si ejecuta el bloque siguiente.
-            if (!response.ok) throw new Error('review-request-failed');
+           
+const response = await fetch(root.dataset.reviewUrl, {
+    method: 'POST',
+    headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+        'X-CSRF-TOKEN': csrfToken || ''
+    },
+    body
+});
+
+const contentType = response.headers.get('content-type') || '';
+
+if (!contentType.includes('application/json')) {
+    throw new Error('Respuesta JSON no válida del servidor.');
+}
+
+const data = await response.json();
+
+if (!response.ok) {
+    throw new Error(data.message || `Error HTTP ${response.status}`);
+}
+
             // Flujo asincrono: espera el resultado de una operacion que puede tardar antes de continuar.
             const data = await response.json();
             updateRating(data.valoracion);
