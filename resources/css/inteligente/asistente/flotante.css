@@ -166,3 +166,75 @@
 /* Aplica estos estilos al bloque '.admin-theme .assistant-float-resizer'. */
     .admin-theme .assistant-float-resizer { display: none; }
 }
+
+/* ===== Mini chat flotante abajo a la izquierda ===== */
+.assistant-float--izquierda {
+    right: auto;
+    left: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+/* en el panel el mini chat empieza despues del menu lateral para no taparlo */
+.admin-theme .assistant-float--izquierda { left: calc(var(--reference-sidebar-width, 0px) + 24px); }
+.assistant-float--izquierda .assistant-float-launcher { box-sizing: border-box; cursor: pointer; text-decoration: none; }
+.assistant-float--izquierda.esta-abierto .assistant-float-launcher { box-shadow: 0 6px 16px rgba(0, 91, 201, .22); }
+
+/* la ventanita sale encima del boton, no arriba a la derecha */
+.assistant-float--izquierda .assistant-float-panel,
+.admin-theme .assistant-float--izquierda .assistant-float-panel {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    width: min(380px, calc(100vw - 48px));
+    min-width: 0;
+    height: min(520px, calc(100vh - 150px));
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+    resize: none;
+    animation: assistantFloatIn .2s ease-out;
+}
+.assistant-float--izquierda .assistant-float-panel[hidden] { display: none; }
+.assistant-float--izquierda .assistant-float-header { cursor: default; padding: 14px 14px 12px; }
+.assistant-float--izquierda .assistant-float-actions a {
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: #55729d;
+}
+.assistant-float--izquierda .assistant-float-actions a:hover { color: #086de8; background: #e5f2ff; }
+.assistant-float--izquierda .assistant-float-messages {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    align-content: start;
+    padding: 12px 14px;
+}
+.assistant-float--izquierda .assistant-float-messages article > div { min-width: 0; }
+.assistant-float--izquierda .assistant-float-messages article.es-usuario { flex-direction: row-reverse; }
+.assistant-float--izquierda .assistant-float-messages article.es-usuario p { border-radius: 15px 5px 15px 15px; color: #fff; border-color: #0876ed; background: #0876ed; }
+.assistant-float--izquierda .assistant-float-messages p.es-error { color: #b42318; border-color: #f5c2bd; background: #fff3f1; }
+.assistant-float--izquierda .assistant-float-messages .esta-escribiendo p { color: #55729d; font-style: italic; }
+.assistant-float-productos { display: grid; gap: 6px; margin-top: 6px; }
+.assistant-float-productos a {
+    display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px;
+    border: 1px solid #cfe1f4; border-radius: 10px; color: #17396e; background: #fff; font-size: .74rem; text-decoration: none;
+}
+.assistant-float-productos a:hover { border-color: #0876f9; }
+.assistant-float-productos span { flex: 0 0 auto; color: #0876ed; font-weight: 700; }
+.assistant-float--izquierda .assistant-float-prompts { padding: 8px 14px 0; }
+.assistant-float--izquierda .assistant-float-prompts[hidden] { display: none; }
+.assistant-float--izquierda .assistant-float-form { margin: 10px 14px 14px; }
+.assistant-float--izquierda .assistant-float-form button:disabled { opacity: .6; cursor: wait; }
+
+/* en la pagina completa del asistente no hace falta el mini chat */
+body.modulo-asistente .assistant-float--izquierda { display: none; }
+
+@media (max-width: 900px) {
+    .admin-theme .assistant-float--izquierda { left: 16px; }
+}
+@media (max-width: 650px) {
+    .assistant-float--izquierda,
+    .admin-theme .assistant-float--izquierda { left: 12px; right: 12px; align-items: stretch; }
+    .assistant-float--izquierda .assistant-float-panel,
+    .admin-theme .assistant-float--izquierda .assistant-float-panel { width: 100%; height: min(70vh, calc(100vh - 110px)); }
+}

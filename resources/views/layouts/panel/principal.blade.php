@@ -13,7 +13,7 @@
         <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
         @stack('styles')
     </head>
-    <body class="admin-body admin-theme @yield('body_class')">
+    <body class="admin-body admin-theme {{ $panelRoleClass ?? '' }} @yield('body_class')">
         <div class="admin-layout admin-app" data-admin-app data-user-compact-menu="{{ array_key_exists('menu_compacto', $panelUserPreferences) ? ($panelUserPreferences['menu_compacto'] ? '1' : '0') : '' }}">
 {{-- vista parcial reutilizada con los datos necesarios para este bloque. --}}
             @include('layouts.panel.menu-dinamico', ['links' => $sidebarLinks ?? []])

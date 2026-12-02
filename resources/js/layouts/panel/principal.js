@@ -6,6 +6,7 @@
  */
 
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import '../../inteligente/asistente/mini-chat.js';
 import './menu-dinamico.js';
 import './menu-lateral-desplegable.js';
 import './encabezado.js';

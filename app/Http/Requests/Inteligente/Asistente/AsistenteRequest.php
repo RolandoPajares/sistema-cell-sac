@@ -41,6 +41,24 @@ class AsistenteRequest extends FormRequest
     // Define las reglas que validan todos los campos recibidos por este formulario.
     public function rules(): array
     {
-        return ['consulta' => ['required', 'string', 'max:300']];
+        return [
+            'consulta' => ['required', 'string', 'max:300'],
+            // Ultimos mensajes del chat para que la IA entienda preguntas como "y ese en negro?".
+            'historial' => ['sometimes', 'array', 'max:6'],
+            'historial.*.rol' => ['required', 'in:user,bot'],
+            'historial.*.texto' => ['required', 'string', 'max:600'],
+        ];
+    }
+
+    /**
+     * Devuelve el historial ya validado con el formato que usa el servicio.
+     *
+     * @return array<int, array{rol:string, texto:string}>
+     */
+    public function historial(): array
+    {
+        return collect($this->validated('historial', []))
+            ->map(fn (array $mensaje): array => ['rol' => (string) $mensaje['rol'], 'texto' => (string) $mensaje['texto']])
+            ->values()->all();
     }
 }

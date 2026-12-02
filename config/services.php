@@ -1,8 +1,5 @@
 <?php
 
-$modeloGemini = env('GEMINI_MODEL') ?: 'gemini-3.5-flash-lite';
-$baseGemini = rtrim(env('GEMINI_BASE_URL') ?: 'https://generativelanguage.googleapis.com/v1beta', '/');
-
 return [
 
     /*
@@ -38,16 +35,13 @@ return [
         ],
     ],
 
-    'ia_local' => [
-        'habilitada' => filter_var(env('IA_MODELO_LOCAL', false), FILTER_VALIDATE_BOOL),
-    ],
-
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
-        'model' => $modeloGemini,
-        'base_url' => $baseGemini,
-        'endpoint' => env('GEMINI_ENDPOINT') ?: $baseGemini.'/models/'.$modeloGemini.':generateContent',
-        'ca_bundle' => env('GEMINI_CA_BUNDLE'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),
+        'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+        // Si no se pone GEMINI_ENDPOINT se arma solo con el modelo, asi al cambiar GEMINI_MODEL no hay que tocar nada mas.
+        'endpoint' => env('GEMINI_ENDPOINT') ?: rtrim((string) env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'), '/')
+            .'/models/'.env('GEMINI_MODEL', 'gemini-3.8-flash').':generateContent',
         'enabled' => filter_var(env('IA_HABILITADA', false), FILTER_VALIDATE_BOOL),
         'public_enabled' => filter_var(env('IA_PUBLICA_HABILITADA', false), FILTER_VALIDATE_BOOL),
         'private_enabled' => filter_var(env('IA_PRIVADA_HABILITADA', false), FILTER_VALIDATE_BOOL),

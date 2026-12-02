@@ -6,9 +6,12 @@ use App\Models\Catalogo\Producto;
 use App\Models\Comercio\Pedido;
 use App\Models\Comercio\Venta;
 use App\Models\User;
+use App\Servicios\Compartidos\Catalogo\ServicioCatalogo;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 /**
  * Registro cerrado de herramientas de solo lectura.
@@ -17,14 +20,14 @@ final class ServicioHerramientasAsistente
 {
     public function __construct(
         private readonly ServicioAutorizacion $autorizacion,
-        private readonly ServicioBusquedaAsistente $busqueda,
+        private readonly ServicioCatalogo $catalogo,
         private readonly ServicioMinimizacionDatos $minimizacion,
     ) {}
 
     /** @return array<int, array<string, mixed>> */
     public function definicionesPublicas(): array
     {
-        return [$this->definicion('catalogo_productos_publicos', 'Repite una búsqueda del catálogo con una frase breve y clara. Conserva el modelo, la marca y el presupuesto expreso en soles.', ['consulta' => ['type' => 'string']])];
+        return [$this->definicion('catalogo_productos_publicos', 'Consulta productos activos con precio comercial público.', ['consulta' => ['type' => 'string']])];
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -45,12 +48,8 @@ final class ServicioHerramientasAsistente
         return $definiciones;
     }
 
-    /**
-     * @param  array<string, mixed>  $argumentos
-     * @param  array<string, mixed>  $criterios  Criterios guardados por el servidor.
-     * @return array<string, mixed>
-     */
-    public function ejecutarPublica(string $nombre, array $argumentos, array $criterios = [], ?string $intencion = null): array
+    /** @return array<string, mixed> */
+    public function ejecutarPublica(string $nombre, array $argumentos): array
     {
         if ($nombre !== 'catalogo_productos_publicos') {
             return ['ok' => false, 'mensaje' => 'Herramienta no disponible.'];
@@ -60,19 +59,16 @@ final class ServicioHerramientasAsistente
             return ['ok' => true, 'productos' => []];
         }
 
-        $consulta = $argumentos['consulta'] ?? '';
-        if (! is_string($consulta)) {
-            return ['ok' => false, 'mensaje' => 'La consulta debe ser un texto.'];
-        }
-
-        $resultado = $this->busqueda->buscar(mb_substr($consulta, 0, 300), $criterios, $intencion);
-        $productos = new Collection($resultado['productos']->all());
-        if ($productos->isNotEmpty() && Schema::hasTable('caracteristicas_productos')) {
-            $productos->loadMissing('features');
+        $consulta = trim(mb_substr((string) ($argumentos['consulta'] ?? ''), 0, 120));
+        try {
+            $productos = $this->buscarProductos($consulta);
+            // se cargan antes las caracteristicas y la categoria, porque el proyecto no deja cargarlas una por una
+            $productos->loadMissing(['features', 'category']);
+        } catch (Throwable) {
+            return ['ok' => true, 'productos' => []];
         }
 
         return [
-            ...$resultado,
             'ok' => true,
             'productos' => $productos->map(fn (Producto $producto): array => $this->minimizacion->publico([
                 'id' => (int) $producto->id,
@@ -81,14 +77,11 @@ final class ServicioHerramientasAsistente
                 'categoria' => $producto->category?->nombre ?? $producto->categoria,
                 'precio' => (float) $producto->effective_price,
                 'precio_original' => $producto->precio_original,
+                'descripcion' => $producto->descripcion,
                 'imagen' => $producto->url_imagen_principal,
-                'disponible' => (int) $producto->existencias_disponibles > 0,
-                'url' => route('catalog.show', ['product' => $producto]),
-                'almacenamiento' => $producto->almacenamiento,
-                'especificaciones' => $producto->relationLoaded('features') ? $producto->features->take(12)->map(
-                    fn ($caracteristica): array => ['nombre' => $caracteristica->nombre, 'valor' => $caracteristica->valor],
-                )->values()->all() : [],
-            ]))->all(),
+                'disponible' => $this->disponibleComercial((int) $producto->id),
+                'atributos' => $producto->features->mapWithKeys(fn (object $feature): array => [$feature->nombre => $feature->valor])->all(),
+            ]))->values()->all(),
         ];
     }
 
@@ -100,11 +93,10 @@ final class ServicioHerramientasAsistente
                 return ['ok' => false, 'mensaje' => 'Acceso denegado.'];
             }
 
-            $consultaPedidos = $this->autorizacion->scopeRecordsFor(Pedido::query(), $usuario, 'gestion.pedidos.consultar', 'usuario_id');
-            $pendientes = (clone $consultaPedidos)->where('estado', 'Pendiente')->count();
-            $pedidos = $consultaPedidos->latest('creado_en')->limit(10)->get(['id', 'estado', 'total', 'creado_en']);
+            $pedidos = $this->autorizacion->scopeRecordsFor(Pedido::query(), $usuario, 'gestion.pedidos.consultar', 'usuario_id')
+                ->latest('creado_en')->limit(10)->get(['id', 'estado', 'total', 'creado_en']);
 
-            return ['ok' => true, 'pendientes' => $pendientes, 'pedidos' => $pedidos->map(fn (Pedido $pedido): array => $this->minimizacion->privado([
+            return ['ok' => true, 'pedidos' => $pedidos->map(fn (Pedido $pedido): array => $this->minimizacion->privado([
                 'id' => (int) $pedido->id, 'estado' => $pedido->estado, 'total' => (float) $pedido->total, 'creado_en' => optional($pedido->creado_en)->toDateString(),
             ]))->all()];
         }
@@ -114,19 +106,87 @@ final class ServicioHerramientasAsistente
                 return ['ok' => false, 'mensaje' => 'Acceso denegado.'];
             }
 
-            $hoy = now();
             $ventas = $this->autorizacion->scopeRecordsFor(Venta::query(), $usuario, 'gestion.ventas.consultar')
-                ->where('estado', 'confirmada')
-                ->where('fecha_venta', '>=', $hoy->copy()->startOfMonth())
-                ->where('fecha_venta', '<', $hoy->copy()->startOfMonth()->addMonth())
-                ->selectRaw('moneda, SUM(total) AS total')->groupBy('moneda')->orderBy('moneda')->get();
+                ->where('estado', 'confirmada')->latest('fecha_venta')->limit(10)->get(['id', 'total', 'moneda', 'fecha_venta']);
 
             return ['ok' => true, 'ventas' => $ventas->map(fn (object $venta): array => $this->minimizacion->privado([
-                'total' => (float) $venta->total, 'moneda' => $venta->moneda,
+                'id' => (int) $venta->id, 'total' => (float) $venta->total, 'moneda' => $venta->moneda, 'creado_en' => optional($venta->fecha_venta)->toDateString(),
             ]))->all()];
         }
 
         return ['ok' => false, 'mensaje' => 'Herramienta no disponible.'];
+    }
+
+    /**
+     * Busca productos a partir de una frase normal del cliente.
+     * Antes se buscaba la frase completa ("quiero un celular para gaming...") y casi nunca encontraba nada.
+     */
+    private function buscarProductos(string $consulta): Collection
+    {
+        $texto = mb_strtolower($consulta);
+        $filtros = [];
+
+        // Precio maximo: "menor a S/1500", "hasta 800", "menos de s/. 1 200".
+        if (preg_match('~(?:menor|menos|hasta|maximo|máximo|bajo)\s*(?:a|de)?\s*(?:s/\.?)?\s*(\d[\d\s.,]*)~u', $texto, $precio) === 1) {
+            $filtros['max'] = (float) preg_replace('~[^\d]~', '', $precio[1]);
+        }
+
+        // Si pide algo barato se ordena del mas barato al mas caro.
+        if (preg_match('~econ[oó]mic|barat~u', $texto) === 1) {
+            $filtros['orden'] = 'precio_asc';
+        }
+
+        // 1) Primero se intenta con la frase completa (por ejemplo "Galaxy A55").
+        if ($consulta !== '') {
+            $productos = $this->catalogo->query($filtros + ['q' => $consulta])->limit(8)->get();
+            if ($productos->isNotEmpty()) {
+                return $productos;
+            }
+        }
+
+        // 2) Luego palabra por palabra, quitando las palabras comunes.
+        foreach ($this->palabrasClave($texto) as $palabra) {
+            $productos = $this->catalogo->query($filtros + ['q' => $palabra])->limit(8)->get();
+            if ($productos->isNotEmpty()) {
+                return $productos;
+            }
+        }
+
+        // 3) Si pidio un celular en general (precio, barato, recomendacion) se muestran los del catalogo con esos filtros.
+        if ($filtros !== [] || preg_match('~celular|tel[eé]fono|equipo|smartphone|recomi[eé]nd~u', $texto) === 1) {
+            return $this->catalogo->query($filtros)->limit(8)->get();
+        }
+
+        return collect();
+    }
+
+    /**
+     * Saca las palabras importantes de la consulta.
+     *
+     * @return array<int, string>
+     */
+    private function palabrasClave(string $texto): array
+    {
+        $comunes = ['quiero', 'necesito', 'busco', 'tienes', 'tienen', 'hay', 'para', 'con', 'una', 'uno', 'unos', 'unas',
+            'que', 'qué', 'cual', 'cuál', 'celular', 'celulares', 'telefono', 'teléfono', 'equipo', 'menor', 'menos', 'hasta',
+            'mejor', 'buen', 'buena', 'bueno', 'recomiendame', 'recomiéndame', 'recomienda', 'precio', 'precios', 'soles',
+            'economico', 'económico', 'economicos', 'económicos', 'barato', 'baratos', 'por', 'favor', 'los', 'las', 'del'];
+
+        return collect(preg_split('~[^\p{L}\p{N}]+~u', $texto) ?: [])
+            ->filter(fn (string $palabra): bool => mb_strlen($palabra) >= 3 && ! ctype_digit($palabra) && ! in_array($palabra, $comunes, true))
+            ->unique()->take(5)->values()->all();
+    }
+
+    private function disponibleComercial(int $productoId): bool
+    {
+        if (! Schema::hasTable('existencias_almacen')) {
+            return false;
+        }
+
+        return DB::table('existencias_almacen as existencia')
+            ->join('almacenes as almacen', 'almacen.id', '=', 'existencia.almacen_id')
+            ->where('existencia.producto_id', $productoId)->where('almacen.activo', true)->where('almacen.permite_venta', true)
+            ->whereColumn('existencia.cantidad_fisica', '>', 'existencia.cantidad_reservada')->exists();
     }
 
     /** @param array<string, array<string, string>> $properties */
