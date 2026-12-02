@@ -23,51 +23,30 @@ const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.conte
  * @returns {*} Resultado de la operación.
  */
 // Flujo asincrono: espera el resultado de una operacion que puede tardar antes de continuar.
-
 export async function request(url, options = {}) {
     const headers = new Headers(options.headers ?? {});
 
     headers.set('Accept', 'application/json');
 
+    // Condicional: evalua "!headers.has('X-CSRF-TOKEN')" para decidir si ejecuta el bloque siguiente.
     if (!headers.has('X-CSRF-TOKEN')) {
         headers.set('X-CSRF-TOKEN', csrfToken());
     }
 
-    // Configurar tiempo máximo de espera.
-    const { timeoutMs = 15000, ...fetchOptions } = options;
-    const controller = new AbortController();
+    // Peticion asincrona: envia datos al servidor con fetch y espera su respuesta sin recargar la pagina.
+    const response = await fetch(url, { ...options, headers });
+    const contentType = response.headers.get('content-type') ?? '';
+    // Flujo asincrono: espera el resultado de una operacion que puede tardar antes de continuar.
+    const body = contentType.includes('application/json') ? await response.json() : await response.text();
 
-    const timeoutId = setTimeout(() => {
-        controller.abort();
-    }, timeoutMs);
-
-    try {
-        const response = await fetch(url, {
-            ...fetchOptions,
-            headers,
-            signal: fetchOptions.signal ?? controller.signal,
-        });
-
-        const contentType = response.headers.get('content-type') ?? '';
-        const body = contentType.includes('application/json')
-            ? await response.json()
-            : await response.text();
-
-        if (!response.ok) {
-            const message = typeof body === 'object' && body?.message
-                ? body.message
-                : `HTTP ${response.status}`;
-
-            throw new Error(message);
-        }
-
-        return body;
-
-    } finally {
-        clearTimeout(timeoutId);
+    // Condicional: evalua "!response.ok" para decidir si ejecuta el bloque siguiente.
+    if (!response.ok) {
+        const message = typeof body === 'object' && body?.message ? body.message : `HTTP ${response.status}`;
+        throw new Error(message);
     }
-}
 
+    return body;
+}
 
 /**
  * Ejecuta la operación get utilizada por el módulo JavaScript.
