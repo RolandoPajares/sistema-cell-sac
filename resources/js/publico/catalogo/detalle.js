@@ -132,9 +132,25 @@
         favoriteButtons.forEach((item) => { item.disabled = true; });
         try {
             // Peticion asincrona: envia datos al servidor con fetch y espera su respuesta sin recargar la pagina.
-            const response = await fetch(root.dataset.favoriteUrl, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken || '' } });
-            // Condicional: evalua "!response.ok) throw new Error('favorite-request-failed'" para decidir si ejecuta el bloque siguiente.
-            if (!response.ok) throw new Error('favorite-request-failed');
+            const response = await fetch(root.dataset.favoriteUrl, {
+    method: 'POST',
+    headers: {
+        Accept: 'application/json',
+        'X-CSRF-TOKEN': csrfToken || ''
+    }
+});
+
+const contentType = response.headers.get('content-type') || '';
+
+if (!contentType.includes('application/json')) {
+    throw new Error('El servidor no devolvió una respuesta JSON válida.');
+}
+
+const data = await response.json();
+
+if (!response.ok) {
+    throw new Error(data.message || `Error HTTP ${response.status}`);
+}
             // Flujo asincrono: espera el resultado de una operacion que puede tardar antes de continuar.
             const data = await response.json();
             favoriteActive = Boolean(data.favorito);
