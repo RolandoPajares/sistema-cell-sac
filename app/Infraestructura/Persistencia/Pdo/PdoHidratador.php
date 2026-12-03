@@ -34,7 +34,10 @@ final class PdoHidratador
                 throw new InvalidArgumentException("La entidad no expone el campo {$propiedad}.");
             }
 
-            $valores[$columna] = $this->convertir(get_object_vars($entidad)[$propiedad] ?? null, $mapa->tipos[$propiedad]);
+            $valor = get_object_vars($entidad)[$propiedad] ?? null;
+            $valores[$columna] = $valor !== null && $mapa->tipos[$propiedad] === 'bool'
+                ? (int) $valor
+                : $this->convertir($valor, $mapa->tipos[$propiedad]);
         }
 
         return $valores;

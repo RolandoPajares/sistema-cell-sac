@@ -110,7 +110,7 @@ it('permite a un invitado modificar su carrito por json', function (): void {
 it('muestra a los invitados el formulario publico de compra y no un redireccionamiento al login', function (): void {
     $product = productoParaCarritoEcommerce();
 
-    $this->get(route('catalog.index'))
+    $this->get(route('catalog.index', ['render' => 'html']))
         ->assertOk()
         ->assertSee('action="'.route('cart.add', $product).'"', false)
         ->assertSee('name="cantidad"', false)

@@ -1,4 +1,4 @@
-<section class="assistant-chat panel" id="assistantChat" data-endpoint="{{ $assistantEndpoint ?? route('assistant.ask') }}" data-product-base="{{ route('catalog.show', ['product' => '__PRODUCT__']) }}">
+<section class="assistant-chat panel" id="assistantChat" data-endpoint="{{ $assistantEndpoint ?? route('assistant.ask') }}" data-reset-url="{{ $assistantResetUrl }}" data-product-base="{{ route('catalog.show', ['product' => '__PRODUCT__']) }}">
     <div class="assistant-chat-head">
         <div class="assistant-avatar">MD</div>
         <div>
@@ -13,6 +13,22 @@
             <div class="assistant-message-avatar">MD</div>
             <div class="assistant-bubble"><b>MD Assistant</b><p>{{ session('assistant_answer', '¡Hola! Puedo ayudarte con información autorizada del catálogo.') }}</p></div>
         </article>
+        @foreach($assistantHistory as $mensaje)
+            <article class="assistant-message assistant-message-{{ $mensaje['rol'] === 'user' ? 'user' : 'bot' }}">
+                <div class="assistant-message-avatar">{{ $mensaje['rol'] === 'user' ? 'TÚ' : 'MD' }}</div>
+                <div class="assistant-bubble">
+                    @if($mensaje['rol'] !== 'user')<b>MD Assistant</b>@endif
+                    <p>{{ $mensaje['texto'] }}</p>
+                    @if($mensaje['rol'] !== 'user' && ! empty($mensaje['productos']))
+                        <div class="assistant-chat-products">
+                            @foreach(array_slice($mensaje['productos'], 0, 5) as $producto)
+                                <a class="assistant-chat-product" href="{{ route('catalog.show', ['product' => (int) $producto['id']]) }}">Ver {{ $producto['nombre'] }}</a>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </article>
+        @endforeach
     </div>
 
     @php

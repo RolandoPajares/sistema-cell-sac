@@ -40,6 +40,6 @@
     {{-- boton que abre y cierra el mini chat (si no carga el JS, sigue siendo un enlace a la pagina del asistente) --}}
     <a class="assistant-float-launcher" data-mini-chat-boton href="{{ $assistantPage }}" aria-expanded="false">
         <span class="assistant-float-launcher-icon"><i class="bi bi-stars" aria-hidden="true"></i></span>
-        <span><strong>Asistente IA</strong><small>Ayuda contextual de Technology Cell</small></span>
+        <span class="assistant-float-launcher-label"><strong>Asistente IA</strong><small>Ayuda contextual de Technology Cell</small></span>
     </a>
 </aside>

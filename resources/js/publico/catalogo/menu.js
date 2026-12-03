@@ -41,7 +41,7 @@
             const meta = document.createElement('small'); meta.textContent = `${option.cantidad_productos ?? 0} productos`;
             item.append(label, meta); if (option.tiene_hijos) { const arrow = document.createElement('i'); arrow.className = 'bi bi-chevron-right'; arrow.setAttribute('aria-hidden', 'true'); item.append(arrow); }
             item.addEventListener('click', () => {
-                if ((option.tipo === 'marca' || option.tipo === 'productos') && option.url) {
+                if ((option.tipo === 'marca' || option.tipo === 'producto') && option.url) {
                     close();
                     window.location.assign(option.url);
                     return;

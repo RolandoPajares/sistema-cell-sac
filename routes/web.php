@@ -79,6 +79,7 @@ use App\Http\Controllers\Publico\Comercio\PedidoController;
 use App\Http\Controllers\Publico\Comercio\SeguimientoPedidoController;
 use App\Http\Controllers\Publico\Inicio\InicioController;
 use App\Http\Controllers\Publico\Paginas\PaginaController;
+use App\Http\Middleware\ValidarCuerpoJson;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -105,6 +106,14 @@ Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (
     // [POST /catalogo/{product}/resena] Envía una reseña del producto. Controlador: CatalogoController::storeReview(). Nombre: catalog.review.store. Parámetro(s) numérico(s).
     Route::post('/catalogo/{product}/resena', [CatalogoController::class, 'storeReview'])
         ->whereNumber('product')->name('catalog.review.store');
+    Route::post('/api/v1/me/favoritos', [CatalogoController::class, 'storeFavorite'])
+        ->middleware(ValidarCuerpoJson::class)->name('api.v1.me.favorites.store');
+    Route::get('/api/v1/me/favoritos/{product}', [CatalogoController::class, 'showFavorite'])
+        ->middleware('cache.headers:private;no_store')->whereNumber('product')->name('api.v1.me.favorites.show');
+    Route::delete('/api/v1/me/favoritos/{product}', [CatalogoController::class, 'destroyFavorite'])
+        ->whereNumber('product')->name('api.v1.me.favorites.destroy');
+    Route::put('/api/v1/me/resenas/{product}', [CatalogoController::class, 'storeReview'])
+        ->middleware(ValidarCuerpoJson::class)->whereNumber('product')->name('api.v1.me.reviews.update');
 });
 
 // @MODULO 03 | CAMPAÑAS PÚBLICAS Y PÁGINAS INFORMATIVAS

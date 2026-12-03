@@ -145,7 +145,9 @@ final class GeminiService
      */
     private function textoFinal(array $partes): ?string
     {
-        $texto = trim(collect($partes)->pluck('text')->filter(fn ($item): bool => is_string($item))->implode(''));
+        $texto = trim(collect($partes)
+            ->filter(fn ($parte): bool => is_array($parte) && ($parte['thought'] ?? false) !== true)
+            ->pluck('text')->filter(fn ($item): bool => is_string($item))->implode(''));
 
         return $texto !== '' && mb_strlen($texto) <= 1600 ? $texto : null;
     }

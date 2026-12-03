@@ -15,7 +15,7 @@ if (chatAsistente) {
     const mensajes = document.getElementById('assistantMessages');
     const botonEnviar = document.getElementById('assistantSend');
     const urlAsistente = chatAsistente.dataset.endpoint;
-    const claveHistorial = 'md-assistant-historial-v2';
+    const claveHistorial = `md-assistant-historial-v2:${urlAsistente}`;
     let ocupado = false;
 
     // Convierte los caracteres especiales para que el texto nunca se ejecute como HTML (evita XSS).
@@ -137,15 +137,6 @@ if (chatAsistente) {
         }
     };
 
-    // Vuelve a mostrar la conversacion guardada al entrar otra vez a la pagina.
-    leerHistorial().forEach((mensaje) => {
-        if (mensaje.rol === 'user') {
-            agregarMensaje('user', burbujaUsuario(mensaje.texto));
-        } else {
-            agregarMensaje('bot', burbujaBot(mensaje.texto, mensaje.productos || []));
-        }
-    });
-
     // Un solo evento para el formulario principal y los botones de preguntas rapidas.
     chatAsistente.addEventListener('submit', (evento) => {
         const form = evento.target;
@@ -158,13 +149,25 @@ if (chatAsistente) {
         preguntarAsistente(consulta);
     });
 
-    // "Nueva conversación" borra el historial sin recargar.
-    document.getElementById('assistantClear')?.addEventListener('click', (evento) => {
+    // El servidor conserva el historial y los filtros; se reinician juntos.
+    document.getElementById('assistantClear')?.addEventListener('click', async (evento) => {
         evento.preventDefault();
-        sessionStorage.removeItem(claveHistorial);
-        mensajes.replaceChildren();
-        agregarMensaje('bot', burbujaBot('Conversación reiniciada. ¿Qué celular, presupuesto o característica quieres consultar?'));
-        entrada.focus();
+        try {
+            const respuesta = await fetch(chatAsistente.dataset.resetUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-CSRF-TOKEN': formulario.querySelector('input[name="_token"]').value },
+            });
+            if (!respuesta.ok) {
+                throw new Error(`HTTP ${respuesta.status}`);
+            }
+            sessionStorage.removeItem(claveHistorial);
+            mensajes.replaceChildren();
+            agregarMensaje('bot', burbujaBot('Conversación reiniciada. ¿Qué celular, presupuesto o característica quieres consultar?'));
+            entrada.focus();
+        } catch (error) {
+            agregarMensaje('bot', burbujaBot('No pude reiniciar la conversación. Inténtalo nuevamente.'));
+        }
     });
 
     formulario?.setAttribute('novalidate', 'novalidate');

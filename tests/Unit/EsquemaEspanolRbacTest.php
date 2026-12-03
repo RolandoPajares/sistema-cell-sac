@@ -1067,6 +1067,7 @@ it('adjusts the warehouse balance to zero atomically without fabricating variant
     Schema::table('pedidos', function (Blueprint $table): void {
         $table->unsignedBigInteger('almacen_id')->nullable();
         $table->string('canal')->nullable();
+        $table->text('direccion_entrega_snapshot')->nullable();
         $table->decimal('subtotal', 10, 2)->default(0);
         $table->decimal('descuento', 10, 2)->default(0);
         $table->string('cupon_codigo')->nullable();
@@ -1914,6 +1915,29 @@ it('shows operational warehouse availability in the public catalog and API witho
         $table->string('ruta_imagen');
         $table->unsignedInteger('orden')->default(0);
     });
+    Schema::create('imagenes_variantes', function (Blueprint $table): void {
+        $table->id();
+        $table->unsignedInteger('variante_id');
+        $table->string('ruta_imagen');
+        $table->unsignedInteger('orden')->default(0);
+    });
+    Schema::create('caracteristicas_productos', function (Blueprint $table): void {
+        $table->id();
+        $table->unsignedInteger('producto_id');
+        $table->string('nombre');
+        $table->string('valor');
+    });
+    Schema::create('productos_resenas', function (Blueprint $table): void {
+        $table->id();
+        $table->unsignedInteger('producto_id');
+        $table->unsignedInteger('usuario_id');
+        $table->unsignedTinyInteger('valoracion');
+    });
+    Schema::create('productos_favoritos', function (Blueprint $table): void {
+        $table->id();
+        $table->unsignedInteger('producto_id');
+        $table->unsignedInteger('usuario_id');
+    });
     Schema::create('campanas_publicitarias', function (Blueprint $table): void {
         $table->id();
         $table->boolean('activo');
@@ -1948,7 +1972,7 @@ it('shows operational warehouse availability in the public catalog and API witho
         ['producto_id' => 3, 'variante_id' => 1, 'almacen_id' => 1, 'sede_id' => 1, 'empresa_id' => 1, 'cantidad_fisica' => 5, 'cantidad_reservada' => 0],
     ]);
 
-    $this->get(route('catalog.index'))->assertOk()
+    $this->get(route('catalog.index', ['render' => 'html']))->assertOk()
         ->assertSee('4 unidades disponibles')->assertSee('Equipo sin stock')->assertSee('Agotado');
     $this->getJson(route('api.v1.catalog.index'))->assertOk()
         ->assertJsonPath('data.0.stock', 4)

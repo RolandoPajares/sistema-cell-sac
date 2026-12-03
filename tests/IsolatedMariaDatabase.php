@@ -31,7 +31,7 @@ final class IsolatedMariaDatabase
         }
 
         $client = $baseDirectory.DIRECTORY_SEPARATOR.'bin'.DIRECTORY_SEPARATOR.'mysql.exe';
-        $reference = base_path('md_tecnologia_digital_cell.sql');
+        $reference = base_path('storage/md_tecnologia_digital_cell (1).sql');
         if (! is_file($client) || ! is_file($reference)) {
             throw new RuntimeException('Falta el cliente MariaDB o el SQL de referencia del proyecto.');
         }
@@ -43,7 +43,7 @@ final class IsolatedMariaDatabase
             throw new RuntimeException('No se pudo leer el SQL de referencia.');
         }
         $import = new Process([
-            $client, '--no-defaults', '--protocol=pipe', '--socket=\\\\.\\pipe\\'.$pipe, '-uroot',
+            $client, '--no-defaults', '--protocol=pipe', '--socket='.$pipe, '-uroot',
             '--default-character-set=utf8mb4', '--database='.$database,
         ], base_path(), null, $sql, 180);
         $import->run();

@@ -18,7 +18,7 @@ function contenidoApiQa(string $ruta): string
 test('el catálogo API está limitado a lectura y protegido por rate limiting', function (): void {
     $rutas = contenidoApiQa('routes/api.php');
 
-    expect($rutas)->toContain("Route::prefix('v1')->middleware('throttle:catalog-api')")
+    expect($rutas)->toContain("Route::prefix('v1')->middleware(['web', 'throttle:catalog-api', 'cache.headers:private;no_store'])")
         ->toContain("Route::get('/catalogo'")
         ->toContain("Route::get('/catalogo/{product}'")
         ->not->toContain('Route::post(')
@@ -31,8 +31,9 @@ test('el controlador de catálogo API devuelve recursos JSON y valida el product
     $controlador = contenidoApiQa('app/Http/Controllers/Api/CatalogoController.php');
 
     expect($controlador)->toContain('AnonymousResourceCollection')
-        ->toContain('return RecursoProducto::collection($products);')
-        ->toContain('return new RecursoProducto($product);')
+        ->toContain('class CatalogoController extends ApiController')
+        ->toContain('return $this->paginated($products, RecursoProducto::class')
+        ->toContain('return new RecursoDetalleProducto($catalogService->detalle($product, $request->user()));')
         ->toContain('abort_unless($product->activo, 404)')
         ->toContain('FiltroCatalogoRequest');
 });

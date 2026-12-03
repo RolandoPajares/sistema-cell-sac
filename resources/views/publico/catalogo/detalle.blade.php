@@ -4,12 +4,14 @@
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('body_class', 'modulo-producto')
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
-@section('title', $product->nombre.' | MD Technology Cell')
+@section('title', $renderServer ? $product->nombre.' | MD Technology Cell' : 'Producto | MD Technology Cell')
 
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('content')
-<section class="product-page-light" data-product-detail data-product-id="{{ $product->id }}" data-variant-data='@json($variantData)' data-authenticated="{{ $isAuthenticated ? '1' : '0' }}" data-login-url="{{ route('login') }}" data-favorite-url="{{ route('catalog.favorite', $product) }}" data-review-url="{{ route('catalog.review.store', $product) }}" data-favorite-initial="{{ $isFavorite ? '1' : '0' }}" data-rating-initial="{{ $userRating }}">
+@unless($renderServer)<noscript><meta http-equiv="refresh" content="0;url={{ route('catalog.show', ['product' => $product->id, 'render' => 'html']) }}"><a href="{{ route('catalog.show', ['product' => $product->id, 'render' => 'html']) }}">Ver detalle sin JavaScript</a></noscript>@endunless
+<section class="product-page-light" data-product-detail data-render-mode="{{ $renderServer ? 'html' : 'api' }}" data-detail-api-url="{{ route('api.v1.catalog.show', $product) }}" data-product-id="{{ $product->id }}" data-variant-data='@json($variantData)' data-authenticated="{{ $isAuthenticated ? '1' : '0' }}" data-login-url="{{ route('login') }}" data-favorite-store-url="{{ route('api.v1.me.favorites.store') }}" data-favorite-delete-url="{{ route('api.v1.me.favorites.destroy', $product) }}" data-review-url="{{ route('api.v1.me.reviews.update', $product) }}" data-favorite-initial="{{ $isFavorite ? '1' : '0' }}" data-rating-initial="{{ $userRating }}">
     <div class="container product-detail-container">
+        <p class="product-detail-form-message" data-detail-status role="status" @if($renderServer) hidden @endif>{{ $renderServer ? '' : 'Cargando producto…' }}</p>
         <nav class="product-breadcrumbs" aria-label="Ruta de navegación">
             <a href="{{ route('home') }}"><i class="bi bi-house" aria-hidden="true"></i> Inicio</a><span aria-hidden="true">/</span>
             <a href="{{ route('catalog.index') }}">Catálogo</a><span aria-hidden="true">/</span>
@@ -27,7 +29,7 @@
                 </div>
                 <div class="detail-main-image" data-zoom-source>
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
-                    @if($primaryImage)<img data-main-product-image src="{{ $primaryImage }}" alt="{{ $product->marca }} {{ $product->nombre }}">@endif
+                    <img data-main-product-image src="{{ $primaryImage ?? '' }}" alt="{{ $product->marca }} {{ $product->nombre }}" @if(!$primaryImage) hidden @endif>
                     <div class="detail-product-placeholder detail-product-placeholder--{{ $visualType }}" data-image-placeholder @if($primaryImage) hidden @endif role="img" aria-label="Imagen no disponible"><span class="detail-product-icon"><strong>{{ $product->marca }}</strong><i class="bi {{ $visualType === 'audio' ? 'bi-headphones' : ($visualType === 'celular' ? 'bi-phone' : 'bi-box-seam') }}" aria-hidden="true"></i></span><span>Imagen no disponible</span></div>
                     <div class="detail-gallery-actions"><button type="button" class="detail-icon-button" data-favorite-toggle aria-pressed="false" title="Añadir a favoritos"><i class="bi bi-heart" aria-hidden="true"></i><span class="visually-hidden" data-favorite-label>Añadir a favoritos</span></button><button type="button" class="detail-icon-button" data-zoom-open title="Ampliar imagen"><i class="bi bi-zoom-in" aria-hidden="true"></i><span class="visually-hidden">Ampliar imagen</span></button></div>
                     <button class="gallery-arrow prev" type="button" data-gallery-prev aria-label="Imagen anterior" hidden><i class="bi bi-chevron-left" aria-hidden="true"></i></button><button class="gallery-arrow next" type="button" data-gallery-next aria-label="Imagen siguiente" hidden><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
