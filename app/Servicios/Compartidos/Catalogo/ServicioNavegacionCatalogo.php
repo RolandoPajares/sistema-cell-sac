@@ -4,6 +4,7 @@ namespace App\Servicios\Compartidos\Catalogo;
 
 use App\Models\Catalogo\Categoria;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
 class ServicioNavegacionCatalogo
@@ -48,10 +49,13 @@ class ServicioNavegacionCatalogo
             $query->orderBy('orden');
         }
 
-        return $query->orderBy('nombre')->get()->map(function (Categoria $category) use ($filters): array {
+        $categories = $query->orderBy('nombre')->get();
+        $counts = $this->categoryCounts($filters, $categories);
+
+        return $categories->map(function (Categoria $category) use ($filters, $counts): array {
             $next = $filters;
             $next['categoria'] = $category->id;
-            $count = $this->catalogo->query($next)->reorder()->count('productos.id');
+            $count = (int) $counts->get($category->id, 0);
 
             return $this->option($category->id, 'categoria', $category->nombre, $count, $next, $count > 0);
         })->all();
@@ -71,10 +75,12 @@ class ServicioNavegacionCatalogo
             if (Schema::hasColumn('categorias', 'orden')) {
                 $categories->orderBy('orden');
             }
-            foreach ($categories->orderBy('nombre')->get() as $category) {
+            $categories = $categories->orderBy('nombre')->get();
+            $counts = $this->categoryCounts($filters, $categories);
+            foreach ($categories as $category) {
                 $next = $filters;
                 $next['categoria'] = $category->id;
-                $count = $this->catalogo->query($next)->reorder()->count('productos.id');
+                $count = (int) $counts->get($category->id, 0);
                 if ($count > 0) {
                     $options[] = $this->option($category->id, 'categoria', $category->nombre, $count, $next, true);
                 }
@@ -137,6 +143,27 @@ class ServicioNavegacionCatalogo
     private function option(int|string $id, string $type, string $name, int $count, array $filters, bool $children): array
     {
         return ['id' => $id, 'tipo' => $type, 'nombre' => $name, 'tiene_hijos' => $children, 'cantidad_productos' => $count, 'parametros' => $this->queryParams($filters)];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @param  Collection<int, Categoria>  $categories
+     * @return Collection<int, int>
+     */
+    private function categoryCounts(array $filters, Collection $categories): Collection
+    {
+        if ($categories->isEmpty()) {
+            return collect();
+        }
+
+        unset($filters['categoria']);
+
+        return $this->catalogo->query($filters)->reorder()
+            ->whereIn('categoria_id', $categories->pluck('id')->all())
+            ->select('categoria_id')
+            ->selectRaw('COUNT(DISTINCT productos.id) AS total')
+            ->groupBy('categoria_id')
+            ->pluck('total', 'categoria_id');
     }
 
     private function hasChildren(int $categoryId): bool

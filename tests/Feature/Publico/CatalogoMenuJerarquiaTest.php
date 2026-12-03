@@ -33,3 +33,19 @@ it('muestra categorias primero, marcas despues y productos al final', function (
         ->toContain('Galaxy de prueba')
         ->not->toContain('Samsung');
 });
+
+it('conserva los conteos por categoria al agrupar la consulta del menu', function (): void {
+    $principal = Categoria::factory()->create(['nombre' => 'Principal']);
+    $secundaria = Categoria::factory()->create(['nombre' => 'Secundaria']);
+    $hija = Categoria::factory()->create(['nombre' => 'Hija', 'categoria_padre_id' => $principal->id]);
+    Producto::factory()->count(2)->create(['categoria_id' => $principal->id, 'categoria' => $principal->nombre]);
+    Producto::factory()->create(['categoria_id' => $secundaria->id, 'categoria' => $secundaria->nombre]);
+    Producto::factory()->create(['categoria_id' => $hija->id, 'categoria' => $hija->nombre]);
+
+    $root = $this->getJson(route('catalog.menu'))->assertOk();
+    expect(collect($root->json('opciones'))->firstWhere('nombre', 'Principal')['cantidad_productos'])->toBe(2)
+        ->and(collect($root->json('opciones'))->firstWhere('nombre', 'Secundaria')['cantidad_productos'])->toBe(1);
+
+    $children = $this->getJson(route('catalog.menu', ['categoria' => $principal->id]))->assertOk();
+    expect(collect($children->json('opciones'))->firstWhere('nombre', 'Hija')['cantidad_productos'])->toBe(1);
+});

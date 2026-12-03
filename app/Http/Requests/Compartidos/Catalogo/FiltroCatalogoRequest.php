@@ -50,13 +50,14 @@ class FiltroCatalogoRequest extends FormRequest
             'marca' => ['sometimes', 'nullable', 'array', 'max:20'],
             'marca.*' => ['string', 'max:80'],
             // Valida el campo 'min' con las reglas definidas en la instruccion siguiente.
-            'min' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'min' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             // Valida el campo 'max' con las reglas definidas en la instruccion siguiente.
-            'max' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'max' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             // Valida el campo 'orden' con las reglas definidas en la instruccion siguiente.
-            'orden' => ['sometimes', 'nullable', Rule::in(['precio_asc', 'precio_desc', 'nuevo'])],
+            'orden' => ['sometimes', 'nullable', Rule::in(['precio_asc', 'precio_desc', 'nuevo', 'nombre'])],
             // Valida el campo 'per_page' con las reglas definidas en la instruccion siguiente.
             'per_page' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
+            'page' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'atributos' => ['sometimes', 'array', 'max:10'],
             'atributos.*' => ['array', 'max:20'],
             'atributos.*.*' => ['integer', 'distinct'],
@@ -66,13 +67,31 @@ class FiltroCatalogoRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty() || ! Schema::hasTable('atributo_valores')) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            if ($this->filled('min') && $this->filled('max')
+                && (float) $this->input('max') < (float) $this->input('min')) {
+                $validator->errors()->add('max', 'El precio máximo debe ser mayor o igual al mínimo.');
+
+                return;
+            }
+
+            if (! Schema::hasTable('atributo_valores')) {
                 return;
             }
 
             foreach ((array) $this->input('atributos', []) as $atributoId => $valores) {
+                $attribute = filter_var($atributoId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                if ($attribute === false || ! DB::table('atributos')->where('id', $attribute)
+                    ->where('activo', true)->where('filtrable', true)->exists()) {
+                    $validator->errors()->add('atributos', 'El atributo seleccionado no está disponible.');
+
+                    return;
+                }
                 $ids = collect((array) $valores)->map(fn (mixed $valor): int => (int) $valor)->filter()->unique();
-                $validos = DB::table('atributo_valores')->where('atributo_id', (int) $atributoId)
+                $validos = DB::table('atributo_valores')->where('atributo_id', $attribute)
                     ->where('activo', true)->whereIn('id', $ids)->count();
 
                 if ($validos !== $ids->count()) {

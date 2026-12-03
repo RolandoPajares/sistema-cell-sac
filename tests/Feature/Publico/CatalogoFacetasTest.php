@@ -10,8 +10,24 @@ it('renderiza el catalogo publico con filtros facetados sin cambiar su ruta', fu
     $respuesta = $this->get(route('catalog.index'));
 
     $respuesta->assertOk()
+        ->assertSee('data-render-mode="api"', false)
         ->assertSee('catalog-sidebar')
         ->assertSee('catalog-search-form');
+});
+
+it('separa el shell JSON de la alternativa HTML sin JavaScript', function (): void {
+    $producto = Producto::factory()->create(['nombre' => 'Equipo de alternativa HTML']);
+
+    $this->get(route('catalog.index'))
+        ->assertOk()
+        ->assertSee('data-render-mode="api"', false)
+        ->assertDontSee($producto->nombre);
+
+    $this->get(route('catalog.index', ['render' => 'html']))
+        ->assertOk()
+        ->assertSee('data-render-mode="html"', false)
+        ->assertSee($producto->nombre)
+        ->assertSee('name="render" value="html"', false);
 });
 
 it('acepta filtros dinamicos solo cuando la estructura EAV existe', function (): void {
@@ -50,6 +66,7 @@ it('acepta filtros dinamicos solo cuando la estructura EAV existe', function ():
     $productoFueraDeCategoria->attributeValues()->attach($valorFueraDeCategoria->id);
 
     $respuesta = $this->get(route('catalog.index', [
+        'render' => 'html',
         'categoria' => $categoria->id,
         'atributos' => [$atributo->id => [$valor->id]],
     ]));

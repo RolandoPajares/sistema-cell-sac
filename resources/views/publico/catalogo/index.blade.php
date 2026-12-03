@@ -8,7 +8,13 @@
 
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('content')
-<section class="catalog-page">
+<section class="catalog-page" data-render-mode="{{ $renderServer ? 'html' : 'api' }}" data-catalog-api-url="{{ route('api.v1.catalog.index') }}" data-cart-url-template="{{ route('cart.add', ['product' => '__PRODUCT__']) }}" data-authenticated="{{ auth()->check() ? '1' : '0' }}" data-login-url="{{ route('login') }}">
+    @unless($renderServer)
+    <noscript>
+        <meta http-equiv="refresh" content="0;url={{ route('catalog.index', array_merge(request()->query(), ['render' => 'html'])) }}">
+        <p><a href="{{ route('catalog.index', array_merge(request()->query(), ['render' => 'html'])) }}">Ver el catálogo sin JavaScript</a></p>
+    </noscript>
+    @endunless
     <div class="catalog-reference-hero">
         <div class="container catalog-reference-hero__inner">
             <div><span class="eyebrow">TECHNOLOGY CELL</span><h1>Encuentra tu próximo <span>celular ideal</span></h1><p>Las mejores marcas, precios vigentes y garantía real.</p><a class="btn btn-primary" href="#productos">Explorar catálogo <i class="bi bi-arrow-right"></i></a></div>
@@ -32,15 +38,16 @@
                 <section class="catalog-filter-section">
                     <h2>Categorías</h2>
                     <nav class="catalog-filter-list" aria-label="Categorías">
-                        <a class="{{ $selectedCategory ? '' : 'is-active' }}" href="{{ route('catalog.index', collect($baseFilters)->except('categoria')->all()) }}">Todas las categorías</a>
+                        <a class="{{ $selectedCategory ? '' : 'is-active' }}" href="{{ route('catalog.index', array_merge(collect($baseFilters)->except('categoria')->all(), $renderServer ? ['render' => 'html'] : [])) }}">Todas las categorías</a>
 {{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
                         @foreach($categories as $category)
-                        <a class="{{ (string) $selectedCategory === (string) $category->id ? 'is-active' : '' }}" href="{{ route('catalog.index', array_merge($baseFilters, ['categoria' => $category->id])) }}">{{ $category->nombre }}</a>
+                        <a class="{{ (string) $selectedCategory === (string) $category->id ? 'is-active' : '' }}" href="{{ route('catalog.index', array_merge($baseFilters, ['categoria' => $category->id], $renderServer ? ['render' => 'html'] : [])) }}">{{ $category->nombre }}</a>
                         @endforeach
                     </nav>
                 </section>
 
                 <form class="catalog-facet-form" method="get" action="{{ route('catalog.index') }}" data-catalog-filters>
+                    @if($renderServer)<input type="hidden" name="render" value="html">@endif
                     <input type="hidden" name="q" value="{{ $query }}">
                     <input type="hidden" name="categoria" value="{{ $selectedCategory }}">
                     <input type="hidden" name="min" value="{{ request('min') }}">
@@ -73,11 +80,12 @@
                     </details>
                     @endforeach
                     <button class="btn btn-primary w-100" type="submit">Aplicar filtros</button>
-                    <a class="btn btn-ghost w-100" href="{{ route('catalog.index') }}">Limpiar todo</a>
+                    <a class="btn btn-ghost w-100" href="{{ route('catalog.index', $renderServer ? ['render' => 'html'] : []) }}">Limpiar todo</a>
                 </form>
 
 {{-- formulario que recopila datos y los envia a la ruta indicada. --}}
                 <form class="catalog-price-filter" method="get" action="{{ route('catalog.index') }}">
+                    @if($renderServer)<input type="hidden" name="render" value="html">@endif
                     <h2>Rango de precio</h2>
                     <input type="hidden" name="q" value="{{ $query }}">
                     @foreach($selectedBrands as $brand)
@@ -128,6 +136,7 @@
                  
 {{-- formulario que recopila datos y los envia a la ruta indicada. --}}
                     <form id="catalog-search-form" class="catalog-search" method="get" action="{{ route('catalog.index') }}" role="search">
+                        @if($renderServer)<input type="hidden" name="render" value="html">@endif
                         @foreach($selectedBrands as $brand)
                         <input type="hidden" name="marca[]" value="{{ $brand }}">
                         @endforeach
@@ -207,15 +216,34 @@
                         </div>
                     </article>
                     @empty
+                    @if($renderServer)
                     <div class="empty panel catalog-empty">No encontramos productos con esos filtros.</div>
+                    @endif
                     @endforelse
                 </div>
+                <p class="catalog-async-status alert" role="status" aria-live="polite" @if($renderServer) hidden @endif>{{ $renderServer ? '' : 'Cargando productos…' }}</p>
                 <div class="pagination">
                     {{ $products->onEachSide(1)->links('publico.catalogo.paginacion') }}
                 </div>
             </div>
         </div>
     </div>
+    <template id="catalog-product-template">
+        <article class="product-card catalog-product-card">
+            <a class="catalog-product-image-link"><div class="product-art catalog-product-art"><span class="badge" hidden></span><img class="catalog-product-photo" loading="lazy" hidden><div class="catalog-accessory-shape" role="img" aria-label="Imagen no disponible" hidden><i class="bi bi-box-seam"></i></div></div></a>
+            <div class="product-body catalog-product-body">
+                <div class="catalog-product-meta"><span></span><span></span></div>
+                <h2><a class="catalog-product-name"></a></h2>
+                <div class="catalog-product-specs"></div>
+                <div class="catalog-product-pricing"><div hidden><del></del><span></span></div></div>
+                <p class="price catalog-product-sale-price"></p>
+                <div class="stock catalog-product-stock"></div>
+                <div class="catalog-product-actions" data-product-card>
+                    <form method="post" data-product-purchase-form data-cart-async="true">@csrf<input type="hidden" name="cantidad" value="1"><button class="btn btn-primary catalog-buy-button" type="submit"><i class="bi bi-cart3" aria-hidden="true"></i> <span></span></button></form>
+                </div>
+            </div>
+        </article>
+    </template>
 </section>
 @endsection
 
