@@ -55,12 +55,16 @@ it('filters the active Eloquent catalog and hides inactive products', function (
     $active = productForCellSac();
     productForCellSac(['nombre' => 'Producto oculto', 'activo' => false]);
 
-    $this->get(route('catalog.index', ['q' => 'Galaxy']))
+    $this->get(route('catalog.index', ['q' => 'Galaxy', 'render' => 'html']))
         ->assertOk()
         ->assertSee('Galaxy test')
         ->assertDontSee('Producto oculto');
 
-    $this->get(route('catalog.show', $active))->assertOk()->assertSee('Galaxy test');
+    $this->get(route('catalog.show', $active))->assertOk()
+        ->assertSee('data-render-mode="api"', false)->assertDontSee('Galaxy test');
+    $this->getJson(route('api.v1.catalog.show', $active))->assertOk()->assertJsonPath('data.name', 'Galaxy test');
+    $this->get(route('catalog.show', ['product' => $active, 'render' => 'html']))
+        ->assertOk()->assertSee('Galaxy test');
 });
 
 it('creates a pending order and decrements stock atomically at checkout', function () {

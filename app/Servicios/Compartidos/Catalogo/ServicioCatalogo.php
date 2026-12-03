@@ -8,6 +8,7 @@ use App\Dominio\Catalogo\VarianteProductoEntidad;
 use App\Models\Catalogo\Atributo;
 use App\Models\Catalogo\Categoria;
 use App\Models\Catalogo\Producto;
+use App\Models\Catalogo\ResenaProducto;
 use App\Models\User;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use App\Servicios\Gestion\InventarioLogistica\ServicioInventario;
@@ -21,6 +22,8 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class ServicioCatalogo
 {
+    private ?bool $eavDisponible = null;
+
     public function __construct(
         private readonly ServicioInventario $inventario,
         private readonly ServicioAutorizacion $autorizacion,
@@ -66,12 +69,12 @@ class ServicioCatalogo
 
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if (($minimumPrice = $filters['min'] ?? null) !== null && $minimumPrice !== '') {
-            $productsQuery->whereRaw('COALESCE(precio_oferta, precio) >= ?', [(float) $minimumPrice]);
+            $productsQuery->whereRaw('COALESCE(precio_oferta, precio) >= CAST(? AS DECIMAL(15, 2))', [(float) $minimumPrice]);
         }
 
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if (($maximumPrice = $filters['max'] ?? null) !== null && $maximumPrice !== '') {
-            $productsQuery->whereRaw('COALESCE(precio_oferta, precio) <= ?', [(float) $maximumPrice]);
+            $productsQuery->whereRaw('COALESCE(precio_oferta, precio) <= CAST(? AS DECIMAL(15, 2))', [(float) $maximumPrice]);
         }
 
         if ($this->eavDisponible()) {
@@ -82,6 +85,7 @@ class ServicioCatalogo
             'precio_asc' => $productsQuery->orderByRaw('COALESCE(precio_oferta, precio) ASC')->orderBy('id'),
             'precio_desc' => $productsQuery->orderByRaw('COALESCE(precio_oferta, precio) DESC')->orderBy('id'),
             'nuevo' => $productsQuery->orderByDesc('creado_en')->orderByDesc('id'),
+            'nombre' => $productsQuery->orderBy('nombre')->orderBy('id'),
             default => $productsQuery->orderBy('nombre')->orderBy('id'),
         };
     }
@@ -141,6 +145,96 @@ class ServicioCatalogo
             ->orderByDesc('id')
             ->limit(4)
             ->get();
+    }
+
+    /** @return array<string, mixed> */
+    public function detalle(Producto $product, ?User $user): array
+    {
+        $product->load('category', 'images', 'features', 'variants.images');
+        $this->agregarDisponibilidad($product->newCollection([$product]), $user);
+        $this->agregarDisponibilidadVariantes($product->variants);
+        $relatedProducts = $this->relacionados($product);
+        $this->agregarDisponibilidad($relatedProducts, $user);
+
+        $categoryName = $product->category?->nombre ?: $product->categoria;
+        $imageItems = $product->images->pluck('ruta_imagen');
+        if ($imageItems->isEmpty() && $product->url_imagen) {
+            $imageItems = collect([$product->url_imagen]);
+        }
+        $imageItems = $imageItems->map(static fn (string $route): array => [
+            'url' => Producto::urlPublicaDeImagen($route),
+        ])->values();
+        $firstVariant = $product->variants->first();
+        $salePrice = (float) ($product->precio_oferta ?? $product->precio);
+        $originalPrice = (float) ($product->precio_original ?? $product->precio);
+        $hasStock = (int) $product->existencias_disponibles > 0;
+        $userRating = (int) ($user
+            ? ResenaProducto::query()->where('producto_id', $product->getKey())->where('usuario_id', $user->getKey())->value('valoracion')
+            : 0);
+        $isFavorite = $user
+            ? $product->favorites()->where('usuario_id', $user->getKey())->exists()
+            : false;
+        $ratingOptions = collect(range(1, 5))->map(static fn (int $rating): array => [
+            'value' => $rating,
+            'selected' => $rating === $userRating,
+        ]);
+        $variantData = $product->variants->map(static fn ($variant): array => [
+            'id' => (int) $variant->id,
+            'name' => $variant->nombre_color,
+            'sku' => $variant->codigo_sku,
+            'stock' => (int) ($variant->existencias_disponibles ?? $variant->existencias),
+            'image' => $variant->images->first()?->ruta_imagen
+                ? Producto::urlPublicaDeImagen($variant->images->first()->ruta_imagen)
+                : null,
+        ])->values();
+        $variantOptions = $product->variants->values()->map(static function ($variant, int $index): array {
+            $stock = (int) ($variant->existencias_disponibles ?? $variant->existencias);
+
+            return [
+                'id' => (int) $variant->id,
+                'name' => $variant->nombre_color,
+                'selected' => $index === 0,
+                'disabled' => $stock <= 0,
+                'class' => $stock <= 0 ? 'is-disabled' : '',
+            ];
+        });
+        $statistics = DB::table('productos_resenas')->where('producto_id', $product->getKey())
+            ->selectRaw('COUNT(*) AS cantidad, AVG(valoracion) AS promedio')->first();
+
+        return [
+            'product' => $product,
+            'relatedProducts' => $relatedProducts,
+            'categoryName' => $categoryName,
+            'imageItems' => $imageItems,
+            'primaryImage' => $imageItems->first()['url'] ?? null,
+            'salePrice' => $salePrice,
+            'originalPrice' => $originalPrice,
+            'discount' => $originalPrice > $salePrice && $originalPrice > 0
+                ? round((1 - ($salePrice / $originalPrice)) * 100) : 0,
+            'firstVariant' => $firstVariant,
+            'primarySku' => $firstVariant?->codigo_sku ?: 'No registrado',
+            'productColor' => $product->color ?: ($firstVariant?->nombre_color ?: 'No registrado'),
+            'hasStock' => $hasStock,
+            'stockClass' => $hasStock ? 'is-available' : 'is-unavailable',
+            'stockIcon' => $hasStock ? 'bi-check-circle' : 'bi-x-circle',
+            'stockLabel' => $hasStock ? $product->existencias_disponibles.' unidades disponibles' : 'Sin stock',
+            'isAuthenticated' => $user !== null,
+            'favoriteIcon' => $isFavorite ? 'bi-heart-fill' : 'bi-heart',
+            'favoriteLabel' => $isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos',
+            'favoriteStatus' => $user ? 'Se guarda en tu cuenta' : 'Inicia sesión para guardar',
+            'reviewMessage' => $user
+                ? ($userRating ? 'Tu valoración actual se guarda en tu cuenta.' : 'Selecciona una estrella para guardar tu valoración.')
+                : 'Inicia sesión para guardar tu valoración en la base de datos.',
+            'ratingOptions' => $ratingOptions,
+            'visualType' => str_contains(mb_strtolower((string) $categoryName), 'audio')
+                ? 'audio' : (str_contains(mb_strtolower((string) $categoryName), 'celular') ? 'celular' : 'accesorio'),
+            'variantData' => $variantData,
+            'variantOptions' => $variantOptions,
+            'averageRating' => round((float) ($statistics->promedio ?? 0), 1),
+            'reviewCount' => (int) ($statistics->cantidad ?? 0),
+            'userRating' => $userRating,
+            'isFavorite' => $isFavorite,
+        ];
     }
 
     /**
@@ -244,9 +338,10 @@ class ServicioCatalogo
      * Calcula conteos disyuntivos sobre el conjunto completo, excluyendo la faceta propia.
      *
      * @param  array<string, mixed>  $filters
+     * @param  array{categories: Collection, brands: Collection, attributes: Collection}|null  $options
      * @return array{categories: Collection, brands: Collection, attributes: Collection}
      */
-    public function facets(array $filters): array
+    public function facets(array $filters, ?array $options = null): array
     {
         $filtersWithoutCategory = $filters;
         unset($filtersWithoutCategory['categoria']);
@@ -259,7 +354,7 @@ class ServicioCatalogo
         $attributeCounts = collect();
 
         if ($this->eavDisponible()) {
-            $attributeCounts = $this->filterOptions()['attributes']->map(function (Atributo $atributo) use ($filters): array {
+            $attributeCounts = ($options ?? $this->filterOptions())['attributes']->map(function (Atributo $atributo) use ($filters): array {
                 $baseQuery = $this->query($filters, (int) $atributo->id)->select('productos.id');
                 $values = DB::table('atributo_valores as valor')
                     ->join('producto_atributo_valor as pivote', 'pivote.atributo_valor_id', '=', 'valor.id')
@@ -324,7 +419,7 @@ class ServicioCatalogo
 
     private function eavDisponible(): bool
     {
-        return Schema::hasTable('atributos') && Schema::hasTable('atributo_valores')
+        return $this->eavDisponible ??= Schema::hasTable('atributos') && Schema::hasTable('atributo_valores')
             && Schema::hasTable('producto_atributo_valor');
     }
 

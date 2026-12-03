@@ -95,7 +95,7 @@
             <header class="cotizaciones-table-header">
                 <div><h2 id="cotizaciones-list-title">Listado de cotizaciones</h2><span>{{ number_format($quotations->total()) }} registros</span></div>
             </header>
-            <div class="cotizaciones-table-scroll">
+            <div class="cotizaciones-table-scroll" role="region" aria-label="Tabla de cotizaciones" tabindex="0">
                 <table class="cotizaciones-table">
                     <thead>
                         <tr>

@@ -25,14 +25,15 @@ function contenidoFrontendQa(string $ruta): string
     return $contenido;
 }
 
-test('el asistente escapa mensajes y nombres de productos antes de usar innerHTML', function (): void {
-    $javascript = contenidoFrontendQa('resources/js/inteligente/asistente/chat.js');
+test('el asistente presenta mensajes y productos con texto y valida el origen de los enlaces', function (): void {
+    $javascript = contenidoFrontendQa('resources/js/publico/paginas/asistente.js');
 
-    expect($javascript)->toContain('const escaparHtml = (valor)')
-        ->toContain('"<": "&lt;"')
-        ->toContain('&#39;')
-        ->toContain('escaparHtml(respuesta.mensaje')
-        ->toContain('escaparHtml((producto.marca || "") + " " + (producto.nombre || ""))');
+    expect($javascript)->toContain('contenido.textContent = texto')
+        ->toContain('salida.contenido.textContent = respuesta.mensaje')
+        ->toContain('nombre.textContent = producto.nombre')
+        ->toContain('url.origin !== window.location.origin')
+        ->not->toContain('innerHTML')
+        ->not->toContain('insertAdjacentHTML');
 });
 
 test('el formulario de ventas escapa el nombre de producto antes de construir HTML dinámico', function (): void {
@@ -63,7 +64,8 @@ test('el cliente HTTP añade CSRF, acepta JSON y rechaza respuestas no exitosas'
     expect($javascript)->toContain("headers.set('Accept', 'application/json')")
         ->toContain("headers.set('X-CSRF-TOKEN', csrfToken())")
         ->toContain('if (!response.ok)')
-        ->toContain('throw new Error(message)');
+        ->toContain('throw Object.assign(new Error(message)')
+        ->toContain('status: response.status');
 });
 
 test('el JavaScript de la aplicación no usa eval ni document.write', function (): void {

@@ -24,6 +24,19 @@ class RecursoProducto extends JsonResource
             'price' => (float) $this->effective_price,
             'stock' => (int) ($this->existencias_disponibles ?? 0),
             'image_path' => $this->url_imagen,
+            'image_url' => $this->url_imagen_principal,
+            'detail_url' => route('catalog.show', $this->id),
+            'category_name' => $this->category?->nombre ?: $this->categoria,
+            'storage' => $this->almacenamiento,
+            'badge' => $this->etiqueta,
+            'original_price' => (float) ($this->precio_original ?? $this->precio),
+            'discount' => (float) ($this->precio_original ?? $this->precio) > (float) $this->effective_price
+                ? round((1 - (float) $this->effective_price / (float) ($this->precio_original ?? $this->precio)) * 100)
+                : 0,
+            'variants' => $this->whenLoaded('variants', fn (): array => $this->variants->map(fn ($variant): array => [
+                'id' => (int) $variant->id,
+                'label' => $variant->nombre_color ?: "Variante {$variant->id}",
+            ])->values()->all()),
             'category' => $this->whenLoaded('category', fn (): array => [
                 'id' => (int) $this->category->id,
                 'name' => $this->category->nombre,

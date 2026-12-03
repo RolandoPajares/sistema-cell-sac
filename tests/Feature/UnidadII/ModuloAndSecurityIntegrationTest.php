@@ -529,7 +529,7 @@ it('sincroniza la portada del producto con la galería SQL al crear y actualizar
         'orden' => 0,
     ]);
     $this->actingAs($administrador)
-        ->get(route('catalog.show', $producto))
+        ->get(route('catalog.show', ['product' => $producto, 'render' => 'html']))
         ->assertOk()
         ->assertSee(asset($rutaPortadaActual), false);
     $this->assertDatabaseHas('referencias_imagenes_productos', [

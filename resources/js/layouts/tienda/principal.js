@@ -6,11 +6,13 @@
  */
 
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import '../../inteligente/asistente/mini-chat.js';
 import './encabezado.js';
 import './pie-pagina.js';
 import '../../componentes/publico/publicidad.js';
 import '../../componentes/comunes/visibilidad-contrasenas.js';
 import '../../publico/paginas/index.js';
+import '../../publico/paginas/asistente.js';
 import '../../publico/catalogo/menu.js';
 import '../../publico/comercio/checkout.js';
 import '../../componentes/comunes/mensajes-emergentes.js';

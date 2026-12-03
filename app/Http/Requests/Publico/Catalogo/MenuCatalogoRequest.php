@@ -26,7 +26,7 @@ class MenuCatalogoRequest extends FormRequest
             'atributos' => ['sometimes', 'array', 'max:10'],
             'atributos.*' => ['array', 'max:20'],
             'atributos.*.*' => ['integer', 'distinct'],
-            'orden' => ['sometimes', 'nullable', Rule::in(['precio_asc', 'precio_desc', 'nuevo'])],
+            'orden' => ['sometimes', 'nullable', Rule::in(['precio_asc', 'precio_desc', 'nuevo', 'nombre'])],
         ];
     }
 

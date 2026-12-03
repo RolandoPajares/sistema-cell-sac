@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
 use App\Http\Requests\Compartidos\Catalogo\FiltroCatalogoRequest;
+use App\Http\Resources\RecursoDetalleProducto;
 use App\Http\Resources\RecursoProducto;
 use App\Models\Catalogo\Producto;
 use App\Servicios\Compartidos\Catalogo\ServicioCatalogo;
@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  *
  * La clase mantiene la responsabilidad que le corresponde dentro de la arquitectura actual.
  */
-class CatalogoController extends Controller
+class CatalogoController extends ApiController
 {
     /**
      * Obtiene y prepara la información solicitada para la operación.
@@ -34,7 +34,37 @@ class CatalogoController extends Controller
             ->withQueryString();
         $catalogService->agregarDisponibilidad($products->getCollection(), $request->user());
 
-        return RecursoProducto::collection($products);
+        $filters = $request->validated();
+        $options = $catalogService->filterOptions();
+        $facets = $catalogService->facets($filters, $options);
+        $options = $catalogService->contextualizarOpciones($options, $facets, $filters);
+
+        return $this->paginated($products, RecursoProducto::class, [
+            'filters' => [
+                'categories' => $options['categories']->map(fn ($category): array => [
+                    'id' => (int) $category->id,
+                    'name' => $category->nombre,
+                    'count' => (int) $facets['categories']->get($category->id, 0),
+                ])->values(),
+                'brands' => $options['brands']->map(fn (string $brand): array => [
+                    'name' => $brand,
+                    'count' => (int) $facets['brands']->get($brand, 0),
+                ])->values(),
+                'attributes' => $options['attributes']->map(function ($attribute) use ($facets): array {
+                    $counts = collect($facets['attributes'])->firstWhere('id', $attribute->id);
+
+                    return [
+                        'id' => (int) $attribute->id,
+                        'name' => $attribute->nombre,
+                        'values' => $attribute->valores->map(function ($value) use ($counts): array {
+                            $count = collect($counts['values'] ?? [])->firstWhere('id', $value->id);
+
+                            return ['id' => (int) $value->id, 'name' => $value->valor, 'count' => (int) ($count['count'] ?? 0)];
+                        })->values(),
+                    ];
+                })->values(),
+            ],
+        ]);
     }
 
     /**
@@ -45,14 +75,11 @@ class CatalogoController extends Controller
      * @param  mixed  $catalogService  Parámetro recibido por la operación.
      * @return RecursoProducto Resultado de la operación.
      */
-    public function show(Request $request, Producto $product, ServicioCatalogo $catalogService): RecursoProducto
+    public function show(Request $request, Producto $product, ServicioCatalogo $catalogService): RecursoDetalleProducto
     {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
         abort_unless($product->activo, 404);
 
-        $product->load('category', 'images');
-        $catalogService->agregarDisponibilidad($product->newCollection([$product]), $request->user());
-
-        return new RecursoProducto($product);
+        return new RecursoDetalleProducto($catalogService->detalle($product, $request->user()));
     }
 }

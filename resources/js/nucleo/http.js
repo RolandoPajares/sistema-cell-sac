@@ -36,13 +36,26 @@ export async function request(url, options = {}) {
     // Peticion asincrona: envia datos al servidor con fetch y espera su respuesta sin recargar la pagina.
     const response = await fetch(url, { ...options, headers });
     const contentType = response.headers.get('content-type') ?? '';
+    const isJson = /\bapplication\/(?:[\w.-]+\+)?json\b/i.test(contentType);
     // Flujo asincrono: espera el resultado de una operacion que puede tardar antes de continuar.
-    const body = contentType.includes('application/json') ? await response.json() : await response.text();
+    if (response.status === 204) return null;
+    if (options.expectJson && !isJson) {
+        throw Object.assign(new Error('El servidor devolvió un formato inesperado.'), { status: response.status });
+    }
+    let body;
+    try {
+        body = isJson ? await response.json() : await response.text();
+    } catch {
+        throw Object.assign(new Error('La respuesta del servidor no contiene JSON válido.'), { status: response.status });
+    }
 
     // Condicional: evalua "!response.ok" para decidir si ejecuta el bloque siguiente.
     if (!response.ok) {
         const message = typeof body === 'object' && body?.message ? body.message : `HTTP ${response.status}`;
-        throw new Error(message);
+        throw Object.assign(new Error(message), {
+            status: response.status,
+            retryAfter: Number(response.headers.get('Retry-After')) || 0,
+        });
     }
 
     return body;

@@ -517,6 +517,7 @@ trait RefreshSpanishTestDatabase
                 $table->unique(['producto_id', 'usuario_id']);
                 $table->index(['producto_id', 'valoracion']);
             });
+            (require base_path('database/migrations/2026_12_03_013410_add_rating_range_check_to_productos_resenas_table.php'))->up();
         }
 
         if (! Schema::hasTable('perfiles_inteligentes_productos')) {

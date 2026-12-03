@@ -150,7 +150,17 @@ class AppServiceProvider extends ServiceProvider
                 })
                 ->all();
 
+            // Clase del rol de cliente en el <body> (rol-cliente-minorista / rol-cliente-mayorista).
+            // Con esta clase el CSS aplica la identidad visual de cada tipo de cliente.
+            $panelRoleClass = $user instanceof User
+                ? $user->rolesVigentes()->pluck('roles.codigo')
+                    ->filter(static fn (mixed $codigo): bool => str_starts_with((string) $codigo, 'cliente_'))
+                    ->map(static fn (mixed $codigo): string => 'rol-'.str_replace('_', '-', (string) $codigo))
+                    ->implode(' ')
+                : '';
+
             $view->with([
+                'panelRoleClass' => $panelRoleClass,
                 'sidebarLinks' => $menu,
                 'panelUser' => $user,
                 'panelUserPreferences' => (array) ($user?->preferencias ?? []),

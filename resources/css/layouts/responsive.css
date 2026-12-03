@@ -1,7 +1,6 @@
 /* Define los estilos visuales del modulo o componente 'responsive'. */
 
-/* Aplica estos estilos al bloque '@media (min-width: 981px) and (max-width: 1450px)'. */
-@media (min-width: 981px) and (max-width: 1450px) {
+@media (min-width: 1120px) and (max-width: 1450px) {
 /* Aplica estos estilos al bloque '.navbar'. */
   .navbar {
     gap: 12px;
@@ -44,7 +43,7 @@
   }
 }
 
-@media (min-width: 781px) {
+@media (min-width: 1120px) {
 /* Aplica estos estilos al bloque '.site-header .container'. */
   .site-header .container {
     width: min(1340px, 94%);
@@ -127,14 +126,16 @@
   }
 }
 
-@media (max-width: 780px) {
+@media (width < 1120px) {
 /* Aplica estos estilos al bloque '.navlinks'. */
   .navlinks {
     display: none;
     position: absolute;
     left: 4%;
     right: 4%;
-    top: 76px;
+    top: 100%;
+    max-height: min(28rem, 70dvh);
+    overflow-y: auto;
     background: var(--card);
     padding: 18px;
     border: 1px solid var(--line);
@@ -148,7 +149,9 @@
 /* Aplica estos estilos al bloque '.navlinks a'. */
   .navlinks a {
     height: auto;
-    padding: 10px 12px;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 1rem;
   }
 
 /* Aplica estos estilos al bloque '.navlinks a.active::after'. */
@@ -167,10 +170,32 @@
     display: flex;
   }
 
+  .navlinks .navlinks__account-actions {
+    display: grid;
+    padding-top: 6px;
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+
+  .navlinks__sign-out {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-weight: 650;
+    text-align: left;
+  }
+
 /* Aplica estos estilos al bloque '.menu-toggle'. */
   .menu-toggle {
-    display: block;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
     margin-left: auto;
+    padding: 0;
     border: 0;
     background: transparent;
     color: var(--text);
@@ -179,12 +204,14 @@
 
 /* Aplica estos estilos al bloque '.header-search'. */
   .header-search {
-    margin-left: auto;
+    min-width: 0;
     max-width: 320px;
+    margin-left: 0;
   }
 
-/* Aplica estos estilos al bloque '.nav-actions .btn'. */
-  .nav-actions .btn {
+  .nav-actions .btn,
+  .nav-actions .header-account,
+  .nav-actions > form {
     display: none;
   }
 
@@ -198,7 +225,9 @@
     width: 150px;
     height: 58px;
   }
+}
 
+@media (max-width: 780px) {
   .hero-grid,
 /* Aplica estos estilos al bloque '.detail-grid'. */
   .detail-grid {
@@ -354,7 +383,7 @@
   }
 }
 
-@media (min-width: 781px) {
+@media (min-width: 1120px) {
 /* Aplica estos estilos al bloque '.site-header .container'. */
   .site-header .container {
     width: 92%;
@@ -504,8 +533,7 @@
   }
 }
 
-/* Aplica estos estilos al bloque '@media (min-width: 781px) and (max-width: 1399px)'. */
-@media (min-width: 781px) and (max-width: 1399px) {
+@media (min-width: 1120px) and (max-width: 1399px) {
 /* Aplica estos estilos al bloque '.site-header .container'. */
   .site-header .container {
     width: 94%;
@@ -553,16 +581,15 @@
   }
 }
 
-/* El encabezado público conserva una sola fila en cualquier resolución de escritorio. */
-@media (min-width: 781px) {
+@media (min-width: 1120px) {
   .site-header .container {
     width: 94%;
-    max-width: 1340px;
+    max-width: 1680px;
   }
 
   .navbar {
-    min-height: 60px;
-    gap: 10px;
+    min-height: clamp(68px, 4.2vw, 82px);
+    gap: clamp(8px, 0.75vw, 16px);
     flex-wrap: nowrap;
   }
 
@@ -571,26 +598,30 @@
   }
 
   .brand img {
-    width: 110px;
-    height: 40px;
+    width: clamp(112px, 7.4vw, 146px);
+    height: clamp(44px, 3vw, 57px);
   }
 
   .navlinks {
     flex: 0 1 auto;
-    gap: 18px;
+    gap: clamp(10px, 1.15vw, 22px);
     margin-left: auto;
   }
 
   .navlinks a {
-    font-size: 0.7rem;
+    font-size: clamp(0.88rem, 0.76rem + 0.2vw, 1rem);
     font-weight: 700;
   }
 
   .header-search {
-    flex: 0 1 270px;
-    max-width: 270px;
-    min-width: 160px;
-    height: 30px;
+    flex: 0 1 clamp(160px, 18vw, 340px);
+    max-width: 340px;
+    min-width: 0;
+    height: 40px;
+  }
+
+  .header-search input {
+    font-size: clamp(0.82rem, 0.73rem + 0.16vw, 0.98rem);
   }
 
   .nav-actions {
@@ -600,16 +631,17 @@
   }
 
   .icon-btn {
-    width: 38px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border-radius: 10px;
-    font-size: 0.9rem;
+    font-size: 1rem;
   }
 
-  .nav-actions .btn {
-    min-height: 36px;
-    padding: 0 12px;
+  .nav-actions .btn,
+  .nav-actions .header-login {
+    min-height: 44px;
+    padding: 0 clamp(10px, 0.9vw, 16px);
     border-radius: 10px;
-    font-size: 0.7rem;
+    font-size: clamp(0.85rem, 0.74rem + 0.2vw, 0.98rem);
   }
 }

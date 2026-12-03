@@ -13,6 +13,7 @@
 }
 
 .compras-page {
+    container: compras-contenido / inline-size;
     width: 100%;
     max-width: 1540px;
     margin: 0 auto;
@@ -156,11 +157,9 @@
 
 .compras-kpi small,
 .compras-kpi > div > span {
-    overflow: hidden;
     color: #6079a5;
-    font-size: 0.62rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 0.68rem;
+    overflow-wrap: anywhere;
 }
 
 .compras-kpi small {
@@ -263,7 +262,10 @@
 .compras-table-header h2,
 .compras-summary-card h2 { margin: 0; color: #122a5a; font-size: 0.86rem; letter-spacing: -0.02em; }
 .compras-table-header span { color: #7489aa; font-size: 0.64rem; }
-.compras-table-scroll { overflow-x: auto; }
+.compras-table-scroll {
+    position: relative;
+    overflow-x: auto;
+}
 
 .compras-table {
     width: 100%;
@@ -527,7 +529,7 @@
 .compras-reception-feedback { margin: 0; padding: 11px; border: 1px solid #bde8d3; border-radius: 8px; color: #176b49; background: #effbf5; font-size: 0.68rem; line-height: 1.5; }
 .compras-reception-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px 18px; border-top: 1px solid #e0ebf6; }
 
-@media (max-width: 1180px) {
+@container compras-contenido (max-width: 1060px) {
     .compras-filters { grid-template-columns: minmax(200px, 1.5fr) repeat(2, minmax(130px, 1fr)) repeat(2, minmax(130px, 0.9fr)) auto; }
     .compras-clear-button { grid-column: 1 / -1; justify-self: end; }
 }
@@ -539,9 +541,13 @@
 
 @media (max-width: 850px) {
     .compras-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container compras-contenido (max-width: 900px) {
     .compras-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .compras-search { grid-column: 1 / -1; }
     .compras-filter-button { min-height: 38px; }
+    .compras-clear-button { grid-column: auto; justify-self: center; }
 }
 
 @media (max-width: 600px) {
@@ -549,13 +555,12 @@
     .compras-hero { align-items: flex-start; flex-direction: column; }
     .compras-hero-actions { width: 100%; justify-content: stretch; }
     .compras-hero-actions > * { flex: 1 1 auto; }
-    .compras-recent-row .compras-reception-open { flex: 1 0 100%; width: 100%; margin-left: 14px; }
     .compras-kpi-grid { gap: 8px; }
     .compras-kpi { min-height: 83px; gap: 8px; padding: 10px; }
     .compras-kpi-icon { flex-basis: 36px; width: 36px; height: 36px; font-size: 1rem; }
     .compras-kpi strong { font-size: 1rem; }
     .compras-kpi small,
-    .compras-kpi > div > span { font-size: 0.56rem; }
+    .compras-kpi > div > span { font-size: 0.66rem; }
     .compras-filters { gap: 6px; padding: 8px; }
     .compras-filters input,
     .compras-filters select { font-size: 0.62rem; }

@@ -21,6 +21,7 @@ export default defineConfig({
                 'resources/js/auth/register.js',
                 'resources/css/inteligente/asistente/flotante.css',
                 'resources/css/inteligente/asistente/chat.css',
+                'resources/js/inteligente/asistente/chat.js',
                 'resources/css/inteligente/comprador/recomendaciones.css',
                 'resources/css/inteligente/cotizador/formulario.css',
                 'resources/css/inteligente/cotizador/resumen.css',

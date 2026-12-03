@@ -9,7 +9,7 @@ test('el catálogo API mantiene sus rutas de lectura versionadas', function (): 
     $rutas = file_get_contents(dirname(__DIR__, 2).DIRECTORY_SEPARATOR.'routes/api.php');
 
     expect($rutas)
-        ->toContain("Route::prefix('v1')->middleware('throttle:catalog-api')")
+        ->toContain("Route::prefix('v1')->middleware(['web', 'throttle:catalog-api', 'cache.headers:private;no_store'])")
         ->toContain("Route::get('/catalogo'")
         ->toContain("Route::get('/catalogo/{product}'")
         ->not->toContain('Route::post(')

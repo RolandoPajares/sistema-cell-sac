@@ -79,6 +79,7 @@ use App\Http\Controllers\Publico\Comercio\PedidoController;
 use App\Http\Controllers\Publico\Comercio\SeguimientoPedidoController;
 use App\Http\Controllers\Publico\Inicio\InicioController;
 use App\Http\Controllers\Publico\Paginas\PaginaController;
+use App\Http\Middleware\ValidarCuerpoJson;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -105,6 +106,14 @@ Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (
     // [POST /catalogo/{product}/resena] Envía una reseña del producto. Controlador: CatalogoController::storeReview(). Nombre: catalog.review.store. Parámetro(s) numérico(s).
     Route::post('/catalogo/{product}/resena', [CatalogoController::class, 'storeReview'])
         ->whereNumber('product')->name('catalog.review.store');
+    Route::post('/api/v1/me/favoritos', [CatalogoController::class, 'storeFavorite'])
+        ->middleware(ValidarCuerpoJson::class)->name('api.v1.me.favorites.store');
+    Route::get('/api/v1/me/favoritos/{product}', [CatalogoController::class, 'showFavorite'])
+        ->middleware('cache.headers:private;no_store')->whereNumber('product')->name('api.v1.me.favorites.show');
+    Route::delete('/api/v1/me/favoritos/{product}', [CatalogoController::class, 'destroyFavorite'])
+        ->whereNumber('product')->name('api.v1.me.favorites.destroy');
+    Route::put('/api/v1/me/resenas/{product}', [CatalogoController::class, 'storeReview'])
+        ->middleware(ValidarCuerpoJson::class)->whereNumber('product')->name('api.v1.me.reviews.update');
 });
 
 // @MODULO 03 | CAMPAÑAS PÚBLICAS Y PÁGINAS INFORMATIVAS
@@ -138,11 +147,13 @@ Route::get('/optimizador', [InteligenciaComercialController::class, 'optimizer']
 // [GET /asistente] Muestra la interfaz del asistente. Controlador: AsistenteController::index(). Nombre: assistant.
 Route::get('/asistente', [AsistenteController::class, 'index'])->name('assistant');
 // [POST /asistente] Envía una consulta al asistente. Controlador: AsistenteController::ask(). Nombre: assistant.ask. Límite de solicitudes (throttle).
-Route::post('/asistente', [AsistenteController::class, 'ask'])->middleware('throttle:10,1')->name('assistant.ask');
+Route::post('/asistente', [AsistenteController::class, 'ask'])->middleware('throttle:10,1')->block(40)->name('assistant.ask');
+Route::post('/asistente/nueva-conversacion', [AsistenteController::class, 'reiniciar'])->block(40)->name('assistant.reset');
 
 Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (): void {
     Route::get('/panel/asistente', [AsistenteController::class, 'index'])->name('assistant.private');
-    Route::post('/panel/asistente', [AsistenteController::class, 'privateAsk'])->middleware('throttle:10,1')->name('assistant.private.ask');
+    Route::post('/panel/asistente', [AsistenteController::class, 'privateAsk'])->middleware('throttle:10,1')->block(40)->name('assistant.private.ask');
+    Route::post('/panel/asistente/nueva-conversacion', [AsistenteController::class, 'reiniciar'])->block(40)->name('assistant.private.reset');
 });
 
 // @MODULO 05 | AUTENTICACIÓN: LOGIN, REGISTRO Y LOGOUT
@@ -975,7 +986,7 @@ Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (
 // [GET /smart/assistant] Muestra la interfaz del asistente. Controlador: AsistenteController::index(). Nombre: legacy.assistant.
 Route::get('/smart/assistant', [AsistenteController::class, 'index'])->name('legacy.assistant');
 // [POST /smart/assistant/reply] Envía una consulta al asistente. Controlador: AsistenteController::ask(). Nombre: legacy.assistant.reply. Límite de solicitudes (throttle).
-Route::post('/smart/assistant/reply', [AsistenteController::class, 'legacyAsk'])->middleware('throttle:10,1')->name('legacy.assistant.reply');
+Route::post('/smart/assistant/reply', [AsistenteController::class, 'legacyAsk'])->middleware('throttle:10,1')->block(40)->name('legacy.assistant.reply');
 
 // @MODULO 39 | COMPATIBILIDAD: PANEL /admin
 // Mismas acciones expuestas en rutas históricas para enlaces antiguos.

@@ -10,7 +10,7 @@
         <i class="bi bi-search" aria-hidden="true"></i>
         <input type="search" data-admin-global-search placeholder="Buscar productos, clientes, campañas..." aria-label="Buscar productos, clientes o campañas">
     </label>
-    <a class="admin-ai-button" href="{{ route('assistant.private') }}"><i class="bi bi-stars" aria-hidden="true"></i><span>Asistente IA</span></a>
+    <a class="admin-ai-button" href="{{ route('assistant.private') }}" aria-label="Asistente IA"><i class="bi bi-stars" aria-hidden="true"></i><span>Asistente IA</span></a>
 {{-- vista parcial reutilizada con los datos necesarios para este bloque. --}}
     @include('layouts.panel.notificaciones')
     <button class="admin-topbar-icon" type="button" aria-label="Ayuda"><i class="bi bi-question-circle" aria-hidden="true"></i></button>

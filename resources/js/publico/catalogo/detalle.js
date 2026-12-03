@@ -1,3 +1,6 @@
+import { get, post, request } from '../../nucleo/http.js';
+import { renderizarDetalle } from './detalle-render.js';
+
 /**
  * GUIA DE EXPOSICION JAVASCRIPT
  * Archivo: resources/js/publico/catalogo/detalle.js
@@ -9,6 +12,8 @@
     const root = document.querySelector('[data-product-detail]');
     // Condicional: evalua "!root" para decidir si ejecuta el bloque siguiente.
     if (!root) return;
+
+    const initialize = () => {
 
     const mainImage = root.querySelector('[data-main-product-image]');
     const placeholder = root.querySelector('[data-image-placeholder]');
@@ -89,7 +94,6 @@
     const favoriteButtons = [...root.querySelectorAll('[data-favorite-toggle]')];
     const authenticated = root.dataset.authenticated === '1';
     const loginUrl = root.dataset.loginUrl || '/login';
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
     const formMessage = root.querySelector('[data-form-message]');
     /**
      * Redirige al inicio de sesión conservando la URL del detalle actual.
@@ -132,12 +136,13 @@
         favoriteButtons.forEach((item) => { item.disabled = true; });
         try {
             // Peticion asincrona: envia datos al servidor con fetch y espera su respuesta sin recargar la pagina.
-            const response = await fetch(root.dataset.favoriteUrl, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken || '' } });
-            // Condicional: evalua "!response.ok) throw new Error('favorite-request-failed'" para decidir si ejecuta el bloque siguiente.
-            if (!response.ok) throw new Error('favorite-request-failed');
-            // Flujo asincrono: espera el resultado de una operacion que puede tardar antes de continuar.
-            const data = await response.json();
-            favoriteActive = Boolean(data.favorito);
+            if (favoriteActive) {
+                await request(root.dataset.favoriteDeleteUrl, { method: 'DELETE', expectJson: true });
+                favoriteActive = false;
+            } else {
+                const data = await post(root.dataset.favoriteStoreUrl, { product_id: Number(root.dataset.productId) }, { expectJson: true });
+                favoriteActive = Boolean(data?.favorito);
+            }
             updateFavoriteButtons(favoriteActive);
             // Recorrido: usa forEach para procesar cada elemento y obtener o actualizar datos.
             root.querySelectorAll('[data-favorite-status]').forEach((status) => { status.textContent = favoriteActive ? 'Guardado en tu cuenta' : 'Eliminado de tu cuenta'; });
@@ -182,13 +187,12 @@
         // Recorrido: usa forEach para procesar cada elemento y obtener o actualizar datos.
         ratingWidgets.forEach((item) => { item.querySelectorAll('[data-rating-value]').forEach((ratingButton) => { ratingButton.disabled = true; }); });
         try {
-            const body = new URLSearchParams({ valoracion: String(rating) });
-            // Peticion asincrona: envia datos al servidor con fetch y espera su respuesta sin recargar la pagina.
-            const response = await fetch(root.dataset.reviewUrl, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'X-CSRF-TOKEN': csrfToken || '' }, body });
-            // Condicional: evalua "!response.ok) throw new Error('review-request-failed'" para decidir si ejecuta el bloque siguiente.
-            if (!response.ok) throw new Error('review-request-failed');
-            // Flujo asincrono: espera el resultado de una operacion que puede tardar antes de continuar.
-            const data = await response.json();
+            const data = await request(root.dataset.reviewUrl, {
+                method: 'PUT',
+                body: JSON.stringify({ valoracion: rating }),
+                headers: { 'Content-Type': 'application/json' },
+                expectJson: true,
+            });
             updateRating(data.valoracion);
             // Condicional: evalua "ratingSummary) ratingSummary.textContent = 'Promedio: ' + data.promedio + '/5 (' + data.cantidad + ' reseñas" para decidir si ejecuta el bloque siguiente.
             if (ratingSummary) ratingSummary.textContent = 'Promedio: ' + data.promedio + '/5 (' + data.cantidad + ' reseñas)';
@@ -228,7 +232,10 @@
         if (stockLabel) {
             stockLabel.classList.toggle('is-available', stock > 0);
             stockLabel.classList.toggle('is-unavailable', stock <= 0);
-            stockLabel.innerHTML = `<i class="bi ${stock > 0 ? 'bi-check-circle' : 'bi-x-circle'}" aria-hidden="true"></i>${stock > 0 ? `${stock} unidades disponibles` : 'Sin stock'}`;
+            const icon = document.createElement('i');
+            icon.className = `bi ${stock > 0 ? 'bi-check-circle' : 'bi-x-circle'}`;
+            icon.setAttribute('aria-hidden', 'true');
+            stockLabel.replaceChildren(icon, document.createTextNode(stock > 0 ? `${stock} unidades disponibles` : 'Sin stock'));
         }
         // Condicional: evalua "quantityInput" para decidir si ejecuta el bloque siguiente.
         if (quantityInput) {
@@ -303,4 +310,31 @@
             panel.classList.toggle('is-active', active);
         });
     }));
+    };
+
+    const load = async () => {
+        const status = root.querySelector('[data-detail-status]');
+        root.setAttribute('aria-busy', 'true');
+        status.hidden = false;
+        status.textContent = 'Cargando producto…';
+        try {
+            const response = await get(root.dataset.detailApiUrl, { expectJson: true });
+            renderizarDetalle(root, response?.data);
+            status.hidden = true;
+            initialize();
+        } catch (error) {
+            status.textContent = error?.status === 404 ? 'Producto no disponible.' : 'No se pudo cargar el producto. ';
+            if (error?.status !== 404) {
+                const retry = document.createElement('button');
+                retry.type = 'button'; retry.className = 'btn btn-ghost'; retry.textContent = 'Reintentar';
+                retry.addEventListener('click', load, { once: true });
+                status.append(retry);
+            }
+        } finally {
+            root.removeAttribute('aria-busy');
+        }
+    };
+
+    if (root.dataset.renderMode === 'api') void load();
+    else initialize();
 })();
