@@ -11,6 +11,7 @@ class RecursoDetalleProducto extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        // Reutiliza el formato de lista y agrega la información exclusiva del detalle.
         /** @var Producto $product */
         $product = $this->resource['product'];
 

@@ -16,6 +16,7 @@ class RecursoProducto extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        // Laravel serializa este arreglo como el objeto JSON de cada producto.
         return [
             'id' => (int) $this->id,
             'brand' => $this->marca,

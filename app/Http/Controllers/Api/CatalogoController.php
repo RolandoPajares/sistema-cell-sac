@@ -26,9 +26,8 @@ class CatalogoController extends ApiController
      */
     public function index(FiltroCatalogoRequest $request, ServicioCatalogo $catalogService): AnonymousResourceCollection
     {
-        // Guarda en $products el resultado necesario para continuar esta operacion.
+        // El servicio construye la consulta ORM; el controlador solo coordina la respuesta.
         $products = $catalogService
-            // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
             ->query($request->validated())
             ->paginate($request->integer('per_page', 20))
             ->withQueryString();
@@ -77,7 +76,7 @@ class CatalogoController extends ApiController
      */
     public function show(Request $request, Producto $product, ServicioCatalogo $catalogService): RecursoDetalleProducto
     {
-        // Detiene la solicitud si se cumple la validacion de seguridad indicada.
+        // El detalle público solo está disponible para productos activos.
         abort_unless($product->activo, 404);
 
         return new RecursoDetalleProducto($catalogService->detalle($product, $request->user()));

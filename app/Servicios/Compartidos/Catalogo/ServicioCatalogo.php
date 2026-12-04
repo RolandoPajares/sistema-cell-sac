@@ -40,16 +40,14 @@ class ServicioCatalogo
      */
     public function query(array $filters, ?int $excludedAttributeId = null): Builder
     {
-        // Construye la consulta del catalogo aplicando busqueda, marca y orden.
-        // Prepara en $productsQuery la consulta que obtiene o modifica los datos necesarios.
-        // ORM: inicia la consulta de productos, carga relaciones y filtra los activos.
+        // ORM: prepara productos activos, relaciones e imágenes antes de aplicar filtros.
         $productsQuery = Producto::query()->with(['category', 'images', 'variants'])->active();
         // Guarda en $searchTerm el resultado necesario para continuar la operacion.
         $searchTerm = trim((string) ($filters['q'] ?? ''));
 
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if ($searchTerm !== '') {
-            // ORM: agrega la busqueda por nombre o marca usando el constructor de consultas.
+            // ORM: busca por nombre o marca sin concatenar SQL recibido del usuario.
             $productsQuery->where(function (Builder $query) use ($searchTerm): void {
                 $query->where('nombre', 'like', '%'.$searchTerm.'%')
                     ->orWhere('marca', 'like', '%'.$searchTerm.'%');
@@ -150,6 +148,7 @@ class ServicioCatalogo
     /** @return array<string, mixed> */
     public function detalle(Producto $product, ?User $user): array
     {
+        // Carga relaciones, disponibilidad, imágenes, variantes y productos relacionados.
         $product->load('category', 'images', 'features', 'variants.images');
         $this->agregarDisponibilidad($product->newCollection([$product]), $user);
         $this->agregarDisponibilidadVariantes($product->variants);

@@ -4,14 +4,41 @@
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('body_class', 'modulo-producto')
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
-@section('title', $renderServer ? $product->nombre.' | MD Technology Cell' : 'Producto | MD Technology Cell')
+@section('title', 'Producto | MD Technology Cell')
 
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('content')
-@unless($renderServer)<noscript><meta http-equiv="refresh" content="0;url={{ route('catalog.show', ['product' => $product->id, 'render' => 'html']) }}"><a href="{{ route('catalog.show', ['product' => $product->id, 'render' => 'html']) }}">Ver detalle sin JavaScript</a></noscript>@endunless
-<section class="product-page-light" data-product-detail data-render-mode="{{ $renderServer ? 'html' : 'api' }}" data-detail-api-url="{{ route('api.v1.catalog.show', $product) }}" data-product-id="{{ $product->id }}" data-variant-data='@json($variantData)' data-authenticated="{{ $isAuthenticated ? '1' : '0' }}" data-login-url="{{ route('login') }}" data-favorite-store-url="{{ route('api.v1.me.favorites.store') }}" data-favorite-delete-url="{{ route('api.v1.me.favorites.destroy', $product) }}" data-review-url="{{ route('api.v1.me.reviews.update', $product) }}" data-favorite-initial="{{ $isFavorite ? '1' : '0' }}" data-rating-initial="{{ $userRating }}">
+    {{-- Blade entrega el shell del detalle; detalle.js completa sus datos desde la API. --}}
+@php
+    $relatedProducts ??= collect();
+    $categoryName ??= '';
+    $imageItems ??= collect();
+    $primaryImage ??= null;
+    $salePrice ??= 0;
+    $originalPrice ??= 0;
+    $discount ??= 0;
+    $firstVariant ??= null;
+    $primarySku ??= '';
+    $productColor ??= '';
+    $stockClass ??= 'is-unavailable';
+    $stockIcon ??= 'bi-x-circle';
+    $stockLabel ??= '';
+    $favoriteIcon ??= 'bi-heart';
+    $favoriteLabel ??= 'Añadir a favoritos';
+    $favoriteStatus ??= '';
+    $reviewMessage ??= '';
+    $ratingOptions ??= collect(range(1, 5))->map(static fn (int $rating): array => ['value' => $rating, 'selected' => false]);
+    $visualType ??= 'accesorio';
+    $variantData ??= collect();
+    $variantOptions ??= collect();
+    $averageRating ??= 0;
+    $reviewCount ??= 0;
+    $userRating ??= 0;
+    $isFavorite ??= false;
+@endphp
+<section class="product-page-light" data-product-detail data-render-mode="api" data-detail-api-url="{{ route('api.v1.catalog.show', $product) }}" data-product-id="{{ $product->id }}" data-variant-data='[]' data-authenticated="{{ $isAuthenticated ? '1' : '0' }}" data-login-url="{{ route('login') }}" data-favorite-store-url="{{ route('api.v1.me.favorites.store') }}" data-favorite-delete-url="{{ route('api.v1.me.favorites.destroy', $product) }}" data-review-url="{{ route('api.v1.me.reviews.update', $product) }}" data-favorite-initial="0" data-rating-initial="0">
     <div class="container product-detail-container">
-        <p class="product-detail-form-message" data-detail-status role="status" @if($renderServer) hidden @endif>{{ $renderServer ? '' : 'Cargando producto…' }}</p>
+        <p class="product-detail-form-message" data-detail-status role="status">Cargando producto…</p>
         <nav class="product-breadcrumbs" aria-label="Ruta de navegación">
             <a href="{{ route('home') }}"><i class="bi bi-house" aria-hidden="true"></i> Inicio</a><span aria-hidden="true">/</span>
             <a href="{{ route('catalog.index') }}">Catálogo</a><span aria-hidden="true">/</span>
