@@ -90,9 +90,11 @@ use Illuminate\Support\Facades\Route;
 // [GET /] Muestra la página de inicio de la tienda. Controlador: InicioController::__invoke(). Nombre: home.
 Route::get('/', InicioController::class)->name('home');
 // [GET /catalogo] Abre el catálogo de productos. Controlador: CatalogoController::index(). Nombre: catalog.index.
+// El GET inicial entrega el shell Blade; JavaScript solicita luego los productos a la API.
 Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalog.index');
 Route::get('/catalogo/menu', [CatalogoController::class, 'menu'])->name('catalog.menu');
 // [GET /catalogo/{product}] Muestra el detalle de un producto del catálogo. Controlador: CatalogoController::show(). Nombre: catalog.show. Parámetro(s) numérico(s).
+// El detalle inicial entrega la estructura Blade; sus datos se cargan desde el endpoint JSON.
 Route::get('/catalogo/{product}', [CatalogoController::class, 'show'])->whereNumber('product')->name('catalog.show');
 
 // @MODULO 02 | CATÁLOGO: FAVORITOS Y RESEÑAS
@@ -101,9 +103,11 @@ Route::get('/catalogo/{product}', [CatalogoController::class, 'show'])->whereNum
 // GRUPO AUTENTICADO: auth + middleware personalizados de cuenta y sesión.
 Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (): void {
     // [POST /catalogo/{product}/favorito] Agrega o quita un producto de favoritos. Controlador: CatalogoController::toggleFavorite(). Nombre: catalog.favorite. Parámetro(s) numérico(s).
+    // El controlador delega el cambio del favorito al servicio y devuelve su estado en JSON.
     Route::post('/catalogo/{product}/favorito', [CatalogoController::class, 'toggleFavorite'])
         ->whereNumber('product')->name('catalog.favorite');
     // [POST /catalogo/{product}/resena] Envía una reseña del producto. Controlador: CatalogoController::storeReview(). Nombre: catalog.review.store. Parámetro(s) numérico(s).
+    // El request valida la reseña y el servicio la guarda en el ORM antes de responder.
     Route::post('/catalogo/{product}/resena', [CatalogoController::class, 'storeReview'])
         ->whereNumber('product')->name('catalog.review.store');
     Route::post('/api/v1/me/favoritos', [CatalogoController::class, 'storeFavorite'])

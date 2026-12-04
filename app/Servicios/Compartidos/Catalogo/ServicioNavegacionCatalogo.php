@@ -14,6 +14,7 @@ class ServicioNavegacionCatalogo
     /** @param array<string, mixed> $filters */
     public function menu(array $filters): array
     {
+        // Construye las opciones del menú a partir de la consulta ORM y sus facetas.
         $products = $this->catalogo->query($filters);
         $total = (clone $products)->reorder()->count('productos.id');
         $categoryId = $this->nullableInt($filters['categoria'] ?? null);

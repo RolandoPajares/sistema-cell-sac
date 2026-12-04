@@ -9,6 +9,7 @@ import { renderizarDetalle } from './detalle-render.js';
  */
 
 (() => {
+    // Este módulo solicita el detalle JSON y conecta favoritos, reseñas, variantes y carrito.
     const root = document.querySelector('[data-product-detail]');
     // Condicional: evalua "!root" para decidir si ejecuta el bloque siguiente.
     if (!root) return;
@@ -194,7 +195,6 @@ import { renderizarDetalle } from './detalle-render.js';
                 expectJson: true,
             });
             updateRating(data.valoracion);
-            // Condicional: evalua "ratingSummary) ratingSummary.textContent = 'Promedio: ' + data.promedio + '/5 (' + data.cantidad + ' reseñas" para decidir si ejecuta el bloque siguiente.
             if (ratingSummary) ratingSummary.textContent = 'Promedio: ' + data.promedio + '/5 (' + data.cantidad + ' reseñas)';
             // Condicional: evalua "reviewMessage" para decidir si ejecuta el bloque siguiente.
             if (reviewMessage) reviewMessage.textContent = 'Tu valoración se guardó en la base de datos.';

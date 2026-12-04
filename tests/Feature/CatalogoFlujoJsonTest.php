@@ -90,7 +90,7 @@ it('conserva la semántica POST PUT DELETE e idempotencia de favoritos', functio
     expect(DB::table('productos_favoritos')->where('producto_id', $producto->id)->count())->toBe(0);
 });
 
-it('valida rango de precios y página en API y HTML alternativo', function (): void {
+it('valida rango de precios antes de consultar la API', function (): void {
     $this->getJson(route('api.v1.catalog.index', ['min' => 100, 'max' => 50]))
         ->assertUnprocessable()->assertJsonValidationErrors('max');
     $this->getJson(route('api.v1.catalog.index', ['page' => 0]))
@@ -101,8 +101,8 @@ it('valida rango de precios y página en API y HTML alternativo', function (): v
         ->assertUnprocessable()->assertJsonValidationErrors('min');
     $this->getJson(route('api.v1.catalog.index', ['max' => '1e100']))
         ->assertUnprocessable()->assertJsonValidationErrors('max');
-    $this->get(route('catalog.index', ['render' => 'html', 'min' => 100, 'max' => 50]))
-        ->assertSessionHasErrors('max');
+    $this->get(route('catalog.index', ['min' => 100, 'max' => 50]))
+        ->assertRedirect()->assertSessionHasErrors('max');
 });
 
 it('rechaza atributos inexistentes o inactivos antes de consultar facetas', function (): void {
