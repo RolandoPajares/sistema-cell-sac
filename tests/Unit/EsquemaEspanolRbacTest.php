@@ -235,6 +235,10 @@ it('updates the authenticated profile and password using the imported user colum
         ->and($user->fresh()->correo)->toBe('nuevo@example.test');
 
     $this->put(route('account.password'), [
+        'password_actual' => 'ContraseñaIncorrecta123', 'password' => 'NuevaClave123', 'password_confirmation' => 'NuevaClave123',
+    ])->assertSessionHasErrors('password_actual');
+
+    $this->put(route('account.password'), [
         'password_actual' => 'ClaveSegura123', 'password' => 'NuevaClave123', 'password_confirmation' => 'NuevaClave123',
     ])->assertRedirect();
     expect(Hash::check('NuevaClave123', $user->fresh()->resumen_contrasena))->toBeTrue();
@@ -692,7 +696,13 @@ it('lists current role assignments and creates a site user without trusting the 
     DB::table('usuarios_roles')->insert(['usuario_id' => $admin->id, 'rol_id' => $adminRole]);
     $this->withoutVite();
 
-    $this->actingAs($admin)->get(route('management.users'))->assertOk()->assertSee('Sin rol vigente');
+    $this->actingAs($admin)->get(route('management.users'))
+        ->assertOk()
+        ->assertSee('Sin rol vigente')
+        ->assertDontSee('Editar usuario')
+        ->assertDontSee('data-open-user-edit');
+    $this->actingAs($admin)->patch(route('management.users.activate', $admin), ['activo' => false])
+        ->assertStatus(422);
     $this->post(route('management.users.store'), [
         'nombre' => 'Marketing', 'correo' => 'marketing@example.test', 'rol' => 'marketing',
         'password' => 'ClaveSegura123', 'password_confirmation' => 'ClaveSegura123',
@@ -1973,7 +1983,9 @@ it('shows operational warehouse availability in the public catalog and API witho
     ]);
 
     $this->get(route('catalog.index', ['render' => 'html']))->assertOk()
-        ->assertSee('4 unidades disponibles')->assertSee('Equipo sin stock')->assertSee('Agotado');
+        ->assertSee('data-render-mode="api"', false)
+        ->assertSee('data-catalog-api-url', false)
+        ->assertSee('catalog-product-template', false);
     $this->getJson(route('api.v1.catalog.index'))->assertOk()
         ->assertJsonPath('data.0.stock', 4)
         ->assertJsonPath('data.1.stock', 0)

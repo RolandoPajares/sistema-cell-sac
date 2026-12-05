@@ -36,7 +36,7 @@
                     <article class="about-fact"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><h3>Visión</h3><p>Ser una empresa referente en Bagua por la calidad, confianza e innovación en la atención.</p></article>
                 </div>
             </div>
-            <div class="about-company__photo"><img src="{{ asset('assets/cell-legacy/img/publico/nosotros/local.jpg') }}" alt="Fachada del local de MD Technology Digital Cell" loading="lazy"></div>
+            <div class="about-company__photo"><img src="{{ asset('assets/cell-legacy/img/publico/nosotros/local.webp') }}" alt="Fachada del local de MD Technology Digital Cell" loading="lazy"></div>
         </div>
     </section>
 

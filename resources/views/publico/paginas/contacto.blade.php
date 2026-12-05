@@ -17,7 +17,7 @@
                 <div class="contacto-botones"><a class="btn btn-primary" href="#formulario"><i class="bi bi-send"></i> Enviar consulta</a><a class="btn btn-ghost" href="#mapa"><i class="bi bi-geo-alt"></i> Cómo llegar</a></div>
                 <ul class="contacto-ventajas"><li><i class="bi bi-patch-check-fill"></i> Productos originales</li><li><i class="bi bi-person-heart"></i> Asesoría personalizada</li><li><i class="bi bi-shop"></i> Atención presencial</li></ul>
             </div>
-            <div class="contacto-foto"><img src="{{ asset('assets/cell-legacy/img/publico/nosotros/local.jpg') }}" alt="Fachada de la tienda MD Technology Digital Cell"></div>
+            <div class="contacto-foto"><img src="{{ asset('assets/cell-legacy/img/publico/nosotros/local.webp') }}" alt="Fachada de la tienda MD Technology Digital Cell"></div>
         </div>
     </section>
 
@@ -101,7 +101,7 @@
         </div>
     </section>
 
-    <section class="container contacto-tienda"><span class="contacto-etiqueta"><i class="bi bi-camera"></i> Nuestra tienda</span><h2>Ven y prueba los equipos en persona</h2><p>Exhibimos celulares, audífonos y accesorios de las marcas que más te gustan.</p><div class="contacto-galeria">@for($i = 1; $i <= 4; $i++)<div><img src="{{ asset('assets/cell-legacy/img/publico/inicio/banners/exhibicion'.$i.'.jpg') }}" alt="Exhibición de la tienda {{ $i }}"></div>@endfor</div></section>
+    <section class="container contacto-tienda"><span class="contacto-etiqueta"><i class="bi bi-camera"></i> Nuestra tienda</span><h2>Ven y prueba los equipos en persona</h2><p>Exhibimos celulares, audífonos y accesorios de las marcas que más te gustan.</p><div class="contacto-galeria">@for($i = 1; $i <= 4; $i++)<div><img src="{{ asset('assets/cell-legacy/img/publico/inicio/banners/exhibicion'.$i.'.webp') }}" alt="Exhibición de la tienda {{ $i }}"></div>@endfor</div></section>
 
-    <section class="container contacto-final"><div><h2>¿Ya sabes qué equipo quieres?</h2><p>Revisa precios, características y stock disponible en nuestro catálogo antes de visitarnos.</p><a href="{{ route('catalog.index') }}">Ver catálogo <i class="bi bi-arrow-right"></i></a></div><img src="{{ asset('assets/cell-legacy/img/publico/inicio/secciones/hero-devices.png') }}" alt="Celulares y accesorios"></section>
+    <section class="container contacto-final"><div><h2>¿Ya sabes qué equipo quieres?</h2><p>Revisa precios, características y stock disponible en nuestro catálogo antes de visitarnos.</p><a href="{{ route('catalog.index') }}">Ver catálogo <i class="bi bi-arrow-right"></i></a></div><img src="{{ asset('assets/cell-legacy/img/publico/inicio/secciones/hero-devices.webp') }}" alt="Celulares y accesorios"></section>
 @endsection

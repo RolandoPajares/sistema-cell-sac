@@ -54,15 +54,6 @@ final class AsistenteController extends Controller
             return back()->with('assistant_answer', $resultado['mensaje']);
         }
 
-        if ($usuario instanceof User && str_contains($consulta, 'pedido') && $this->autorizacion->allowsGlobal($usuario, 'gestion.pedidos.consultar')) {
-            $resultado = ['mensaje' => 'Este perfil no tiene habilitado el resumen interno de pedidos.', 'datos' => []];
-            if ($request->expectsJson()) {
-                return response()->json(['ok' => true, 'respuesta' => ['mensaje' => $resultado['mensaje'], 'productos' => []]]);
-            }
-
-            return back()->with('assistant_answer', $resultado['mensaje']);
-        }
-
         if ($usuario instanceof User && str_contains($consulta, 'pedido') && $this->autorizacion->allows($usuario, 'gestion.pedidos.consultar') && ! $this->autorizacion->allowsGlobal($usuario, 'gestion.pedidos.consultar')) {
             return $this->privateAsk($request);
         }
@@ -134,17 +125,7 @@ final class AsistenteController extends Controller
 
     public function legacyAsk(AsistenteRequest $request): JsonResponse|RedirectResponse
     {
-        $usuario = $request->user();
-        if ($usuario instanceof User && str_contains(mb_strtolower((string) $request->validated('consulta')), 'pedido') && $this->autorizacion->allowsGlobal($usuario, 'gestion.pedidos.consultar')) {
-            $resultado = ['mensaje' => 'Este perfil no tiene habilitado el resumen interno de pedidos.', 'datos' => []];
-            if ($request->expectsJson()) {
-                return response()->json(['ok' => true, 'respuesta' => ['mensaje' => $resultado['mensaje'], 'productos' => []]]);
-            }
-
-            return back()->with('assistant_answer', $resultado['mensaje']);
-        }
-
-        if ($usuario instanceof User) {
+        if ($request->user() instanceof User) {
             return $this->privateAsk($request);
         }
 

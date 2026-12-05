@@ -134,7 +134,7 @@
   color: #fff;
   background:
     linear-gradient(145deg, rgba(4, 66, 158, 0.98), rgba(26, 139, 255, 0.82)),
-    url("/assets/cell-legacy/img/marca/logo.jpeg") center/cover;
+    url("/assets/cell-legacy/img/marca/logo.webp") center/cover;
 }
 
 .cuenta-anuncio span {
@@ -766,7 +766,7 @@
 
 .cuenta-recomendado {
   background:
-    url("/assets/cell-legacy/img/publico/inicio/secciones/hero-devices.png") right -30px bottom -10px / 150px no-repeat,
+    url("/assets/cell-legacy/img/publico/inicio/secciones/hero-devices.webp") right -30px bottom -10px / 150px no-repeat,
     #eef6ff;
 }
 

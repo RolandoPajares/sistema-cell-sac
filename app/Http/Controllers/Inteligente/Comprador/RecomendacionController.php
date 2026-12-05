@@ -38,7 +38,7 @@ class RecomendacionController extends Controller
             // Guarda en $path el resultado necesario para continuar esta operacion.
             $path = $product->images->first()?->ruta_imagen ?: $product->url_imagen;
             $product->recommendation_image_url = Producto::urlPublicaDeImagen($path)
-                ?: asset('assets/cell-legacy/img/marca/logo.jpeg');
+                ?: asset('assets/cell-legacy/img/marca/logo.webp');
         });
 
         // Devuelve la vista 'inteligente.comprador.recomendaciones' con los datos preparados por este controlador.

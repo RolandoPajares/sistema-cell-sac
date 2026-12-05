@@ -19,7 +19,7 @@ body.modulo-autenticacion > main {
     overflow: hidden;
     background:
         linear-gradient(110deg, rgba(3, 26, 72, 0.98), rgba(4, 89, 196, 0.78)),
-        url("/assets/cell-legacy/img/publico/inicio/banners/bannerInicio.png")
+        url("/assets/cell-legacy/img/publico/inicio/banners/bannerInicio.webp")
             center/cover;
 }
 .catalog-reference-hero::after,
@@ -69,7 +69,7 @@ body.modulo-autenticacion > main {
     box-shadow: 0 12px 32px rgba(8, 41, 104, 0.07);
 }
 .catalog-product-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
 }
 .catalog-product-grid .product-card {
@@ -97,7 +97,7 @@ body.modulo-autenticacion > main {
             rgba(3, 81, 173, 0.92) 58%,
             rgba(9, 206, 235, 0.55)
         ),
-        url("/assets/cell-legacy/img/publico/inicio/banners/bannerInicio.png")
+        url("/assets/cell-legacy/img/publico/inicio/banners/bannerInicio.webp")
             center/cover;
 }
 .smartmatch-reference-hero .container,
@@ -142,7 +142,7 @@ body.modulo-autenticacion > main {
             rgba(8, 104, 218, 0.94) 65%,
             rgba(3, 201, 233, 0.88)
         ),
-        url("/assets/cell-legacy/img/publico/inicio/banners/bannerInicio.png")
+        url("/assets/cell-legacy/img/publico/inicio/banners/bannerInicio.webp")
             center/cover;
 }
 .comparator-reference-hero__inner {
@@ -249,7 +249,7 @@ body.modulo-autenticacion > main {
             rgba(21, 221, 255, 0.22),
             transparent 26%
         ),
-        url("/assets/cell-legacy/img/publico/inicio/banners/bannerInicio.png")
+        url("/assets/cell-legacy/img/publico/inicio/banners/bannerInicio.webp")
             center/cover;
 }
 .auth-reference__badge {
@@ -446,7 +446,7 @@ body.modulo-about > main .about-reference-hero {
             rgba(3, 84, 181, 0.9) 58%,
             rgba(8, 198, 236, 0.5)
         ),
-        url("/assets/cell-legacy/img/publico/inicio/banners/bannerInicio.png")
+        url("/assets/cell-legacy/img/publico/inicio/banners/bannerInicio.webp")
             center/cover;
 }
 .about-reference-hero__inner {

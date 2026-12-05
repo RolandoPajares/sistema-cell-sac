@@ -90,7 +90,11 @@ $env:DB_URL=''
 php artisan test --compact
 ```
 
-Resultado de verificación del entregable: 297 pruebas ejecutadas, 279 aprobadas y 18 omitidas porque requieren una instancia MariaDB descartable independiente.
+Resultado de verificación local: 371 pruebas ejecutadas, 353 aprobadas, 0 fallidas y 18 omitidas porque requieren una instancia MariaDB aislada independiente. La cobertura no pudo medirse porque el entorno no tiene Xdebug ni PCOV. La ejecución usa una base SQLite temporal y no modifica la base MariaDB real.
+
+El build frontend oficial (`npm run build`) finaliza correctamente con Vite 8.3.3. Mantiene advertencias no bloqueantes sobre tres recursos legacy resueltos en runtime y una importación dinámica/estática redundante del módulo de menú.
+
+La auditoría de dependencias JavaScript (npm audit --omit=dev --audit-level=high) no reporta vulnerabilidades. composer audit reporta vulnerabilidades pendientes en dependencias PHP; la actualización requiere validar compatibilidad y ejecutar una actualización controlada de composer.lock. En el entorno de verificación actual no hay una instancia MariaDB escuchando en el puerto 3306.
 
 ## Flujo recomendado para la demostración
 

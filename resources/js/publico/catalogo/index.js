@@ -11,6 +11,8 @@ import { get } from "../../nucleo/http.js";
     const plantilla = document.querySelector("#catalog-product-template");
     const formatoPrecio = (valor) =>
         `S/ ${Number(valor).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+   
+    // Valida destinos recibidos desde la API antes de asignarlos a href o src.
     const urlSegura = (valor, permitirExterna = false) => {
         try {
             const url = new URL(valor, window.location.href);
@@ -29,7 +31,10 @@ import { get } from "../../nucleo/http.js";
         elemento.replaceChildren(document.createTextNode(mensaje));
         return elemento;
     };
+
+    // Construye una tarjeta individual con los datos recibidos desde la API.
     const crearTarjeta = (producto) => {
+        // Clona la plantilla HTML para conservar la estructura visual del catálogo.
         const tarjeta = plantilla.content.firstElementChild.cloneNode(true);
         const enlace = urlSegura(producto.detail_url);
         if (!enlace)
@@ -396,8 +401,11 @@ import { get } from "../../nucleo/http.js";
         estado("Cargando productos…");
 
         try {
+            // Construye la URL de la API y conserva q=Samsung junto con los demás filtros.
             const api = new URL(catalogo.dataset.catalogApiUrl);
             api.search = new URL(url).search;
+
+            // Solicita el JSON; AbortController cancela la búsqueda anterior si seguía pendiente.
             const respuesta = await get(api.href, {
                 signal: solicitudActual.signal,
                 expectJson: true,
@@ -415,7 +423,10 @@ import { get } from "../../nucleo/http.js";
             ) {
                 throw new Error("La respuesta del catálogo está incompleta.");
             }
+
+            // Acumula las tarjetas fuera del DOM para insertarlas juntas al final.
             const tarjetas = document.createDocumentFragment();
+            // Recorre los productos y construye una tarjeta para cada resultado.
             for (const producto of respuesta.data)
                 tarjetas.append(crearTarjeta(producto));
             if (!respuesta.data.length) {
@@ -427,6 +438,7 @@ import { get } from "../../nucleo/http.js";
             }
             renderizarFiltros(respuesta.filters, url);
             renderizarPaginacion(respuesta.meta, url);
+            // Reemplaza el contenido anterior y muestra los resultados en pantalla.
             catalogo
                 .querySelector(".catalog-product-grid")
                 .replaceChildren(tarjetas);

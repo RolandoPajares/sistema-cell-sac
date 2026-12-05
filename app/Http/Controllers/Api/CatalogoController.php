@@ -27,17 +27,22 @@ class CatalogoController extends ApiController
     public function index(FiltroCatalogoRequest $request, ServicioCatalogo $catalogService): AnonymousResourceCollection
     {
         // El servicio construye la consulta ORM; el controlador solo coordina la respuesta.
+        // En el ejemplo de la exposición, validated() entrega q=Samsung al servicio.
         $products = $catalogService
             ->query($request->validated())
             ->paginate($request->integer('per_page', 20))
             ->withQueryString();
+
+        // Completa cada producto con la disponibilidad que necesita la tarjeta del catálogo.
         $catalogService->agregarDisponibilidad($products->getCollection(), $request->user());
 
+        // Prepara las opciones y conteos de filtros que viajarán junto con los productos.
         $filters = $request->validated();
         $options = $catalogService->filterOptions();
         $facets = $catalogService->facets($filters, $options);
         $options = $catalogService->contextualizarOpciones($options, $facets, $filters);
 
+        // Delega la transformación de cada producto al Resource y agrega los filtros al JSON.
         return $this->paginated($products, RecursoProducto::class, [
             'filters' => [
                 'categories' => $options['categories']->map(fn ($category): array => [

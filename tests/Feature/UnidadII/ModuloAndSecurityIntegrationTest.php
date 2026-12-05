@@ -528,10 +528,9 @@ it('sincroniza la portada del producto con la galería SQL al crear y actualizar
         'ruta_imagen' => $rutaPortadaActual,
         'orden' => 0,
     ]);
-    $this->actingAs($administrador)
-        ->get(route('catalog.show', ['product' => $producto, 'render' => 'html']))
+    $this->getJson(route('api.v1.catalog.show', $producto))
         ->assertOk()
-        ->assertSee(asset($rutaPortadaActual), false);
+        ->assertJsonPath('data.image_url', asset($rutaPortadaActual));
     $this->assertDatabaseHas('referencias_imagenes_productos', [
         'producto_id' => $producto->id,
         'ruta_imagen' => $rutaPortadaAnterior,

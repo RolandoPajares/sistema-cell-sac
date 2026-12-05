@@ -42,36 +42,34 @@ class ServicioCatalogo
     {
         // ORM: prepara productos activos, relaciones e imágenes antes de aplicar filtros.
         $productsQuery = Producto::query()->with(['category', 'images', 'variants'])->active();
-        // Guarda en $searchTerm el resultado necesario para continuar la operacion.
+
+        // Obtiene el texto q validado; para el ejemplo de la exposición será "Samsung".
         $searchTerm = trim((string) ($filters['q'] ?? ''));
 
-        // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if ($searchTerm !== '') {
-            // ORM: busca por nombre o marca sin concatenar SQL recibido del usuario.
+            // Aplica la búsqueda por nombre o marca mediante parámetros seguros del ORM.
             $productsQuery->where(function (Builder $query) use ($searchTerm): void {
                 $query->where('nombre', 'like', '%'.$searchTerm.'%')
                     ->orWhere('marca', 'like', '%'.$searchTerm.'%');
             });
         }
 
-        // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if (($categoryId = $filters['categoria'] ?? null) !== null && $categoryId !== '') {
             $productsQuery->where('categoria_id', (int) $categoryId);
         }
 
-        // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         $brands = $this->listaDeValores($filters['marca'] ?? null);
         if ($brands !== []) {
             $productsQuery->whereIn('marca', $brands);
         }
 
-        // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if (($minimumPrice = $filters['min'] ?? null) !== null && $minimumPrice !== '') {
+            // El valor se envía como parámetro enlazado, no como SQL concatenado.
             $productsQuery->whereRaw('COALESCE(precio_oferta, precio) >= CAST(? AS DECIMAL(15, 2))', [(float) $minimumPrice]);
         }
 
-        // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if (($maximumPrice = $filters['max'] ?? null) !== null && $maximumPrice !== '') {
+            // El valor se envía como parámetro enlazado, no como SQL concatenado.
             $productsQuery->whereRaw('COALESCE(precio_oferta, precio) <= CAST(? AS DECIMAL(15, 2))', [(float) $maximumPrice]);
         }
 
@@ -315,6 +313,7 @@ class ServicioCatalogo
      */
     public function filterOptions(): array
     {
+        // Carga las opciones que el controlador enviará junto con la lista de productos.
         // Devuelve las opciones disponibles para filtrar el catalogo.
         return [
             'categories' => Categoria::query()->where('activo', true)->orderBy('nombre')->get(),

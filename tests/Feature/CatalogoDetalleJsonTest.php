@@ -70,3 +70,9 @@ it('mantiene los campos literales en JSON y deja el escape al cliente', function
         ->assertJsonPath('data.name', $payload)
         ->assertJsonPath('data.features.0.value', $payload);
 });
+
+it('rechaza rutas de imagen con segmentos fuera del directorio público', function (): void {
+    expect(Producto::urlPublicaDeImagen('assets/../.env'))->toBeNull()
+        ->and(Producto::urlPublicaDeImagen('storage\\..\\..\\.env'))->toBeNull()
+        ->and(Producto::urlPublicaDeImagen('assets/catalogo/telefono.png'))->toBeString();
+});

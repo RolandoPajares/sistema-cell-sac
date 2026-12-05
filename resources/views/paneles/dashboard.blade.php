@@ -24,7 +24,7 @@
                         <a class="cuenta-btn-borde" href="{{ route('recommendations') }}"><i class="bi bi-stars"></i> Probar SmartMatch</a>
                     </div>
                 </div>
-                <img src="{{ asset('assets/cell-legacy/img/publico/inicio/secciones/hero-devices.png') }}" alt="Celulares y accesorios">
+                <img src="{{ asset('assets/cell-legacy/img/publico/inicio/secciones/hero-devices.webp') }}" alt="Celulares y accesorios">
             </header>
 
             <div class="cuenta-resumen">

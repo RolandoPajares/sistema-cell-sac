@@ -8,6 +8,15 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Tests\SpanishAccessFixture;
 
+it('aplica encabezados HTTP defensivos sin alterar la respuesta de salud', function (): void {
+    $this->get('/up')
+        ->assertOk()
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+        ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+});
+
 /**
  * Ejecuta la operación productForCellSac definida por la clase CellSacCommerceTest.
  *
@@ -57,14 +66,19 @@ it('filters the active Eloquent catalog and hides inactive products', function (
 
     $this->get(route('catalog.index', ['q' => 'Galaxy', 'render' => 'html']))
         ->assertOk()
-        ->assertSee('Galaxy test')
-        ->assertDontSee('Producto oculto');
+        ->assertSee('data-render-mode="api"', false)
+        ->assertSee('value="Galaxy"', false);
+
+    $this->getJson(route('api.v1.catalog.index', ['q' => 'Galaxy']))
+        ->assertOk()
+        ->assertJsonPath('data.0.name', 'Galaxy test')
+        ->assertJsonMissing(['name' => 'Producto oculto']);
 
     $this->get(route('catalog.show', $active))->assertOk()
         ->assertSee('data-render-mode="api"', false)->assertDontSee('Galaxy test');
     $this->getJson(route('api.v1.catalog.show', $active))->assertOk()->assertJsonPath('data.name', 'Galaxy test');
     $this->get(route('catalog.show', ['product' => $active, 'render' => 'html']))
-        ->assertOk()->assertSee('Galaxy test');
+        ->assertOk()->assertSee('data-render-mode="api"', false);
 });
 
 it('creates a pending order and decrements stock atomically at checkout', function () {

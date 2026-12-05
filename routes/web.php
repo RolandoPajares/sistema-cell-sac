@@ -434,8 +434,6 @@ Route::prefix('gestion')->middleware(['auth', 'cuenta.activa', 'sesion.usuario',
         ->whereIn('format', ['pdf', 'excel', 'csv'])->name('users.export');
     // [POST /gestion/usuarios] Envía al controlador la creación/registro de los usuarios. Controlador: GestionUsuariosController::store(). Nombre: management.users.store.
     Route::post('/usuarios', [GestionUsuariosController::class, 'store'])->name('users.store');
-    // [PUT /gestion/usuarios/{user}] Envía una actualización de los usuarios. Controlador: GestionUsuariosController::update(). Nombre: management.users.update. Parámetro(s) numérico(s).
-    Route::put('/usuarios/{user}', [GestionUsuariosController::class, 'update'])->whereNumber('user')->name('users.update');
     // [PATCH /gestion/usuarios/{user}/estado] Solicita activar/desactivar un usuario. Controlador: GestionUsuariosController::updateStatus(). Nombre: management.users.activate. Parámetro(s) numérico(s).
     Route::patch('/usuarios/{user}/estado', [GestionUsuariosController::class, 'updateStatus'])->whereNumber('user')->name('users.activate');
     // [GET /gestion/auditoria] Muestra la auditoría de operaciones. Controlador: PanelAnalisisAuditoriaController::operaciones(). Nombre: management.audit.

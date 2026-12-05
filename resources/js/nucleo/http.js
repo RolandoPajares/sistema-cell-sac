@@ -22,22 +22,23 @@ const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.conte
  *
  * @returns {*} Resultado de la operación.
  */
-// Flujo asincrono: espera el resultado de una operacion que puede tardar antes de continuar.
+// Punto común de las peticiones JSON; centraliza cabeceras, errores y lectura de la respuesta.
 export async function request(url, options = {}) {
     const headers = new Headers(options.headers ?? {});
 
     headers.set('Accept', 'application/json');
 
+    // Envía el token de la sesión para proteger las peticiones que modifican datos.
     // Condicional: evalua "!headers.has('X-CSRF-TOKEN')" para decidir si ejecuta el bloque siguiente.
     if (!headers.has('X-CSRF-TOKEN')) {
         headers.set('X-CSRF-TOKEN', csrfToken());
     }
 
-    // Peticion asincrona: envia datos al servidor con fetch y espera su respuesta sin recargar la pagina.
+    // Envía la solicitud y espera el JSON sin recargar la página completa.
     const response = await fetch(url, { ...options, headers });
     const contentType = response.headers.get('content-type') ?? '';
     const isJson = /\bapplication\/(?:[\w.-]+\+)?json\b/i.test(contentType);
-    // Flujo asincrono: espera el resultado de una operacion que puede tardar antes de continuar.
+    // Convierte la respuesta HTTP en un objeto JavaScript para que index.js lo procese.
     if (response.status === 204) return null;
     if (options.expectJson && !isJson) {
         throw Object.assign(new Error('El servidor devolvió un formato inesperado.'), { status: response.status });
@@ -70,7 +71,7 @@ export async function request(url, options = {}) {
  *
  * @returns {*} Resultado de la operación.
  */
-// Funcion: get concentra una tarea reutilizable del modulo.
+// Expone una solicitud GET reutilizable para los módulos que consultan la API.
 export const get = (url, options = {}) => request(url, { ...options, method: 'GET' });
 
 /**

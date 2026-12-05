@@ -383,6 +383,12 @@ body.modulo-catalog .catalog-product-grid {
   }
 }
 
+@media (min-width: 1200px) {
+  body.modulo-catalog .catalog-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 body.modulo-catalog .catalog-product-card {
   min-width: 0;
   padding: 10px;

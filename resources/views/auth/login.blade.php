@@ -10,13 +10,13 @@
 {{-- Carga de los estilos CSS específicos del formulario de login --}}
 {{-- bloque de estilos o scripts para el lugar reservado por la plantilla. --}}
 @push('styles')
-    @vite('resources/css/auth/login.css')
+@vite('resources/css/auth/login.css')
 @endpush
 
 {{-- Carga del script JS para alternar la visibilidad de la contraseña --}}
 {{-- bloque de estilos o scripts para el lugar reservado por la plantilla. --}}
 @push('scripts')
-    @vite('resources/js/auth/login.js')
+@vite('resources/js/auth/login.js')
 @endpush
 
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
@@ -24,7 +24,7 @@
 {{-- Contenedor principal de la pantalla de autenticación --}}
 <div class="auth-reference">
     <div class="auth-reference__inner container">
-        
+
         {{-- Bloque de bienvenida de la marca (Lado izquierdo) --}}
         <div class="auth-intro">
             <span class="auth-reference__badge"><i class="bi bi-stars"></i> MD SmartCommerce</span>
@@ -36,30 +36,30 @@
 
             {{-- Logo de la empresa --}}
             <div class="auth-brand">
-                <img src="{{ asset('assets/cell-legacy/img/marca/logo.jpeg') }}" alt="Logo Technology Cell">
+                <img src="{{ asset('assets/cell-legacy/img/marca/logo.webp') }}" alt="Logo Technology Cell">
             </div>
 
             <h2>Iniciar sesión</h2>
 
             {{-- Alerta de errores de validación enviados desde el servidor --}}
-{{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
+            {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
             @if ($errors->any())
-                <div class="alert alert-error" role="alert">{{ $errors->first() }}</div>
+            <div class="alert alert-error" role="alert">{{ $errors->first() }}</div>
             @endif
 
 
 
 
             {{-- Formulario principal de inicio de sesión con token CSRF --}}
-{{-- formulario que recopila datos y los envia a la ruta indicada. --}}
+            {{-- formulario que recopila datos y los envia a la ruta indicada. --}}
             <form method="POST" action="{{ route('login.store') }}" novalidate>
-{{-- proteccion CSRF que valida el origen del formulario. --}}
+                {{-- proteccion CSRF que valida el origen del formulario. --}}
                 @csrf
 
                 {{-- Campo de entrada para el correo electrónico --}}
                 <div class="form-group">
                     <label for="correo">Correo electrónico</label>
-                <input id="correo" class="input" type="email" name="correo" value="{{ old('correo') }}" maxlength="160" required autocomplete="email" inputmode="email" placeholder="ejemplo@correo.com">
+                    <input id="correo" class="input" type="email" name="correo" value="{{ old('correo') }}" maxlength="160" required autocomplete="email" inputmode="email" placeholder="ejemplo@correo.com">
                 </div>
 
                 {{-- Campo de entrada para la contraseña con botón para toggle visibilidad --}}
@@ -76,7 +76,7 @@
                 {{-- Opciones auxiliares: Checkbox recordar sesión y enlace de recuperación --}}
                 <div class="auth-reference__options">
                     <label class="remember-me">
-                        <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}> 
+                        <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
                         <span>Recordarme</span>
                     </label>
                     <a href="{{ route('pages.contact') }}#contact-name">¿Olvidaste tu contraseña?</a>

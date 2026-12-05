@@ -10,7 +10,7 @@
 @section('content')
 <section class="home-hero home-hero-banner">
     <a class="home-hero-banner-link" href="{{ route('catalog.index') }}" aria-label="Ver catálogo de celulares y accesorios">
-        <img class="home-hero-banner-image" src="{{ asset('assets/cell-legacy/img/publico/inicio/banners/bannerInicio.png') }}" alt="Celulares y accesorios de MD Technology Digital Cell">
+        <img class="home-hero-banner-image" src="{{ asset('assets/cell-legacy/img/publico/inicio/banners/bannerInicio.webp') }}" alt="Celulares y accesorios de MD Technology Digital Cell">
     </a>
     <div class="home-hero-banner-content">
         <span class="home-hero-banner-kicker">Tecnología original en Bagua</span>

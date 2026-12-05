@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AgregarEncabezadosSeguridad;
 use App\Http\Middleware\AsegurarCarritoEcommerce;
 use App\Http\Middleware\EstablecerContextoAuditoria;
 use App\Http\Middleware\RegistrarSesionUsuario;
@@ -20,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     // Configura los middleware globales y los nombres cortos usados por las rutas.
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(AgregarEncabezadosSeguridad::class);
+
         // Ejecuta el middleware de auditoria en cada solicitud web.
         $middleware->web(append: [EstablecerContextoAuditoria::class]);
 

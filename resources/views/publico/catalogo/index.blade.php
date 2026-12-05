@@ -9,6 +9,7 @@
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('content')
     {{-- Blade entrega la estructura inicial; index.js completa los productos con la respuesta JSON. --}}
+{{-- La vista expone la URL nombrada de la API; JavaScript no la construye manualmente. --}}
 <section class="catalog-page" data-render-mode="api" data-catalog-api-url="{{ route('api.v1.catalog.index') }}" data-cart-url-template="{{ route('cart.add', ['product' => '__PRODUCT__']) }}" data-authenticated="{{ auth()->check() ? '1' : '0' }}" data-login-url="{{ route('login') }}">
     <div class="catalog-reference-hero">
         <div class="container catalog-reference-hero__inner">
@@ -143,6 +144,7 @@
                         <label class="visually-hidden" for="catalog-search-input">Buscar productos</label>
                         
                         
+                        {{-- El valor q viaja al FormRequest para ser validado antes de consultar la base de datos. --}}
                         <input class="input" id="catalog-search-input" name="q"
                             value="{{ $query }}"
                             placeholder="Buscar celulares, marcas o modelos...">

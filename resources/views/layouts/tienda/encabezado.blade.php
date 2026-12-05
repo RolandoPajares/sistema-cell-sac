@@ -2,7 +2,7 @@
 <header class="site-header">
     <nav class="navbar container">
         <a class="brand" href="{{ route('home') }}">
-            <img src="{{ asset('assets/cell-legacy/img/marca/logo.jpeg') }}" alt="MD Technology Digital Cell">
+            <img src="{{ asset('assets/cell-legacy/img/marca/logo.webp') }}" alt="MD Technology Digital Cell">
         </a>
         <button
             class="menu-toggle"
