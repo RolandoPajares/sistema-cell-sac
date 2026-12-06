@@ -55,7 +55,14 @@ final class GeminiService
 
                 $nombre = (string) ($llamada['name'] ?? '');
                 $argumentos = is_array($llamada['args'] ?? null) ? $llamada['args'] : [];
-                $resultado = $ejecutarHerramienta($nombre, $argumentos);
+                $nombresHerramientas = collect($herramientas)
+                    ->pluck('name')
+                    ->filter(fn (mixed $nombre): bool => is_string($nombre) && $nombre !== '')
+                    ->values()
+                    ->all();
+                $resultado = in_array($nombre, $nombresHerramientas, true)
+                    ? $ejecutarHerramienta($nombre, $argumentos)
+                    : ['ok' => false, 'mensaje' => 'Herramienta no disponible.'];
                 $contents[] = data_get($respuesta, 'candidates.0.content');
                 // Gemini 3.x pide que la respuesta de la herramienta lleve el mismo id de la llamada.
                 $respuestaHerramienta = ['name' => $nombre, 'response' => ['data' => $resultado]];

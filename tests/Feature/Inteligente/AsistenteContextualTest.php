@@ -152,6 +152,31 @@ it('ofrece el resumen privado a los perfiles con permiso de ventas', function ()
         ->assertJsonMissingPath('respuesta.datos.ventas');
 });
 
+it('no envía el identificador interno del usuario al proveedor privado', function (): void {
+    $vendedor = SpanishAccessFixture::user('ventas_minoristas');
+    $endpoint = 'https://gemini.example.test/generar';
+    config([
+        'services.gemini.enabled' => true,
+        'services.gemini.private_enabled' => true,
+        'services.gemini.confidential_data' => true,
+        'services.gemini.key' => 'prueba',
+        'services.gemini.endpoint' => $endpoint,
+    ]);
+    Http::fake([$endpoint => Http::response([
+        'candidates' => [['content' => ['parts' => [['text' => 'No hay ventas confirmadas.']]]]],
+    ])]);
+
+    $this->actingAs($vendedor)->postJson(route('assistant.private.ask'), ['consulta' => 'Dame el resumen de ventas'])
+        ->assertOk()
+        ->assertJsonPath('respuesta.motor', 'gemini');
+
+    Http::assertSent(function (Request $request): bool {
+        $texto = (string) data_get($request->data(), 'contents.0.parts.0.text');
+
+        return str_contains($texto, 'ambito') && ! str_contains($texto, 'usuario_id');
+    });
+});
+
 it('conserva la recomendación del catálogo cuando Gemini no está disponible', function (): void {
     $categoria = Categoria::factory()->create(['nombre' => 'Celulares']);
     $producto = Producto::factory()->create(['categoria_id' => $categoria->id, 'precio' => 500]);
