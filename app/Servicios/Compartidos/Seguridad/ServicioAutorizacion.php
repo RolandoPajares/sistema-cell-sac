@@ -521,6 +521,7 @@ final class ServicioAutorizacion
             ->where('usuarios_roles.usuario_id', $user->getKey())
             ->where('usuarios_roles.activo', true)
             ->where('roles.activo', true)
+            ->where('roles.alcance_permitido', 'empresa')
             ->where('permisos.activo', true)
             ->where('permisos.codigo', $permissionCode)
             ->where('roles_permisos.alcance', 'empresa')
@@ -925,6 +926,9 @@ final class ServicioAutorizacion
             ->where('usuarios_roles.usuario_id', $user->getKey())
             ->where('usuarios_roles.activo', true)
             ->where('roles.activo', true)
+            ->where(function ($query) use ($scope): void {
+                $query->where('roles.alcance_permitido', $scope === 'empresa' ? 'empresa' : 'propio');
+            })
             ->where('roles_permisos.permiso_id', $permissionId)
             ->where('roles_permisos.alcance', $scope)
             ->where(function ($query): void {
@@ -946,6 +950,7 @@ final class ServicioAutorizacion
             ->where('usuarios_sedes_roles.usuario_id', $user->getKey())
             ->where('usuarios_sedes_roles.activo', true)
             ->where('roles.activo', true)
+            ->where('roles.alcance_permitido', 'sede')
             ->where('sedes.activa', true)
             ->where('empresas.activo', true)
             ->where('roles_permisos.permiso_id', $permissionId)
@@ -972,6 +977,7 @@ final class ServicioAutorizacion
             ->where('usuarios_sedes_roles.usuario_id', $user->getKey())
             ->where('usuarios_sedes_roles.activo', true)
             ->where('roles.activo', true)
+            ->where('roles.alcance_permitido', 'sede')
             ->where('sedes.activa', true)
             ->where('empresas.activo', true)
             ->where('roles_permisos.alcance', 'sede')
@@ -1076,6 +1082,7 @@ final class ServicioAutorizacion
 
         // Prepara en $permissions la consulta que obtiene o modifica los datos necesarios.
         $permissions = DB::table('roles_permisos')
+            ->join('roles', 'roles.id', '=', 'roles_permisos.rol_id')
             ->join('permisos', 'permisos.id', '=', 'roles_permisos.permiso_id')
             ->join('modulos', 'modulos.id', '=', 'permisos.modulo_id')
             ->leftJoin('pantallas', 'pantallas.id', '=', 'permisos.pantalla_id')
@@ -1089,7 +1096,15 @@ final class ServicioAutorizacion
                 if ($globalRoleIds->isNotEmpty()) {
                     $query->where(function ($globalQuery) use ($globalRoleIds): void {
                         $globalQuery->whereIn('roles_permisos.rol_id', $globalRoleIds)
-                            ->whereIn('roles_permisos.alcance', ['empresa', 'propio']);
+                            ->where(function ($scopeQuery): void {
+                                $scopeQuery->where(function ($companyQuery): void {
+                                    $companyQuery->where('roles_permisos.alcance', 'empresa')
+                                        ->where('roles.alcance_permitido', 'empresa');
+                                })->orWhere(function ($ownerQuery): void {
+                                    $ownerQuery->where('roles_permisos.alcance', 'propio')
+                                        ->where('roles.alcance_permitido', 'propio');
+                                });
+                            });
                     });
                 }
 
@@ -1097,7 +1112,8 @@ final class ServicioAutorizacion
                 if ($siteRoleIds->isNotEmpty()) {
                     $query->orWhere(function ($siteQuery) use ($siteRoleIds): void {
                         $siteQuery->whereIn('roles_permisos.rol_id', $siteRoleIds)
-                            ->where('roles_permisos.alcance', 'sede');
+                            ->where('roles_permisos.alcance', 'sede')
+                            ->where('roles.alcance_permitido', 'sede');
                     });
                 }
             })

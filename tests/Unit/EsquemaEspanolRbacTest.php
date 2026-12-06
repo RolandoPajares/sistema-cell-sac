@@ -802,6 +802,20 @@ it('limits a site role to its active assignment and never treats it as global', 
         ->and($authorization->allows($user, 'gestion.pedidos.consultar'))->toBeFalse();
 });
 
+it('does not promote a malformed site role permission to global access', function (): void {
+    $user = User::create(['nombre' => 'Prueba', 'correo' => 'prueba@example.test', 'password' => 'ClaveSegura123']);
+    DB::table('empresas')->insert(['id' => 1, 'codigo' => 'empresa_prueba', 'activo' => true]);
+    DB::table('modulos')->insert(['id' => 1, 'habilitado' => true]);
+    DB::table('roles')->insert(['id' => 1, 'codigo' => 'rol_sede', 'nombre' => 'Rol de sede', 'alcance_permitido' => 'sede', 'activo' => true]);
+    DB::table('permisos')->insert(['id' => 1, 'modulo_id' => 1, 'codigo' => 'gestion.pedidos.consultar', 'activo' => true]);
+    DB::table('roles_permisos')->insert(['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'empresa']);
+    DB::table('usuarios_roles')->insert(['usuario_id' => $user->id, 'rol_id' => 1, 'activo' => true]);
+    $authorization = app(ServicioAutorizacion::class);
+
+    expect($authorization->allows($user, 'gestion.pedidos.consultar'))->toBeFalse()
+        ->and($authorization->allowsGlobal($user, 'gestion.pedidos.consultar'))->toBeFalse();
+});
+
 it('excludes buyers with revoked RBAC roles from sales order access despite their legacy role', function (): void {
     $vendedor = User::create(['nombre' => 'Vendedor', 'correo' => 'vendedor@example.test', 'password' => 'ClaveSegura123', 'rol' => 'ventas_minoristas']);
     $cliente = User::create(['nombre' => 'Cliente', 'correo' => 'cliente@example.test', 'password' => 'ClaveSegura123', 'rol' => 'cliente_minorista']);
