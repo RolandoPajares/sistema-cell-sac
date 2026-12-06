@@ -66,7 +66,7 @@ it('filters the active Eloquent catalog and hides inactive products', function (
 
     $this->get(route('catalog.index', ['q' => 'Galaxy', 'render' => 'html']))
         ->assertOk()
-        ->assertSee('data-render-mode="api"', false)
+        ->assertSee('data-render-mode="hybrid"', false)
         ->assertSee('value="Galaxy"', false);
 
     $this->getJson(route('api.v1.catalog.index', ['q' => 'Galaxy']))
@@ -75,10 +75,10 @@ it('filters the active Eloquent catalog and hides inactive products', function (
         ->assertJsonMissing(['name' => 'Producto oculto']);
 
     $this->get(route('catalog.show', $active))->assertOk()
-        ->assertSee('data-render-mode="api"', false)->assertDontSee('Galaxy test');
+        ->assertSee('data-render-mode="hybrid"', false)->assertSee('Galaxy test');
     $this->getJson(route('api.v1.catalog.show', $active))->assertOk()->assertJsonPath('data.name', 'Galaxy test');
     $this->get(route('catalog.show', ['product' => $active, 'render' => 'html']))
-        ->assertOk()->assertSee('data-render-mode="api"', false);
+        ->assertOk()->assertSee('data-render-mode="hybrid"', false);
 });
 
 it('creates a pending order and decrements stock atomically at checkout', function () {

@@ -13,6 +13,7 @@ use App\Servicios\Compartidos\Catalogo\ServicioCatalogo;
 use App\Servicios\Compartidos\Catalogo\ServicioFavoritosCatalogo;
 use App\Servicios\Compartidos\Catalogo\ServicioNavegacionCatalogo;
 use App\Servicios\Compartidos\Catalogo\ServicioResenasCatalogo;
+use App\Servicios\SEO\ServicioMetadatosSeo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -33,7 +34,7 @@ class CatalogoController extends Controller
      * @param  FiltroCatalogoRequest  $request  Filtros validados del catálogo.
      * @return View Shell público que delega los datos del catálogo al cliente mediante JSON.
      */
-    public function index(FiltroCatalogoRequest $request, ServicioCatalogo $catalogService): View
+    public function index(FiltroCatalogoRequest $request, ServicioCatalogo $catalogService, ServicioMetadatosSeo $seo): View
     {
         // Esta vista entrega el shell; el listado real llega después desde la API con Fetch.
         $filters = $request->validated();
@@ -66,6 +67,12 @@ class CatalogoController extends Controller
 
         return view('publico.catalogo.index', [
             ...$viewData,
+            'metadata' => $seo->paraPagina(
+                'Catálogo | Technology Cell',
+                'Explora celulares y accesorios disponibles en Technology Cell.',
+                route('catalog.index'),
+            ),
+            'structuredData' => $seo->datosEstructuradosPagina(route('catalog.index'), 'Catálogo', 'CollectionPage'),
             'categories' => $options['categories'],
             'brands' => $options['brands'],
             'attributes' => $options['attributes'],
@@ -86,19 +93,18 @@ class CatalogoController extends Controller
      *
      * @throws HttpException Si el producto no está activo.
      */
-    public function show(Request $request, Producto $product): View
+    public function show(Request $request, Producto $product, ServicioCatalogo $catalogService, ServicioMetadatosSeo $seo): View
     {
-        // La vista inicial solo recibe el identificador; el detalle completo llega por JSON.
         abort_unless($product->activo, 404);
 
-        $shell = new Producto;
-        $shell->setAttribute('id', $product->getKey());
-        $shell->setRelation('features', $shell->newCollection());
-        $shell->setRelation('variants', $shell->newCollection());
+        $details = $catalogService->detalle($product, $request->user());
+        $canonical = route('catalog.show', $product);
+        $metadata = $seo->paraProducto($details['product'], $canonical);
 
         return view('publico.catalogo.detalle', [
-            'product' => $shell,
-            'isAuthenticated' => $request->user() !== null,
+            ...$details,
+            'metadata' => $metadata,
+            'structuredData' => $seo->datosEstructuradosProducto($details['product'], $canonical),
         ]);
     }
 

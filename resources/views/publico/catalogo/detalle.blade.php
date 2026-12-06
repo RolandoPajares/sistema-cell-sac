@@ -36,7 +36,7 @@
     $userRating ??= 0;
     $isFavorite ??= false;
 @endphp
-<section class="product-page-light" data-product-detail data-render-mode="api" data-detail-api-url="{{ route('api.v1.catalog.show', $product) }}" data-product-id="{{ $product->id }}" data-variant-data='[]' data-authenticated="{{ $isAuthenticated ? '1' : '0' }}" data-login-url="{{ route('login') }}" data-favorite-store-url="{{ route('api.v1.me.favorites.store') }}" data-favorite-delete-url="{{ route('api.v1.me.favorites.destroy', $product) }}" data-review-url="{{ route('api.v1.me.reviews.update', $product) }}" data-favorite-initial="0" data-rating-initial="0">
+<section class="product-page-light" data-product-detail data-render-mode="hybrid" data-detail-api-url="{{ route('api.v1.catalog.show', $product) }}" data-product-id="{{ $product->id }}" data-variant-data='@json($variantData)' data-authenticated="{{ $isAuthenticated ? '1' : '0' }}" data-login-url="{{ route('login') }}" data-favorite-store-url="{{ route('api.v1.me.favorites.store') }}" data-favorite-delete-url="{{ route('api.v1.me.favorites.destroy', $product) }}" data-review-url="{{ route('api.v1.me.reviews.update', $product) }}" data-favorite-initial="{{ $isFavorite ? '1' : '0' }}" data-rating-initial="{{ $userRating }}">
     <div class="container product-detail-container">
         <p class="product-detail-form-message" data-detail-status role="status">Cargando producto…</p>
         <nav class="product-breadcrumbs" aria-label="Ruta de navegación">

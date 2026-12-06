@@ -93,7 +93,10 @@ it('envía datos públicos a Gemini en un seguimiento y conserva el enlace del c
         ->assertJsonPath('respuesta.productos.0.url', route('catalog.show', $equipo));
 
     Http::assertSent(function (Request $request): bool {
-        $texto = data_get($request->data(), 'contents.0.parts.0.text');
+        $texto = (string) collect(data_get($request->data(), 'contents', []))
+            ->pluck('parts.0.text')
+            ->filter(fn (mixed $part): bool => is_string($part))
+            ->last();
 
         return str_contains($texto, '5000 mAh') && ! str_contains($texto, '/catalogo/');
     });

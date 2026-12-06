@@ -147,7 +147,7 @@ class ServicioCatalogo
     public function detalle(Producto $product, ?User $user): array
     {
         // Carga relaciones, disponibilidad, imágenes, variantes y productos relacionados.
-        $product->load('category', 'images', 'features', 'variants.images');
+        $product->load('category', 'images', 'features', 'variants.images', 'reviews');
         $this->agregarDisponibilidad($product->newCollection([$product]), $user);
         $this->agregarDisponibilidadVariantes($product->variants);
         $relatedProducts = $this->relacionados($product);

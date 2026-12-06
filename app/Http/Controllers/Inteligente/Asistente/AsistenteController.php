@@ -67,7 +67,7 @@ final class AsistenteController extends Controller
         } else {
             $resultado = $this->asistente->responderPublico(
                 (string) $request->validated('consulta'),
-                $request->historial(),
+                $this->historialConfiable($request, false, $usuario),
                 $request->session()->get($this->claveSesion(false, $usuario).'.criterios', []),
             );
         }
@@ -82,7 +82,7 @@ final class AsistenteController extends Controller
         $resultado = $this->asistente->responderPrivado(
             $usuario,
             (string) $request->validated('consulta'),
-            $request->historial(),
+            $this->historialConfiable($request, true, $usuario),
             $request->session()->get($this->claveSesion(true, $usuario).'.criterios', []),
         );
 
@@ -121,6 +121,24 @@ final class AsistenteController extends Controller
     private function claveSesion(bool $privado, ?User $usuario): string
     {
         return $privado ? 'asistente.privado.'.($usuario?->getAuthIdentifier() ?? 'invitado') : 'asistente.publico';
+    }
+
+    /** @return array<int, array{rol:string, texto:string}> */
+    private function historialConfiable(AsistenteRequest $request, bool $privado, ?User $usuario): array
+    {
+        $historial = $request->session()->get($this->claveSesion($privado, $usuario).'.historial', []);
+
+        return collect(is_array($historial) ? $historial : [])
+            ->filter(fn (mixed $mensaje): bool => is_array($mensaje)
+                && in_array($mensaje['rol'] ?? null, ['user', 'bot'], true)
+                && is_string($mensaje['texto'] ?? null))
+            ->map(fn (array $mensaje): array => [
+                'rol' => (string) $mensaje['rol'],
+                'texto' => mb_substr((string) $mensaje['texto'], 0, 600),
+            ])
+            ->values()
+            ->take(-20)
+            ->all();
     }
 
     public function legacyAsk(AsistenteRequest $request): JsonResponse|RedirectResponse

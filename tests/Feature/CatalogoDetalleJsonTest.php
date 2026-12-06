@@ -3,7 +3,7 @@
 use App\Models\Catalogo\Producto;
 use App\Models\User;
 
-it('obtiene el detalle exclusivamente desde JSON y mantiene el shell sin datos', function (): void {
+it('renderiza el detalle comercial desde HTML y conserva el contrato JSON', function (): void {
     $product = Producto::factory()->create([
         'nombre' => 'Modelo de prueba API', 'descripcion' => 'Descripción verificable',
         'marca' => 'Marca QA', 'precio' => 300, 'precio_original' => 400,
@@ -16,7 +16,9 @@ it('obtiene el detalle exclusivamente desde JSON y mantiene el shell sin datos',
     Producto::factory()->create(['categoria_id' => $product->categoria_id, 'marca' => 'Marca QA']);
 
     $this->get(route('catalog.show', $product))->assertOk()
-        ->assertSee('data-render-mode="api"', false)->assertDontSee('Modelo de prueba API');
+        ->assertSee('data-render-mode="hybrid"', false)
+        ->assertSee('Modelo de prueba API')
+        ->assertSee('S/ 250.00');
     $this->getJson(route('api.v1.catalog.show', $product))->assertOk()
         ->assertJsonPath('data.name', 'Modelo de prueba API')
         ->assertJsonPath('data.description', 'Descripción verificable')
@@ -27,9 +29,9 @@ it('obtiene el detalle exclusivamente desde JSON y mantiene el shell sin datos',
         ->assertJsonPath('data.is_favorite', false)
         ->assertJsonStructure(['data' => ['gallery', 'related', 'stock', 'sale_price', 'original_price', 'discount', 'rating_average', 'user_rating']]);
     $this->get(route('catalog.show', ['product' => $product, 'render' => 'html']))
-        ->assertOk()->assertSee('data-render-mode="api"', false)
-        ->assertDontSee('Modelo de prueba API')
-        ->assertDontSee('OLED');
+        ->assertOk()->assertSee('data-render-mode="hybrid"', false)
+        ->assertSee('Modelo de prueba API')
+        ->assertSee('OLED');
 });
 
 it('aísla favorito y valoración personales del detalle entre dos cuentas', function (): void {
@@ -64,7 +66,7 @@ it('mantiene los campos literales en JSON y deja el escape al cliente', function
     $product->features()->create(['nombre' => $payload, 'valor' => $payload]);
 
     $this->get(route('catalog.show', ['product' => $product, 'render' => 'html']))
-        ->assertOk()->assertSee('data-render-mode="api"', false)
+        ->assertOk()->assertSee('data-render-mode="hybrid"', false)
         ->assertDontSee($payload, false);
     $this->getJson(route('api.v1.catalog.show', $product))->assertOk()
         ->assertJsonPath('data.name', $payload)
