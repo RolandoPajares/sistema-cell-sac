@@ -7,6 +7,7 @@ use App\Models\Catalogo\Producto;
 use App\Models\Catalogo\VarianteProducto;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
+use App\Servicios\Compartidos\Imagenes\ServicioImagenesWebp;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -25,7 +26,10 @@ class ServicioVariantesProducto
      * @param  mixed  $auditoria  Parámetro recibido por la operación.
      * @return mixed Resultado de la operación.
      */
-    public function __construct(private readonly RegistradorAuditoria $auditoria) {}
+    public function __construct(
+        private readonly RegistradorAuditoria $auditoria,
+        private readonly ?ServicioImagenesWebp $imagenes = null,
+    ) {}
 
     /**
      * @param  array{codigo_sku:?string,codigo_barras:?string,nombre_color:string,codigo_color:?string,controla_serie?:bool|int|string}  $datos
@@ -198,7 +202,7 @@ class ServicioVariantesProducto
         ?string $ip,
     ): ImagenVariante {
         // Guarda en $rutaGuardada el resultado necesario para continuar la operacion.
-        $rutaGuardada = $archivo->store('variantes', 'public');
+        $rutaGuardada = $this->imagenes?->guardarVariante($archivo) ?? $archivo->store('variantes', 'public');
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
         abort_if($rutaGuardada === false, 500, 'No se pudo guardar la imagen de la variante.');
 

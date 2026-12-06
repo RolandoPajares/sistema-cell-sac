@@ -9,7 +9,8 @@
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('content')
     {{-- Blade entrega la estructura inicial; index.js completa los productos con la respuesta JSON. --}}
-<section class="catalog-page" data-render-mode="api" data-catalog-api-url="{{ route('api.v1.catalog.index') }}" data-cart-url-template="{{ route('cart.add', ['product' => '__PRODUCT__']) }}" data-authenticated="{{ auth()->check() ? '1' : '0' }}" data-login-url="{{ route('login') }}">
+{{-- La vista expone la URL nombrada de la API; JavaScript no la construye manualmente. --}}
+<section class="catalog-page" data-render-mode="hybrid" data-initial-rendered="true" data-catalog-api-url="{{ route('api.v1.catalog.index') }}" data-cart-url-template="{{ route('cart.add', ['product' => '__PRODUCT__']) }}" data-authenticated="{{ auth()->check() ? '1' : '0' }}" data-login-url="{{ route('login') }}">
     <div class="catalog-reference-hero">
         <div class="container catalog-reference-hero__inner">
             <div><span class="eyebrow">TECHNOLOGY CELL</span><h1>Encuentra tu próximo <span>celular ideal</span></h1><p>Las mejores marcas, precios vigentes y garantía real.</p><a class="btn btn-primary" href="#productos">Explorar catálogo <i class="bi bi-arrow-right"></i></a></div>
@@ -63,8 +64,10 @@
                         <summary>{{ $attribute->nombre }}</summary>
                         <div class="catalog-filter-list" aria-label="{{ $attribute->nombre }}">
                             @foreach($attribute->valores as $value)
-                            @php($attributeFacet = $facetCounts['attributes']->firstWhere('id', $attribute->id))
-                            @php($valueFacet = collect($attributeFacet['values'] ?? [])->firstWhere('id', $value->id))
+                            @php
+                                $attributeFacet = $facetCounts['attributes']->firstWhere('id', $attribute->id);
+                                $valueFacet = collect($attributeFacet['values'] ?? [])->firstWhere('id', $value->id);
+                            @endphp
                             <label class="catalog-check-option">
                                 <input type="checkbox" name="atributos[{{ $attribute->id }}][]" value="{{ $value->id }}" @checked(in_array((string) $value->id, array_map('strval', (array) ($filters['atributos'][$attribute->id] ?? [])), true))>
                                 <span>{{ $value->valor }}</span><small>{{ $valueFacet['count'] ?? 0 }}</small>
@@ -143,6 +146,7 @@
                         <label class="visually-hidden" for="catalog-search-input">Buscar productos</label>
                         
                         
+                        {{-- El valor q viaja al FormRequest para ser validado antes de consultar la base de datos. --}}
                         <input class="input" id="catalog-search-input" name="q"
                             value="{{ $query }}"
                             placeholder="Buscar celulares, marcas o modelos...">
@@ -162,9 +166,33 @@
                 </div>
 
                 
-                <div class="product-grid catalog-product-grid"></div>
-                <p class="catalog-async-status alert" role="status" aria-live="polite">Cargando productos…</p>
-                <div class="pagination"></div>
+                <div class="product-grid catalog-product-grid">
+                    @forelse($products as $product)
+                        @php
+                            $productPrice = (float) $product->effective_price;
+                            $productOriginalPrice = (float) ($product->precio_original ?? $product->precio);
+                            $productDiscount = $productOriginalPrice > $productPrice ? round((1 - ($productPrice / $productOriginalPrice)) * 100) : 0;
+                            $productImage = $product->url_imagen_principal;
+                            $productName = trim(($product->marca ?: '').' '.($product->nombre ?: ''));
+                        @endphp
+                        <article class="product-card catalog-product-card">
+                            <a class="catalog-product-image-link" href="{{ route('catalog.show', $product) }}" aria-label="Ver {{ $productName }}"><div class="product-art catalog-product-art"><span class="badge" @if(! $product->etiqueta && ! $productDiscount) hidden @endif>{{ $product->etiqueta ?: 'Oferta' }}</span>@if($productImage)<img class="catalog-product-photo" src="{{ $productImage }}" alt="{{ $productName }}" loading="lazy">@else<div class="catalog-accessory-shape" role="img" aria-label="Imagen no disponible"><i class="bi bi-box-seam"></i></div>@endif</div></a>
+                            <div class="product-body catalog-product-body">
+                                <div class="catalog-product-meta"><span>{{ $product->marca }}</span><span>{{ $product->category?->nombre ?: $product->categoria }}</span></div>
+                                <h2><a class="catalog-product-name" href="{{ route('catalog.show', $product) }}">{{ $product->nombre }}</a></h2>
+                                <div class="catalog-product-specs">{{ trim(($product->almacenamiento ? $product->almacenamiento.' · ' : '').\Illuminate\Support\Str::limit(strip_tags((string) $product->descripcion), 38)) }}</div>
+                                <div class="catalog-product-pricing"><div @if(! $productDiscount) hidden @endif><del>S/ {{ number_format($productOriginalPrice, 2) }}</del><span>-{{ $productDiscount }}%</span></div></div>
+                                <p class="price catalog-product-sale-price">S/ {{ number_format($productPrice, 2) }}</p>
+                                <div class="stock catalog-product-stock">{{ ($product->existencias_disponibles ?? 0) > 0 ? $product->existencias_disponibles.' unidades disponibles' : 'Agotado' }}</div>
+                                <div class="catalog-product-actions" data-product-card><form method="post" action="{{ route('cart.add', $product) }}" data-product-purchase-form data-cart-async="true" data-variants='@json($product->variants->map(fn ($variant): array => ["id" => (int) $variant->id, "label" => $variant->nombre_color ?: "Variante {$variant->id}"])->values())'>@csrf<input type="hidden" name="cantidad" value="1"><button class="btn btn-primary catalog-buy-button" type="submit" @disabled(($product->existencias_disponibles ?? 0) <= 0)><i class="bi bi-cart3" aria-hidden="true"></i> <span>{{ ($product->existencias_disponibles ?? 0) > 0 ? 'Agregar al carrito' : 'Agotado' }}</span></button></form></div>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="empty panel catalog-empty">No encontramos productos con esos filtros.</div>
+                    @endforelse
+                </div>
+                <p class="catalog-async-status alert" role="status" aria-live="polite" hidden></p>
+                <div class="pagination">@include('publico.catalogo.paginacion', ['paginator' => $products])</div>
             </div>
         </div>
     </div>

@@ -89,6 +89,7 @@ use Illuminate\Support\Facades\Route;
 // Rutas públicas de la aplicación.
 // [GET /] Muestra la página de inicio de la tienda. Controlador: InicioController::__invoke(). Nombre: home.
 Route::get('/', InicioController::class)->name('home');
+Route::get('/sitemap.xml', [PaginaController::class, 'sitemap'])->name('seo.sitemap');
 // [GET /catalogo] Abre el catálogo de productos. Controlador: CatalogoController::index(). Nombre: catalog.index.
 // El GET inicial entrega el shell Blade; JavaScript solicita luego los productos a la API.
 Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalog.index');
@@ -174,6 +175,10 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/registrarse', [AutenticacionController::class, 'registerForm'])->name('register');
     // [POST /registrarse] Envía los datos para registrar una cuenta. Controlador: AutenticacionController::register(). Nombre: register.store. Límite de solicitudes (throttle).
     Route::post('/registrarse', [AutenticacionController::class, 'register'])->middleware('throttle:register')->name('register.store');
+    Route::get('/recuperar-contrasena', [AutenticacionController::class, 'requestPasswordResetForm'])->name('password.request');
+    Route::post('/recuperar-contrasena', [AutenticacionController::class, 'sendPasswordResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/restablecer-contrasena/{token}', [AutenticacionController::class, 'resetPasswordForm'])->name('password.reset');
+    Route::post('/restablecer-contrasena', [AutenticacionController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.update');
 });
 
 // [POST /cerrar-sesion] Solicita cerrar la sesión. Controlador: AutenticacionController::logout(). Nombre: logout.
@@ -434,8 +439,6 @@ Route::prefix('gestion')->middleware(['auth', 'cuenta.activa', 'sesion.usuario',
         ->whereIn('format', ['pdf', 'excel', 'csv'])->name('users.export');
     // [POST /gestion/usuarios] Envía al controlador la creación/registro de los usuarios. Controlador: GestionUsuariosController::store(). Nombre: management.users.store.
     Route::post('/usuarios', [GestionUsuariosController::class, 'store'])->name('users.store');
-    // [PUT /gestion/usuarios/{user}] Envía una actualización de los usuarios. Controlador: GestionUsuariosController::update(). Nombre: management.users.update. Parámetro(s) numérico(s).
-    Route::put('/usuarios/{user}', [GestionUsuariosController::class, 'update'])->whereNumber('user')->name('users.update');
     // [PATCH /gestion/usuarios/{user}/estado] Solicita activar/desactivar un usuario. Controlador: GestionUsuariosController::updateStatus(). Nombre: management.users.activate. Parámetro(s) numérico(s).
     Route::patch('/usuarios/{user}/estado', [GestionUsuariosController::class, 'updateStatus'])->whereNumber('user')->name('users.activate');
     // [GET /gestion/auditoria] Muestra la auditoría de operaciones. Controlador: PanelAnalisisAuditoriaController::operaciones(). Nombre: management.audit.

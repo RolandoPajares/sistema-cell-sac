@@ -43,6 +43,7 @@
             const syncContactName = () => {
                 // Condicional: evalua "!hiddenContactInput" para decidir si ejecuta el bloque siguiente.
                 if (!hiddenContactInput) return;
+                const personType = form.dataset.personType || "natural";
                 hiddenContactInput.value = personType === "juridica"
                     ? (legalName?.value || "")
                     : `${firstName?.value || ""} ${lastName?.value || ""}`.trim();

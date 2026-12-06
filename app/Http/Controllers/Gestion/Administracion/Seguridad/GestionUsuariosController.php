@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Gestion\Administracion\Seguridad;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Gestion\Administracion\Seguridad\ActualizarUsuarioRequest;
 use App\Http\Requests\Gestion\Administracion\Seguridad\CambiarEstadoUsuarioRequest;
 use App\Http\Requests\Gestion\Administracion\Seguridad\GuardarUsuarioRequest;
 use App\Models\Clientes\Cliente;
@@ -303,41 +302,6 @@ class GestionUsuariosController extends Controller
 
         // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
         return back()->with('status', $active ? 'La cuenta fue reactivada.' : 'La cuenta fue desactivada y sus sesiones revocadas.');
-    }
-
-    /**
-     * Actualiza la información existente con los datos recibidos.
-     *
-     * @param  mixed  $request  Parámetro recibido por la operación.
-     * @param  mixed  $user  Parámetro recibido por la operación.
-     * @param  mixed  $delegacion  Parámetro recibido por la operación.
-     * @param  mixed  $audit  Parámetro recibido por la operación.
-     * @return RedirectResponse Resultado de la operación.
-     */
-    public function update(ActualizarUsuarioRequest $request, User $user, ServicioDelegacion $delegacion, RegistradorAuditoria $audit): RedirectResponse
-    {
-        // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless($delegacion->puedeAdministrarUsuario($request->user(), $user), 403, 'No puedes editar una cuenta con privilegios superiores a los tuyos.');
-        // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
-        $data = $request->validated();
-
-        // Ejecuta la consulta o modificacion de base de datos indicada en la instruccion siguiente.
-        DB::transaction(function () use ($data, $request, $user, $audit): void {
-            // Prepara en $locked la consulta que obtiene o modifica los registros necesarios.
-            $locked = User::query()->lockForUpdate()->findOrFail($user->getKey());
-            $before = ['nombre' => $locked->nombre, 'correo' => $locked->correo];
-            $attributes = ['nombre' => $data['nombre'], 'correo' => mb_strtolower($data['correo'])];
-            // Comprueba la condicion filled($data['password'] ?? null) antes de ejecutar este bloque.
-            if (filled($data['password'] ?? null)) {
-                $attributes['password'] = $data['password'];
-            }
-            $locked->forceFill($attributes)->save();
-            $after = ['nombre' => $locked->nombre, 'correo' => $locked->correo, 'password_actualizada' => filled($data['password'] ?? null)];
-            $audit->record($request->user()->getKey(), 'user.updated', 'usuarios', $locked->getKey(), $before, $after, $request->ip());
-        }, 3);
-
-        // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
-        return back()->with('status', 'La cuenta fue actualizada correctamente.');
     }
 
     /** @param array{buscar:?string,rol:?string,estado:?string,ciudad:?string,fecha:?string,por_pagina:int} $filters

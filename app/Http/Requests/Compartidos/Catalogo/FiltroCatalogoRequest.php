@@ -20,11 +20,13 @@ class FiltroCatalogoRequest extends FormRequest
 
     public function authorize(): bool
     {
+        // El listado es público; las reglas siguientes protegen y limitan los filtros recibidos.
         return true;
     }
 
     public function rules(): array
     {
+        // Valida q, que contiene el texto escrito por el usuario, antes de ejecutar la consulta.
         return [
             'q' => ['sometimes', 'nullable', 'string', 'max:120'],
             'categoria' => ['sometimes', 'nullable', 'integer', 'exists:categorias,id'],

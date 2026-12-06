@@ -435,7 +435,6 @@ class ServicioCajas
     private function verificarAdministrador(User $actor, string $permission): void
     {
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_unless($this->authorization->allowsGlobal($actor, 'gestion.seguridad.consultar'), 403);
         $this->authorization->assertAllowed($actor, $permission);
     }
 

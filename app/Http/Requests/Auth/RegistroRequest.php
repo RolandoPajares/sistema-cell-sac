@@ -42,7 +42,7 @@ class RegistroRequest extends FormRequest
             // Valida el campo 'ruc' con las reglas definidas en la instruccion siguiente.
             'ruc' => ['nullable', 'required_if:tipo_cliente,mayorista', 'digits:11', Rule::unique('clientes', 'documento')],
             // Valida el campo 'password' con las reglas definidas en la instruccion siguiente.
-            'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()],
+            'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()],
         ];
     }
 }

@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Publico\Paginas;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Publico\Paginas\GuardarMensajeContactoRequest;
+use App\Models\Catalogo\Producto;
 use App\Servicios\Publico\Paginas\ServicioContacto;
+use App\Servicios\SEO\ServicioMetadatosSeo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
@@ -22,7 +25,10 @@ class PaginaController extends Controller
      * @param  mixed  $servicioContacto  Parámetro recibido por la operación.
      * @return mixed Resultado de la operación.
      */
-    public function __construct(private readonly ServicioContacto $servicioContacto) {}
+    public function __construct(
+        private readonly ServicioContacto $servicioContacto,
+        private readonly ServicioMetadatosSeo $seo,
+    ) {}
 
     /**
      * Ejecuta la operación about definida por la clase PaginaController.
@@ -32,7 +38,7 @@ class PaginaController extends Controller
     public function about(): View
     {
         // Devuelve la vista 'publico.paginas.nosotros' con los datos preparados por este controlador.
-        return view('publico.paginas.nosotros');
+        return $this->paginaInformativa('publico.paginas.nosotros', 'Nosotros | Technology Cell', 'Conoce Technology Cell, nuestra atención y propuesta tecnológica local.', 'Nosotros');
     }
 
     /**
@@ -51,6 +57,7 @@ class PaginaController extends Controller
                 'nombre' => $user?->nombre,
                 'contacto' => $user?->correo,
             ],
+            ...$this->metadatosPagina('Contacto | Technology Cell', 'Ponte en contacto con Technology Cell para recibir atención sobre productos, pedidos y servicios.', 'Contacto'),
         ]);
     }
 
@@ -60,7 +67,7 @@ class PaginaController extends Controller
     public function claimsBook(): View
     {
         // Devuelve la vista 'publico.paginas.libro-reclamaciones' con los datos preparados por este controlador.
-        return view('publico.paginas.libro-reclamaciones');
+        return $this->paginaInformativa('publico.paginas.libro-reclamaciones', 'Libro de reclamaciones | Technology Cell', 'Consulta el libro de reclamaciones de Technology Cell.', 'Libro de reclamaciones');
     }
 
     /**
@@ -69,7 +76,7 @@ class PaginaController extends Controller
     public function privacyPolicy(): View
     {
         // Devuelve la vista 'publico.paginas.politicas-privacidad' con los datos preparados por este controlador.
-        return view('publico.paginas.politicas-privacidad');
+        return $this->paginaInformativa('publico.paginas.politicas-privacidad', 'Política de privacidad | Technology Cell', 'Conoce cómo Technology Cell protege y utiliza los datos personales.', 'Política de privacidad');
     }
 
     /**
@@ -78,7 +85,7 @@ class PaginaController extends Controller
     public function terms(): View
     {
         // Devuelve la vista 'publico.paginas.terminos-condiciones' con los datos preparados por este controlador.
-        return view('publico.paginas.terminos-condiciones');
+        return $this->paginaInformativa('publico.paginas.terminos-condiciones', 'Términos y condiciones | Technology Cell', 'Consulta los términos y condiciones de Technology Cell.', 'Términos y condiciones');
     }
 
     /**
@@ -87,7 +94,39 @@ class PaginaController extends Controller
     public function frequentlyAskedQuestions(): View
     {
         // Devuelve la vista 'publico.paginas.preguntas-frecuentes' con los datos preparados por este controlador.
-        return view('publico.paginas.preguntas-frecuentes');
+        return $this->paginaInformativa('publico.paginas.preguntas-frecuentes', 'Preguntas frecuentes | Technology Cell', 'Resuelve tus preguntas frecuentes sobre compras y atención en Technology Cell.', 'Preguntas frecuentes');
+    }
+
+    /**
+     * Genera el mapa XML de las páginas públicas y productos activos.
+     */
+    public function sitemap(): Response
+    {
+        $entries = collect([
+            ['loc' => route('home'), 'lastmod' => null],
+            ['loc' => route('catalog.index'), 'lastmod' => null],
+            ['loc' => route('recommendations'), 'lastmod' => null],
+            ['loc' => route('pages.about'), 'lastmod' => null],
+            ['loc' => route('pages.contact'), 'lastmod' => null],
+            ['loc' => route('pages.claims'), 'lastmod' => null],
+            ['loc' => route('pages.privacy'), 'lastmod' => null],
+            ['loc' => route('pages.terms'), 'lastmod' => null],
+            ['loc' => route('pages.faq'), 'lastmod' => null],
+        ])->merge(
+            Producto::query()
+                ->active()
+                ->select(['id', 'creado_en'])
+                ->orderBy('id')
+                ->get()
+                ->map(fn (Producto $product): array => [
+                    'loc' => route('catalog.show', $product),
+                    'lastmod' => $product->creado_en?->format('Y-m-d'),
+                ])
+        );
+
+        return response()
+            ->view('publico.seo.sitemap', ['entries' => $entries])
+            ->header('Content-Type', 'application/xml; charset=UTF-8');
     }
 
     /**
@@ -103,5 +142,23 @@ class PaginaController extends Controller
 
         // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
         return back()->with('status', 'Mensaje recibido. Nos pondremos en contacto contigo.');
+    }
+
+    /**
+     * @return array{metadata: array<string, mixed>, structuredData: array<string, mixed>}
+     */
+    private function metadatosPagina(string $title, string $description, string $name): array
+    {
+        $canonical = url()->current();
+
+        return [
+            'metadata' => $this->seo->paraPagina($title, $description, $canonical),
+            'structuredData' => $this->seo->datosEstructuradosPagina($canonical, $name),
+        ];
+    }
+
+    private function paginaInformativa(string $view, string $title, string $description, string $name): View
+    {
+        return view($view, $this->metadatosPagina($title, $description, $name));
     }
 }

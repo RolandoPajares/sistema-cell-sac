@@ -81,6 +81,8 @@ Sistema web de gestión comercial e inventario para una empresa de tecnología y
 
 ## Pruebas
 
+El SQL de referencia declara 102 objetos `CREATE`: 100 tablas base y 2 vistas. Incluye las tablas de campos dinámicos de perfil y las columnas de checkout invitado que consumen los servicios actuales. Las vistas usan `SQL SECURITY INVOKER` para no depender de una cuenta `DEFINER` local inexistente; la importación y consulta fueron verificadas en MariaDB 10.4.32 temporal.
+
 Las pruebas usan SQLite en memoria. En Windows, si el entorno tiene una variable `DB_CONNECTION` externa, ejecutar:
 
 ```powershell
@@ -90,7 +92,17 @@ $env:DB_URL=''
 php artisan test --compact
 ```
 
-Resultado de verificación del entregable: 297 pruebas ejecutadas, 279 aprobadas y 18 omitidas porque requieren una instancia MariaDB descartable independiente.
+Resultado de verificación local: 399 pruebas ejecutadas, 379 aprobadas, 0 fallidas y 20 omitidas en el modo SQLite, con 7.736 aserciones. Las 10 pruebas MariaDB aisladas focalizadas aprobaron aparte, con 10 aprobadas y 140 aserciones, usando MariaDB 10.4.32, `skip_networking=1`, named pipe y datos sintéticos. La conversión Laravel PNG→WebP aprobó con el runtime independiente PHP 8.5.13 y GD/WebP habilitado; permanecen omitidos únicamente los dos casos específicos del fallback sin GD y las ocho pruebas RBAC fuera de alcance. La instancia real no fue modificada.
+
+El build frontend oficial (`npm run build`) finaliza correctamente con Vite 8.3.3. Mantiene únicamente advertencias no bloqueantes sobre tres recursos WebP legacy resueltos en runtime; el módulo de menú se excluye del cargador dinámico porque ya se carga estáticamente en el layout público.
+
+Smoke HTTP local verificado: inicio, catálogo, `robots.txt`, `sitemap.xml` y `api/v1/catalogo?per_page=3` respondieron `200`; las respuestas HTML, XML y JSON conservaron sus tipos de contenido esperados.
+
+La auditoría vigente de dependencias no reporta vulnerabilidades conocidas: `composer audit --locked` y `npm audit` finalizaron sin avisos. Laravel fue actualizado de `v13.35.0` a `v13.45.0`; Pest, PHPUnit y Symfony YAML también se actualizaron a versiones corregidas compatibles. La cobertura se midió en un runtime PHP 8.5.12 aislado con Xdebug y ZIP habilitado; no se alteró la base real. La instancia MariaDB aislada se inicia únicamente durante las verificaciones autorizadas; la instancia real de XAMPP no se modifica.
+
+El control reproducible de calidad está definido en `.github/workflows/quality.yml`: instala las dependencias bloqueadas, ejecuta `composer audit`, `npm audit`, la suite Laravel, una medición PHP con Xdebug y el build Vite. Las pruebas específicas de MariaDB se ejecutan aparte sobre una instancia aislada autorizada, porque no deben conectarse a una base de datos real desde CI.
+
+El endpoint SEO `GET /sitemap.xml` genera un sitemap XML con las páginas públicas y los productos activos; su contrato está cubierto por `tests/Feature/SeoPublicoTest.php`.
 
 ## Flujo recomendado para la demostración
 

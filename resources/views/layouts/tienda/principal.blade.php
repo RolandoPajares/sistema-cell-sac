@@ -5,11 +5,22 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <meta name="description" content="Celulares y accesorios originales de MD Technology Digital Cell.">
-        <title>@yield('title', 'MD Technology Cell')</title>
-        <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('assets/cell-legacy/img/marca/favicon-technology-cell.png') }}">
+        @if(isset($metadata))
+            <x-seo.metadatos :metadata="$metadata" :indexable="true" />
+        @else
+            <meta name="description" content="@yield('meta_description', 'Celulares y accesorios originales de MD Technology Digital Cell.')">
+            @if(request()->routeIs('home', 'catalog.*', 'pages.*'))
+                <meta name="robots" content="index,follow">
+                <link rel="canonical" href="{{ url()->current() }}">
+            @endif
+        @endif
+        <title>{{ $metadata['title'] ?? trim($__env->yieldContent('title', 'MD Technology Cell')) }}</title>
+        @isset($structuredData)
+            <x-seo.datos-estructurados :data="$structuredData" />
+        @endisset
+        <link rel="icon" type="image/webp" sizes="64x64" href="{{ asset('assets/cell-legacy/img/marca/favicon-technology-cell.webp') }}">
         <link rel="alternate icon" type="image/x-icon" href="{{ asset('favicon_technology_cell.ico') }}">
-        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('assets/cell-legacy/img/marca/apple-touch-icon-technology-cell.png') }}">
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('assets/cell-legacy/img/marca/apple-touch-icon-technology-cell.webp') }}">
 
         @vite(['resources/css/layouts/tienda/principal.css', 'resources/js/layouts/tienda/principal.js'])
         <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">

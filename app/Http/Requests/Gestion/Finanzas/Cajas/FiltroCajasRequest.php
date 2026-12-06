@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Gestion\Finanzas\Cajas;
 
-use App\Models\User;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -23,9 +22,7 @@ class FiltroCajasRequest extends FormRequest
     {
         $authorization = app(ServicioAutorizacion::class);
 
-        return $this->user() instanceof User
-            && $authorization->allowsGlobal($this->user(), 'gestion.seguridad.consultar')
-            && $authorization->allowsRoute($this);
+        return $this->user() !== null && $authorization->allowsRoute($this);
     }
 
     /** @return array<string, array<int, string>> */

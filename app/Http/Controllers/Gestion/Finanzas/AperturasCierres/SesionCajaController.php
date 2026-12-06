@@ -111,7 +111,6 @@ class SesionCajaController extends Controller
     public function show(Request $request, SesionCaja $sesionCaja, ServicioAutorizacion $authorization, ServicioCajas $boxes): View
     {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless($authorization->allowsGlobal($request->user(), 'gestion.seguridad.consultar'), 403);
         $sesionCaja->load(['caja.sede', 'usuarioApertura:id,nombre', 'usuarioCierre:id,nombre']);
         // Guarda en $site el resultado necesario para continuar esta operacion.
         $site = $sesionCaja->caja->sede;

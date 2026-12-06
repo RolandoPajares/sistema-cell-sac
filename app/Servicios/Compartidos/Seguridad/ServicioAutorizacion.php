@@ -351,6 +351,19 @@ final class ServicioAutorizacion
 
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if ($ownerId === (int) $user->getKey() && $this->tienePermisoEnAlcance($user, $permissionCode, 'propio')) {
+            if ($companyId !== null) {
+                $companyQuery = DB::table('empresas')->where('empresas.id', $companyId)->where('empresas.activo', true);
+
+                if ($siteId !== null) {
+                    $companyQuery
+                        ->join('sedes', 'sedes.empresa_id', '=', 'empresas.id')
+                        ->where('sedes.id', $siteId)
+                        ->where('sedes.activa', true);
+                }
+
+                return $companyQuery->exists();
+            }
+
             return true;
         }
 
@@ -489,11 +502,38 @@ final class ServicioAutorizacion
 
             // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
             if ($hasOwnScope && $ownerColumn !== null) {
-                // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
+                $ownerScope = function (Builder $ownerQuery) use ($table, $ownerColumn, $user): void {
+                    $ownerQuery->where($table.'.'.$ownerColumn, $user->getKey());
+
+                    if (Schema::hasColumn($table, 'empresa_id')) {
+                        $ownerQuery->whereExists(function ($companyQuery) use ($table): void {
+                            $companyQuery->selectRaw('1')
+                                ->from('empresas as scope_empresas')
+                                ->whereColumn('scope_empresas.id', $table.'.empresa_id')
+                                ->where('scope_empresas.activo', true);
+                        });
+                    }
+
+                    if (Schema::hasColumn($table, 'sede_id')) {
+                        $ownerQuery->where(function (Builder $locationQuery) use ($table): void {
+                            $locationQuery->whereNull($table.'.sede_id')
+                                ->orWhereExists(function ($siteQuery) use ($table): void {
+                                    $siteQuery->selectRaw('1')
+                                        ->from('sedes as scope_owner_sedes')
+                                        ->join('empresas as scope_owner_empresas', 'scope_owner_empresas.id', '=', 'scope_owner_sedes.empresa_id')
+                                        ->whereColumn('scope_owner_sedes.id', $table.'.sede_id')
+                                        ->where('scope_owner_sedes.activa', true)
+                                        ->where('scope_owner_empresas.activo', true)
+                                        ->whereColumn('scope_owner_empresas.id', $table.'.empresa_id');
+                                });
+                        });
+                    }
+                };
+
                 if ($siteIds !== []) {
-                    $scopedQuery->orWhere($table.'.'.$ownerColumn, $user->getKey());
+                    $scopedQuery->orWhere($ownerScope);
                 } else {
-                    $scopedQuery->where($table.'.'.$ownerColumn, $user->getKey());
+                    $scopedQuery->where($ownerScope);
                 }
             }
         });
@@ -521,6 +561,7 @@ final class ServicioAutorizacion
             ->where('usuarios_roles.usuario_id', $user->getKey())
             ->where('usuarios_roles.activo', true)
             ->where('roles.activo', true)
+            ->where('roles.alcance_permitido', 'empresa')
             ->where('permisos.activo', true)
             ->where('permisos.codigo', $permissionCode)
             ->where('roles_permisos.alcance', 'empresa')
@@ -925,6 +966,9 @@ final class ServicioAutorizacion
             ->where('usuarios_roles.usuario_id', $user->getKey())
             ->where('usuarios_roles.activo', true)
             ->where('roles.activo', true)
+            ->where(function ($query) use ($scope): void {
+                $query->where('roles.alcance_permitido', $scope === 'empresa' ? 'empresa' : 'propio');
+            })
             ->where('roles_permisos.permiso_id', $permissionId)
             ->where('roles_permisos.alcance', $scope)
             ->where(function ($query): void {
@@ -946,6 +990,7 @@ final class ServicioAutorizacion
             ->where('usuarios_sedes_roles.usuario_id', $user->getKey())
             ->where('usuarios_sedes_roles.activo', true)
             ->where('roles.activo', true)
+            ->where('roles.alcance_permitido', 'sede')
             ->where('sedes.activa', true)
             ->where('empresas.activo', true)
             ->where('roles_permisos.permiso_id', $permissionId)
@@ -972,6 +1017,7 @@ final class ServicioAutorizacion
             ->where('usuarios_sedes_roles.usuario_id', $user->getKey())
             ->where('usuarios_sedes_roles.activo', true)
             ->where('roles.activo', true)
+            ->where('roles.alcance_permitido', 'sede')
             ->where('sedes.activa', true)
             ->where('empresas.activo', true)
             ->where('roles_permisos.alcance', 'sede')
@@ -1076,6 +1122,7 @@ final class ServicioAutorizacion
 
         // Prepara en $permissions la consulta que obtiene o modifica los datos necesarios.
         $permissions = DB::table('roles_permisos')
+            ->join('roles', 'roles.id', '=', 'roles_permisos.rol_id')
             ->join('permisos', 'permisos.id', '=', 'roles_permisos.permiso_id')
             ->join('modulos', 'modulos.id', '=', 'permisos.modulo_id')
             ->leftJoin('pantallas', 'pantallas.id', '=', 'permisos.pantalla_id')
@@ -1089,7 +1136,15 @@ final class ServicioAutorizacion
                 if ($globalRoleIds->isNotEmpty()) {
                     $query->where(function ($globalQuery) use ($globalRoleIds): void {
                         $globalQuery->whereIn('roles_permisos.rol_id', $globalRoleIds)
-                            ->whereIn('roles_permisos.alcance', ['empresa', 'propio']);
+                            ->where(function ($scopeQuery): void {
+                                $scopeQuery->where(function ($companyQuery): void {
+                                    $companyQuery->where('roles_permisos.alcance', 'empresa')
+                                        ->where('roles.alcance_permitido', 'empresa');
+                                })->orWhere(function ($ownerQuery): void {
+                                    $ownerQuery->where('roles_permisos.alcance', 'propio')
+                                        ->where('roles.alcance_permitido', 'propio');
+                                });
+                            });
                     });
                 }
 
@@ -1097,7 +1152,8 @@ final class ServicioAutorizacion
                 if ($siteRoleIds->isNotEmpty()) {
                     $query->orWhere(function ($siteQuery) use ($siteRoleIds): void {
                         $siteQuery->whereIn('roles_permisos.rol_id', $siteRoleIds)
-                            ->where('roles_permisos.alcance', 'sede');
+                            ->where('roles_permisos.alcance', 'sede')
+                            ->where('roles.alcance_permitido', 'sede');
                     });
                 }
             })

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Catalogo\Categoria;
 use App\Models\Catalogo\Producto;
 use App\Servicios\Compartidos\Catalogo\ServicioCatalogo;
+use App\Servicios\SEO\ServicioMetadatosSeo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -24,7 +25,7 @@ class InicioController extends Controller
      * @param  mixed  $catalogo  Parámetro recibido por la operación.
      * @return View Resultado de la operación.
      */
-    public function __invoke(Request $request, ServicioCatalogo $catalogo): View
+    public function __invoke(Request $request, ServicioCatalogo $catalogo, ServicioMetadatosSeo $seo): View
     {
         // Prepara en $productosDestacados la consulta que obtiene o modifica los registros necesarios.
         $productosDestacados = $catalogo->conExistenciasPotenciales(Producto::query()
@@ -61,6 +62,12 @@ class InicioController extends Controller
             'idCategoriaCelulares' => $this->idCategoria($categorias, 'celular'),
             'idCategoriaAccesorios' => $this->idCategoria($categorias, 'accesorio'),
             'puedeAgregarCarrito' => $request->user() !== null,
+            'metadata' => $seo->paraPagina(
+                'Inicio | Technology Cell',
+                'Celulares y accesorios originales con precios vigentes, garantía y atención local en Technology Cell.',
+                route('home'),
+            ),
+            'structuredData' => $seo->datosEstructuradosPagina(route('home'), 'Technology Cell', 'WebSite'),
         ]);
     }
 

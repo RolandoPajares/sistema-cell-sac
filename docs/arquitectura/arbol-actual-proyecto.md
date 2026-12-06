@@ -179,7 +179,6 @@ app/
 │   │   ├── CambiarEstadoSedeRequest.php
 │   │   ├── CambiarEstadoUsuarioRequest.php
 │   │   ├── CerrarSesionCajaRequest.php
-│   │   ├── CheckoutInvitadoRequest.php
 │   │   ├── ComparacionRequest.php
 │   │   ├── ConfirmarPagoEfectivoRequest.php
 │   │   ├── ConfirmarVentaCotizacionRequest.php

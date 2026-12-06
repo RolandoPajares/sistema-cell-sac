@@ -5,7 +5,10 @@
  * comunicacion con el backend. Los comentarios explican el flujo sin cambiar la logica.
  */
 
-const modulosPublicos = import.meta.glob('../publico/catalogo/*.js');
+const modulosPublicos = import.meta.glob([
+    '../publico/catalogo/*.js',
+    '!../publico/catalogo/menu.js',
+]);
 const modulosInteligencia = import.meta.glob('../inteligente/**/*.js');
 
 /**

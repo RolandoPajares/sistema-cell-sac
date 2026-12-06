@@ -1555,29 +1555,26 @@ final class ExportadorTabular
             return null;
         }
         $channels = $header['color'] === 6 ? 4 : 3;
-        // Guarda en $stride el resultado necesario para continuar la operacion.
         $stride = $header['width'] * $channels;
-        // Guarda en $previous el resultado necesario para continuar la operacion.
-        $previous = array_fill(0, $stride, 0);
-        // Guarda en $rgb el resultado necesario para continuar la operacion.
+        $expectedLength = $header['height'] * ($stride + 1);
+        if (strlen($raw) < $expectedLength) {
+            return null;
+        }
+
+        $previous = str_repeat("\0", $stride);
         $rgb = '';
         $alpha = $channels === 4 ? '' : null;
 
         for ($row = 0; $row < $header['height']; $row++) {
-            // Guarda en $rowOffset el resultado necesario para continuar la operacion.
             $rowOffset = $row * ($stride + 1);
-            // Guarda en $filter el resultado necesario para continuar la operacion.
             $filter = ord($raw[$rowOffset]);
-            // Guarda en $filtered el resultado necesario para continuar la operacion.
-            $filtered = array_values(unpack('C*', substr($raw, $rowOffset + 1, $stride)));
+            $filtered = substr($raw, $rowOffset + 1, $stride);
+            $decoded = '';
             for ($index = 0; $index < $stride; $index++) {
-                // Guarda en $left el resultado necesario para continuar la operacion.
-                $left = $index >= $channels ? $filtered[$index - $channels] : 0;
-                // Guarda en $up el resultado necesario para continuar la operacion.
-                $up = $previous[$index];
-                // Guarda en $upperLeft el resultado necesario para continuar la operacion.
-                $upperLeft = $index >= $channels ? $previous[$index - $channels] : 0;
-                // Guarda en $predictor el resultado necesario para continuar la operacion.
+                $left = $index >= $channels ? ord($decoded[$index - $channels]) : 0;
+                $up = ord($previous[$index]);
+                $upperLeft = $index >= $channels ? ord($previous[$index - $channels]) : 0;
+                $value = ord($filtered[$index]);
                 $predictor = match ($filter) {
                     1 => $left,
                     2 => $up,
@@ -1585,19 +1582,23 @@ final class ExportadorTabular
                     4 => $this->predictorPaeth($left, $up, $upperLeft),
                     default => 0,
                 };
-                $filtered[$index] = ($filtered[$index] + $predictor) & 255;
+                $decoded .= chr(($value + $predictor) & 255);
             }
+
+            $rgbRow = '';
+            $alphaRow = $channels === 4 ? '' : null;
             for ($pixel = 0; $pixel < $header['width']; $pixel++) {
-                // Guarda en $base el resultado necesario para continuar la operacion.
                 $base = $pixel * $channels;
-                $rgb .= chr($filtered[$base]).chr($filtered[$base + 1]).chr($filtered[$base + 2]);
-                // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
-                if ($alpha !== null) {
-                    $alpha .= chr($filtered[$base + 3]);
+                $rgbRow .= substr($decoded, $base, 3);
+                if ($alphaRow !== null) {
+                    $alphaRow .= $decoded[$base + 3];
                 }
             }
-            // Guarda en $previous el resultado necesario para continuar la operacion.
-            $previous = $filtered;
+            $rgb .= $rgbRow;
+            if ($alpha !== null && $alphaRow !== null) {
+                $alpha .= $alphaRow;
+            }
+            $previous = $decoded;
         }
 
         return ['width' => $header['width'], 'height' => $header['height'], 'rgb' => $rgb, 'alpha' => $alpha];

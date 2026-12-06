@@ -10,7 +10,7 @@ it('renderiza el catalogo publico con filtros facetados sin cambiar su ruta', fu
     $respuesta = $this->get(route('catalog.index'));
 
     $respuesta->assertOk()
-        ->assertSee('data-render-mode="api"', false)
+        ->assertSee('data-render-mode="hybrid"', false)
         ->assertSee('catalog-sidebar')
         ->assertSee('catalog-search-form');
 });
@@ -20,13 +20,13 @@ it('mantiene el shell independiente de los datos del catálogo', function (): vo
 
     $this->get(route('catalog.index'))
         ->assertOk()
-        ->assertSee('data-render-mode="api"', false)
-        ->assertDontSee($producto->nombre);
+        ->assertSee('data-render-mode="hybrid"', false)
+        ->assertSee($producto->nombre);
 
     $this->get(route('catalog.index', ['render' => 'html']))
         ->assertOk()
-        ->assertSee('data-render-mode="api"', false)
-        ->assertDontSee($producto->nombre);
+        ->assertSee('data-render-mode="hybrid"', false)
+        ->assertSee($producto->nombre);
 });
 
 it('acepta filtros dinamicos solo cuando la estructura EAV existe', function (): void {

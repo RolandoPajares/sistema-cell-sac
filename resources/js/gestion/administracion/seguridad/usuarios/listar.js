@@ -39,11 +39,6 @@
     });
 
     // Recorrido: usa forEach para procesar cada elemento y obtener o actualizar datos.
-    page.querySelectorAll('[data-open-user-edit]').forEach((button) => {
-        // Evento: escucha el evento click y ejecuta la funcion asociada cuando ocurre.
-        button.addEventListener('click', () => openDialog(document.querySelector(`#editar-usuario-${button.dataset.openUserEdit}`)));
-    });
-
     // Permite cerrar los diálogos mediante sus botones o al pulsar fuera de su contenido.
     // Recorrido: usa forEach para procesar cada elemento y obtener o actualizar datos.
     document.querySelectorAll('[data-close-user-dialog]').forEach((button) => {

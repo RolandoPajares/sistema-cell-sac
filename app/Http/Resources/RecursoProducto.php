@@ -16,7 +16,8 @@ class RecursoProducto extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        // Laravel serializa este arreglo como el objeto JSON de cada producto.
+        // Define las propiedades públicas que JavaScript recibirá para construir cada tarjeta.
+        // Evita exponer columnas internas del modelo que no necesita la vista pública.
         return [
             'id' => (int) $this->id,
             'brand' => $this->marca,
