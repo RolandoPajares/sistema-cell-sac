@@ -40,7 +40,7 @@ final class ServicioMinimizacionDatos
         $resultado = [];
 
         foreach ($datos as $clave => $valor) {
-            if (! in_array($clave, $permitidos, true)) {
+            if (! is_string($clave) || $this->esClaveSensible($clave) || ! in_array($clave, $permitidos, true)) {
                 continue;
             }
 
@@ -52,9 +52,21 @@ final class ServicioMinimizacionDatos
                 continue;
             }
 
-            $resultado[$clave] = is_string($valor) ? mb_substr($valor, 0, 500) : $valor;
+            $resultado[$clave] = is_string($valor) ? $this->limpiarTexto($valor) : $valor;
         }
 
         return $resultado;
+    }
+
+    private function esClaveSensible(string $clave): bool
+    {
+        return preg_match('~(?:password|contrase(?:na|\x{00f1}a)|secret|token|api[_-]?key|credential|authorization|cookie|session)~iu', $clave) === 1;
+    }
+
+    private function limpiarTexto(string $texto): string
+    {
+        $texto = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $texto) ?? '';
+
+        return mb_substr($texto, 0, 500);
     }
 }

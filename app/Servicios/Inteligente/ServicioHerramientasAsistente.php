@@ -55,11 +55,15 @@ final class ServicioHerramientasAsistente
             return ['ok' => false, 'mensaje' => 'Herramienta no disponible.'];
         }
 
+        if (array_diff(array_keys($argumentos), ['consulta']) !== [] || ! is_string($argumentos['consulta'] ?? null)) {
+            return ['ok' => false, 'mensaje' => 'Argumentos de herramienta no válidos.'];
+        }
+
         if (! Schema::hasTable('productos')) {
             return ['ok' => true, 'productos' => []];
         }
 
-        $consulta = trim(mb_substr((string) ($argumentos['consulta'] ?? ''), 0, 120));
+        $consulta = trim(mb_substr($argumentos['consulta'], 0, 120));
         try {
             $productos = $this->buscarProductos($consulta);
             // se cargan antes las caracteristicas y la categoria, porque el proyecto no deja cargarlas una por una
