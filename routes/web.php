@@ -174,6 +174,10 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/registrarse', [AutenticacionController::class, 'registerForm'])->name('register');
     // [POST /registrarse] Envía los datos para registrar una cuenta. Controlador: AutenticacionController::register(). Nombre: register.store. Límite de solicitudes (throttle).
     Route::post('/registrarse', [AutenticacionController::class, 'register'])->middleware('throttle:register')->name('register.store');
+    Route::get('/recuperar-contrasena', [AutenticacionController::class, 'requestPasswordResetForm'])->name('password.request');
+    Route::post('/recuperar-contrasena', [AutenticacionController::class, 'sendPasswordResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/restablecer-contrasena/{token}', [AutenticacionController::class, 'resetPasswordForm'])->name('password.reset');
+    Route::post('/restablecer-contrasena', [AutenticacionController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.update');
 });
 
 // [POST /cerrar-sesion] Solicita cerrar la sesión. Controlador: AutenticacionController::logout(). Nombre: logout.

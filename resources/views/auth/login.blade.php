@@ -79,7 +79,7 @@
                         <input type="checkbox" name="remember" value="1" {{ old('remember') ? 'checked' : '' }}>
                         <span>Recordarme</span>
                     </label>
-                    <a href="{{ route('pages.contact') }}#contact-name">¿Olvidaste tu contraseña?</a>
+                    <a href="{{ route('password.request') }}">¿Olvidaste tu contraseña?</a>
                 </div>
 
                 {{-- Botón de envío del formulario --}}

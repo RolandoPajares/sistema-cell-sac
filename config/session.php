@@ -47,7 +47,9 @@ return [
     |
     */
 
-    'encrypt' => env('SESSION_ENCRYPT', env('APP_ENV', 'production') === 'production'),
+    'encrypt' => env('APP_ENV', 'production') === 'testing'
+        ? (bool) env('SESSION_ENCRYPT', false)
+        : true,
 
     /*
     |--------------------------------------------------------------------------

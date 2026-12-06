@@ -10,6 +10,8 @@ use App\Models\Cuenta\UsuarioPerfilCampo;
 use App\Models\Inventario\MovimientoInventario;
 use App\Models\Seguridad\Rol;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\Passwords\CanResetPassword as CanResetPasswordTrait;
+use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,10 +30,10 @@ use Illuminate\Support\Facades\DB;
  *
  * La clase mantiene la responsabilidad que le corresponde dentro de la arquitectura actual.
  */
-class User extends Authenticatable
+class User extends Authenticatable implements CanResetPasswordContract
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use CanResetPasswordTrait, HasFactory, Notifiable;
 
     public const CREATED_AT = 'creado_en';
 
