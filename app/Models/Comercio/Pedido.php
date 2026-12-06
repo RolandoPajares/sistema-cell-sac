@@ -71,6 +71,14 @@ class Pedido extends Model
     }
 
     /**
+     * Recupera el envio operativo asociado al pedido.
+     */
+    public function shipment(): HasOne
+    {
+        return $this->hasOne(EnvioPedido::class, 'pedido_id');
+    }
+
+    /**
      * Ejecuta la operación wholesaleLogistics definida por la clase Pedido.
      *
      * @return HasOne Resultado de la operación.

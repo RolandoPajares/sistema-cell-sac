@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Comercio\Pedido;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class SeguimientoPedidoController extends Controller
@@ -27,8 +28,12 @@ class SeguimientoPedidoController extends Controller
         $orderId = preg_match('/^(?:#\s*)?(?:CELL|PED)\s*-\s*(\d+)$/i', $orderNumber, $matches) === 1
             ? $matches[1]
             : (ctype_digit($orderNumber) ? $orderNumber : null);
-        $order = Pedido::query()
-            ->with(['details.product', 'user'])
+        $query = Pedido::query()->with(['details.product', 'user']);
+        if (Schema::hasTable('envios_pedidos')) {
+            $query->with(['shipment.events' => static fn ($events) => $events->orderByDesc('ocurrido_en')->orderByDesc('id')]);
+        }
+
+        $order = $query
             ->whereKey($orderId === null ? 0 : (int) $orderId)
             ->where(function ($query) use ($validated): void {
                 $query->where('cliente_invitado_correo', $validated['correo'])
@@ -54,6 +59,9 @@ class SeguimientoPedidoController extends Controller
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
         abort_unless($order->usuario_id === null && hash_equals((string) $order->token_acceso_publico, hash('sha256', 'guest:'.$token)), 404);
         $order->load('details.product');
+        if (Schema::hasTable('envios_pedidos')) {
+            $order->load(['shipment.events' => static fn ($events) => $events->orderByDesc('ocurrido_en')->orderByDesc('id')]);
+        }
 
         // Devuelve la vista 'publico.comercio.seguimiento-invitado' con los datos preparados por este controlador.
         return view('publico.comercio.seguimiento-invitado', compact('order'));

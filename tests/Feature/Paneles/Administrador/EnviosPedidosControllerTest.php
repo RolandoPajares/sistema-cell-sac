@@ -5,6 +5,7 @@ use App\Servicios\Gestion\InventarioLogistica\EnviosEntregas\ServicioEnviosPedid
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\SpanishAccessFixture;
 
 /**
@@ -217,4 +218,21 @@ it('actualiza el estado, registra el evento y respeta la idempotencia externa', 
     expect($repeat->getKey())->toBe($event->getKey())
         ->and(DB::table('envios_pedidos')->where('id', $envioId)->value('estado'))->toBe('despachado')
         ->and(DB::table('eventos_envios_pedidos')->where('envio_pedido_id', $envioId)->where('identificador_externo', 'evento-001')->count())->toBe(1);
+});
+
+it('rechaza retrocesos de estado del envio despues del despacho', function (): void {
+    prepararEsquemaEnviosParaPrueba();
+    $organizacion = SpanishAccessFixture::organization();
+    $administrador = SpanishAccessFixture::user('administrador');
+    $envioId = crearEnvioParaPrueba($organizacion, 'ENV-TRANSICION-001', 'despachado');
+
+    expect(fn (): mixed => app(ServicioEnviosPedidos::class)->actualizarEstado(
+        EnvioPedido::query()->findOrFail($envioId),
+        ['estado' => 'preparando'],
+        $administrador,
+        '127.0.0.1',
+    ))->toThrow(HttpException::class);
+
+    expect(DB::table('envios_pedidos')->where('id', $envioId)->value('estado'))->toBe('despachado')
+        ->and(DB::table('eventos_envios_pedidos')->where('envio_pedido_id', $envioId)->count())->toBe(0);
 });
