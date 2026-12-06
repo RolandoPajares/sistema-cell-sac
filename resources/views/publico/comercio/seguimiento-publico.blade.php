@@ -4,21 +4,29 @@
 @section('body_class', 'pagina-seguimiento')
 
 @php
-$email = $order?->user?->correo ?: $order?->cliente_invitado_correo;
-$status = $order?->estado;
-$steps = [
-['label' => 'Confirmado', 'date' => $order?->creado_en?->format('d M')],
-['label' => 'Pago verificado', 'date' => $order?->creado_en?->format('d M')],
-['label' => 'En preparación', 'date' => in_array($status, ['En proceso', 'Enviado', 'Entregado'], true) ? $order?->creado_en?->format('d M') : null],
-['label' => 'En camino', 'date' => in_array($status, ['Enviado', 'Entregado'], true) ? $order?->creado_en?->format('d M') : null],
-['label' => 'Entregado', 'date' => $status === 'Entregado' ? $order?->creado_en?->format('d M') : null],
-];
-$activeStep = match ($status) {
-'Entregado' => 4,
-'Enviado' => 3,
-'En proceso' => 2,
-default => 1,
-};
+    $email = $order?->user?->correo ?: $order?->cliente_invitado_correo;
+    $shipment = $order?->relationLoaded('shipment') ? $order->getRelation('shipment') : null;
+    $events = $shipment?->eventos ?? collect();
+    $status = $shipment?->estado ?: $order?->estado;
+    $trackingCode = $shipment?->numero_seguimiento ?: $shipment?->codigo;
+    $destination = collect($shipment?->destino_historico ?? [])->filter()->values()->implode(', ');
+    $eventDate = static function (array $states) use ($events): ?string {
+        return $events->first(fn ($event): bool => in_array(mb_strtolower((string) $event->estado), $states, true))?->ocurrido_en?->format('d M');
+    };
+    $steps = [
+        ['label' => 'Confirmado', 'date' => $order?->creado_en?->format('d M')],
+        ['label' => 'Pago verificado', 'date' => $eventDate(['pago_verificado', 'pagado'])],
+        ['label' => 'En preparación', 'date' => $eventDate(['preparando', 'en_preparacion', 'en_proceso'])],
+        ['label' => 'En camino', 'date' => $eventDate(['despachado', 'en_transito', 'enviado'])],
+        ['label' => 'Entregado', 'date' => $shipment?->entregado_en?->format('d M') ?: $eventDate(['entregado'])],
+    ];
+    $normalizedStatus = mb_strtolower((string) $status);
+    $activeStep = match (true) {
+        in_array($normalizedStatus, ['entregado'], true) => 4,
+        in_array($normalizedStatus, ['despachado', 'en_transito', 'enviado'], true) => 3,
+        in_array($normalizedStatus, ['preparando', 'en_preparacion', 'en_proceso'], true) => 2,
+        default => 1,
+    };
 @endphp
 
 @section('content')
@@ -41,23 +49,26 @@ default => 1,
         <header class="seguimiento-result-header">
             <div>
                 <h2 id="pedido-titulo">Pedido #CELL-{{ str_pad((string) $order->id, 6, '0', STR_PAD_LEFT) }}</h2>
-                <p>Fecha estimada de entrega: {{ $status === 'Entregado' ? 'Pedido entregado' : 'En proceso de entrega' }}</p>
-            </div><span class="seguimiento-badge">{{ $status }}</span>
+                <p>Fecha estimada de entrega: {{ $shipment?->estimado_entrega_en?->format('d/m/Y') ?: '—' }}</p>
+            </div><span class="seguimiento-badge">{{ $status ?: '—' }}</span>
         </header>
-        <div class="seguimiento-steps" style="--seguimiento-progreso: {{ $activeStep * 20 }}%">@foreach ($steps as $index => $step)<div class="seguimiento-step {{ $index <= $activeStep ? 'is-active' : '' }}"><span class="seguimiento-step-icon">{{ $index < $activeStep || $status === 'Entregado' ? '✓' : ($index === $activeStep ? '→' : '○') }}</span><strong>{{ $step['label'] }}</strong><small>{{ $step['date'] ?: 'Pendiente' }}</small></div>@endforeach</div>
+        <div class="seguimiento-steps" style="--seguimiento-progreso: {{ $activeStep * 20 }}%">@foreach ($steps as $index => $step)<div class="seguimiento-step {{ $index <= $activeStep ? 'is-active' : '' }}"><span class="seguimiento-step-icon">{{ $index < $activeStep || $normalizedStatus === 'entregado' ? '✓' : ($index === $activeStep ? '→' : '○') }}</span><strong>{{ $step['label'] }}</strong><small>{{ $step['date'] ?: 'Pendiente' }}</small></div>@endforeach</div>
     </section>
     <div class="seguimiento-info-grid">
         <article>
             <h3>Historial de seguimiento</h3>
-            <p class="is-current">• {{ $status }}</p>
-            <p>✓ Pedido registrado</p>
-            <p>✓ Datos verificados</p>
+            @forelse ($events as $event)
+                <p class="{{ $loop->first ? 'is-current' : '' }}">{{ $loop->first ? '•' : '✓' }} {{ $event->descripcion ?: $event->estado }} — {{ $event->ocurrido_en?->format('d/m/Y H:i') ?: '—' }}</p>
+            @empty
+                <p class="is-current">• Sin eventos registrados</p>
+            @endforelse
         </article>
         <article>
             <h3>Información de envío</h3>
-            <p><strong>Transportista:</strong> Por confirmar</p>
+            <p><strong>Transportista:</strong> {{ $shipment?->transportista ?: '—' }}</p>
             <p><strong>Correo:</strong> {{ $email }}</p>
-            <p><strong>Destino:</strong> Bagua, Amazonas</p>
+            <p><strong>Código:</strong> {{ $trackingCode ?: '—' }}</p>
+            <p><strong>Destino:</strong> {{ $destination ?: '—' }}</p>
         </article>
         <article>
             <h3>Resumen de compra</h3>
