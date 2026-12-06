@@ -24,7 +24,7 @@ final class GuardarConfiguracionSistemaRequest extends FormRequest
             // Valida el campo 'alcance' con las reglas definidas en la instruccion siguiente.
             'alcance' => ['required', Rule::in(['global', 'sede'])],
             // Valida el campo 'sede_id' con las reglas definidas en la instruccion siguiente.
-            'sede_id' => ['nullable', 'integer', 'exists:sedes,id'],
+            'sede_id' => ['required_if:alcance,sede', 'nullable', 'integer', 'exists:sedes,id'],
             // Valida el campo 'configuracion' con las reglas definidas en la instruccion siguiente.
             'configuracion' => ['required', 'array'],
             // Valida el campo 'configuracion.nombre_sistema' con las reglas definidas en la instruccion siguiente.
