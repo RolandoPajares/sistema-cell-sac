@@ -42,7 +42,11 @@ final class ServicioImagenesWebp
             return $path;
         }
 
-        $source = $this->decodificar($imagen);
+        try {
+            $source = $this->decodificar($imagen);
+        } catch (RuntimeException) {
+            return $this->guardarOriginal($imagen, $directorio);
+        }
 
         try {
             imagealphablending($source, false);
@@ -73,7 +77,12 @@ final class ServicioImagenesWebp
             'image/jpeg' => 'imagecreatefromjpeg',
             'image/png' => 'imagecreatefrompng',
             'image/webp' => 'imagecreatefromwebp',
-            default => null,
+            default => match (strtolower($imagen->getClientOriginalExtension())) {
+                'jpg', 'jpeg' => 'imagecreatefromjpeg',
+                'png' => 'imagecreatefrompng',
+                'webp' => 'imagecreatefromwebp',
+                default => null,
+            },
         };
 
         if ($decoder === null || ! function_exists($decoder)) {
@@ -86,5 +95,16 @@ final class ServicioImagenesWebp
         }
 
         return $source;
+    }
+
+    private function guardarOriginal(UploadedFile $imagen, string $directorio): string
+    {
+        $path = $imagen->store($directorio, 'public');
+
+        if (! is_string($path) || $path === '') {
+            throw new RuntimeException('No se pudo guardar la imagen del producto.');
+        }
+
+        return $path;
     }
 }

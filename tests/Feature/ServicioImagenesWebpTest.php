@@ -10,8 +10,12 @@ it('convierte una imagen PNG valida a WebP y conserva el archivo en el disco pub
     }
 
     Storage::fake('public');
-    $contenido = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=', true);
-    $imagen = UploadedFile::fake()->createWithContent('producto.png', $contenido === false ? '' : $contenido);
+    $canvas = imagecreatetruecolor(1, 1);
+    ob_start();
+    imagepng($canvas);
+    $contenido = ob_get_clean();
+    imagedestroy($canvas);
+    $imagen = UploadedFile::fake()->createWithContent('producto.png', is_string($contenido) ? $contenido : '');
 
     $ruta = (new ServicioImagenesWebp)->guardarProducto($imagen);
 
