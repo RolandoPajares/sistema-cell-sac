@@ -366,3 +366,21 @@ it('compara dos posiciones de la última lista y pide aclaración si no identifi
         ->assertJsonMissingPath('respuesta.comparacion');
     expect($respuesta->json('respuesta.mensaje'))->toContain('dos celulares distintos');
 });
+
+it('resuelve la disponibilidad del catalogo del asistente en una consulta agrupada', function (): void {
+    $categoria = Categoria::factory()->create(['nombre' => 'Celulares']);
+    Producto::factory()->count(3)->create(['categoria_id' => $categoria->id, 'nombre' => 'Celular agrupado QA']);
+    $consultasDisponibilidad = 0;
+
+    DB::listen(function ($query) use (&$consultasDisponibilidad): void {
+        if (str_contains(strtolower($query->sql), 'from "existencias_almacen" as "existencia"')) {
+            $consultasDisponibilidad++;
+        }
+    });
+
+    $this->postJson(route('assistant.ask'), ['consulta' => 'Celular agrupado QA'])
+        ->assertOk()
+        ->assertJsonCount(3, 'respuesta.productos');
+
+    expect($consultasDisponibilidad)->toBe(1);
+});
