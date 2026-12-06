@@ -92,7 +92,7 @@ $env:DB_URL=''
 php artisan test --compact
 ```
 
-Resultado de verificación local: 399 pruebas ejecutadas, 380 aprobadas, 0 fallidas y 19 omitidas en el modo SQLite, con 7.737 aserciones. Las 10 pruebas MariaDB aisladas focalizadas no se declaran aprobadas en esta ronda porque Windows rechazó la creación del named pipe temporal con `Acceso denegado`; la instancia real no fue modificada. La cobertura PHP se midió con Xdebug 3.5.3 en PHP 8.5.12 aislado: 73,01 % de líneas, 57,93 % de métodos y 71,88 % de elementos; la cobertura de ramas se mantiene pendiente de la medición dedicada. Las verificaciones MariaDB deben usar una instancia temporal y no modificar la base MariaDB real.
+Resultado de verificación local: 399 pruebas ejecutadas, 379 aprobadas, 0 fallidas y 20 omitidas en el modo SQLite, con 7.736 aserciones. Las 10 pruebas MariaDB aisladas focalizadas aprobaron aparte, con 10 aprobadas y 140 aserciones, usando MariaDB 10.4.32, `skip_networking=1`, named pipe y datos sintéticos. La conversión Laravel PNG→WebP aprobó con el runtime independiente PHP 8.5.13 y GD/WebP habilitado; permanecen omitidos únicamente los dos casos específicos del fallback sin GD y las ocho pruebas RBAC fuera de alcance. La instancia real no fue modificada.
 
 El build frontend oficial (`npm run build`) finaliza correctamente con Vite 8.3.3. Mantiene únicamente advertencias no bloqueantes sobre tres recursos WebP legacy resueltos en runtime; el módulo de menú se excluye del cargador dinámico porque ya se carga estáticamente en el layout público.
 

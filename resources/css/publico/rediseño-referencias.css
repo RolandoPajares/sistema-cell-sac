@@ -1058,6 +1058,8 @@ body.modulo-autenticacion .auth-register-page [hidden] {
     }
 
     .auth-reference__inner {
+        width: 100%;
+        max-width: none;
         grid-template-columns: minmax(0, 1fr);
         gap: 24px;
         padding: 24px 16px 48px;
@@ -1072,6 +1074,9 @@ body.modulo-autenticacion .auth-register-page [hidden] {
 
     body.modulo-autenticacion .auth-reference__inner > .auth-wrap {
         order: -1;
+        width: calc(100vw - 64px) !important;
+        max-width: calc(100vw - 64px) !important;
+        box-sizing: border-box;
         padding: clamp(16px, 5vw, 28px);
     }
 
@@ -1090,11 +1095,37 @@ body.modulo-autenticacion .auth-register-page [hidden] {
     }
 
     body.modulo-autenticacion .auth-reference__options {
+        width: 100%;
+        min-width: 0;
         flex-wrap: wrap;
+    }
+
+    body.modulo-autenticacion .auth-reference__options a {
+        flex: 0 0 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        text-align: left;
+        white-space: normal;
     }
 
     .auth-reference__secure > div {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: calc(100% - 64px);
+        min-width: 0;
+        margin-right: auto;
+        margin-left: auto;
         overflow-wrap: anywhere;
+    }
+
+    .auth-reference__secure,
+    .auth-reference__secure small {
+        min-width: 0;
+    }
+}
+
+@media (max-width: 600px) {
+    body.modulo-autenticacion .auth-reference__secure > div {
+        width: calc(100% - 120px);
     }
 }

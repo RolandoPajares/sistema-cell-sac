@@ -2,7 +2,7 @@
 
 - [ ] Git/work tree sano y versión etiquetada.
 - [x] PHPUnit/Pest ejecutado y resultados registrados: 397 pruebas, 0 fallos; 19 omisiones documentadas.
-- [ ] SQL/migraciones reproducibles en MariaDB aislada: pendiente; Windows rechazó el named pipe temporal con `Acceso denegado`.
+- [x] SQL/migraciones reproducibles en MariaDB aislada: 10 pruebas aprobadas, 140 aserciones, MariaDB 10.4.32 temporal, named pipe y esquema completo.
 - [ ] APP_DEBUG=false, secretos protegidos y HTTPS.
   Evidencia local: `APP_DEBUG=false` fue validado por `technology:preflight --strict`; HTTPS, secretos de producción y servidor externo siguen pendientes.
 - [x] RBAC/IDOR/CSRF/uploads/exports verificados dentro del alcance local.
