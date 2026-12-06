@@ -1,9 +1,11 @@
 <?php
 
+use App\Mail\ConfirmacionMensajeContacto;
 use App\Models\Catalogo\Categoria;
 use App\Models\Catalogo\Producto;
 use App\Models\Comunicacion\MensajeContacto;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use Tests\SpanishAccessFixture;
 
 it('exposes the public modules migrated from the legacy application', function () {
@@ -32,6 +34,29 @@ it('stores contact requests through the Laravel service flow', function () {
         'contacto' => 'cliente@example.test',
         'estado' => 'Nuevo',
     ]);
+});
+
+it('queues contact confirmation only for email contacts', function (): void {
+    Mail::fake();
+
+    $this->post(route('pages.contact.store'), [
+        'nombre' => 'Cliente con correo',
+        'contacto' => 'correo@example.test',
+        'mensaje' => 'Consulta con confirmación.',
+    ])->assertRedirect();
+
+    Mail::assertQueued(ConfirmacionMensajeContacto::class, function (ConfirmacionMensajeContacto $mail): bool {
+        return $mail->nombre === 'Cliente con correo'
+            && $mail->mensaje === 'Consulta con confirmación.';
+    });
+
+    $this->post(route('pages.contact.store'), [
+        'nombre' => 'Cliente telefónico',
+        'contacto' => '+51999999999',
+        'mensaje' => 'Consulta sin correo.',
+    ])->assertRedirect();
+
+    Mail::assertQueuedCount(1);
 });
 
 it('calculates an optimizer proposal from active catalog stock', function () {
