@@ -92,9 +92,11 @@ $env:DB_URL=''
 php artisan test --compact
 ```
 
-Resultado de verificación local: 395 pruebas ejecutadas, 377 aprobadas, 0 fallidas y 18 omitidas en el modo SQLite, con 7.727 aserciones. Después de la actualización de dependencias se ejecutaron además las 10 pruebas MariaDB aisladas focalizadas, con 10 aprobadas, 0 fallidas y 140 aserciones. La cobertura PHP se midió con Xdebug 3.5.3 en PHP 8.5.12 aislado: 73,01 % de líneas, 57,93 % de métodos y 71,88 % de elementos; la cobertura de ramas se mantiene pendiente de la medición dedicada. Las verificaciones MariaDB usan una instancia temporal y no modifican la base MariaDB real.
+Resultado de verificación local: 399 pruebas ejecutadas, 380 aprobadas, 0 fallidas y 19 omitidas en el modo SQLite, con 7.737 aserciones. Las 10 pruebas MariaDB aisladas focalizadas no se declaran aprobadas en esta ronda porque Windows rechazó la creación del named pipe temporal con `Acceso denegado`; la instancia real no fue modificada. La cobertura PHP se midió con Xdebug 3.5.3 en PHP 8.5.12 aislado: 73,01 % de líneas, 57,93 % de métodos y 71,88 % de elementos; la cobertura de ramas se mantiene pendiente de la medición dedicada. Las verificaciones MariaDB deben usar una instancia temporal y no modificar la base MariaDB real.
 
 El build frontend oficial (`npm run build`) finaliza correctamente con Vite 8.3.3. Mantiene únicamente advertencias no bloqueantes sobre tres recursos WebP legacy resueltos en runtime; el módulo de menú se excluye del cargador dinámico porque ya se carga estáticamente en el layout público.
+
+Smoke HTTP local verificado: inicio, catálogo, `robots.txt`, `sitemap.xml` y `api/v1/catalogo?per_page=3` respondieron `200`; las respuestas HTML, XML y JSON conservaron sus tipos de contenido esperados.
 
 La auditoría vigente de dependencias no reporta vulnerabilidades conocidas: `composer audit --locked` y `npm audit` finalizaron sin avisos. Laravel fue actualizado de `v13.35.0` a `v13.45.0`; Pest, PHPUnit y Symfony YAML también se actualizaron a versiones corregidas compatibles. La cobertura se midió en un runtime PHP 8.5.12 aislado con Xdebug y ZIP habilitado; no se alteró la base real. La instancia MariaDB aislada se inicia únicamente durante las verificaciones autorizadas; la instancia real de XAMPP no se modifica.
 
