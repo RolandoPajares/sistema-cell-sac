@@ -24,6 +24,17 @@ final class AgregarEncabezadosSeguridad
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
+        $response->headers->set('X-Download-Options', 'noopen');
+
+        $contentSecurityPolicy = (string) config('security.content_security_policy', '');
+        if ($contentSecurityPolicy !== '') {
+            $header = config('security.content_security_policy_report_only', false)
+                ? 'Content-Security-Policy-Report-Only'
+                : 'Content-Security-Policy';
+
+            $response->headers->set($header, $contentSecurityPolicy);
+        }
 
         if (app()->isProduction() && $request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
