@@ -33,6 +33,10 @@ final class ServicioImagenesWebp
     private function guardar(UploadedFile $imagen, string $directorio): string
     {
         if (! function_exists('imagewebp')) {
+            if (config('app.env') === 'production') {
+                throw new RuntimeException('La producción requiere GD con soporte WebP para cargar imágenes comerciales.');
+            }
+
             $path = $imagen->store($directorio, 'public');
 
             if (! is_string($path) || $path === '') {

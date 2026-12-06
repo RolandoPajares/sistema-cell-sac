@@ -17,8 +17,8 @@ class CaracteristicaProducto extends Model
 
     // Define los campos que pueden asignarse de forma masiva desde formularios o servicios.
     protected $fillable = ['producto_id',
-                             'nombre', 
-                             'valor'];
+        'nombre',
+        'valor'];
 
     public $timestamps = false;
 

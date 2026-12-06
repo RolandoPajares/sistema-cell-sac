@@ -2,6 +2,7 @@
 
 use App\Servicios\Compartidos\Imagenes\ServicioImagenesWebp;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
 
 it('convierte una imagen PNG valida a WebP y conserva el archivo en el disco publico', function (): void {
@@ -36,4 +37,17 @@ it('mantiene el flujo de almacenamiento cuando GD no está disponible', function
 
     expect($ruta)->toStartWith('productos/');
     Storage::disk('public')->assertExists($ruta);
+});
+
+it('rejects the image fallback in production without WebP support', function (): void {
+    if (function_exists('imagewebp')) {
+        $this->markTestSkipped('This case only applies to runtimes without GD WebP support.');
+    }
+
+    Config::set('app.env', 'production');
+    Storage::fake('public');
+    $imagen = UploadedFile::fake()->create('producto.png', 10, 'image/png');
+
+    expect(fn (): string => (new ServicioImagenesWebp)->guardarProducto($imagen))
+        ->toThrow(RuntimeException::class, 'La producción requiere GD con soporte WebP');
 });
