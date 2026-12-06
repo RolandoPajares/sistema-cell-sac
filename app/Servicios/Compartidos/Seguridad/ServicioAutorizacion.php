@@ -351,6 +351,19 @@ final class ServicioAutorizacion
 
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if ($ownerId === (int) $user->getKey() && $this->tienePermisoEnAlcance($user, $permissionCode, 'propio')) {
+            if ($companyId !== null) {
+                $companyQuery = DB::table('empresas')->where('empresas.id', $companyId)->where('empresas.activo', true);
+
+                if ($siteId !== null) {
+                    $companyQuery
+                        ->join('sedes', 'sedes.empresa_id', '=', 'empresas.id')
+                        ->where('sedes.id', $siteId)
+                        ->where('sedes.activa', true);
+                }
+
+                return $companyQuery->exists();
+            }
+
             return true;
         }
 
@@ -489,11 +502,38 @@ final class ServicioAutorizacion
 
             // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
             if ($hasOwnScope && $ownerColumn !== null) {
-                // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
+                $ownerScope = function (Builder $ownerQuery) use ($table, $ownerColumn, $user): void {
+                    $ownerQuery->where($table.'.'.$ownerColumn, $user->getKey());
+
+                    if (Schema::hasColumn($table, 'empresa_id')) {
+                        $ownerQuery->whereExists(function ($companyQuery) use ($table): void {
+                            $companyQuery->selectRaw('1')
+                                ->from('empresas as scope_empresas')
+                                ->whereColumn('scope_empresas.id', $table.'.empresa_id')
+                                ->where('scope_empresas.activo', true);
+                        });
+                    }
+
+                    if (Schema::hasColumn($table, 'sede_id')) {
+                        $ownerQuery->where(function (Builder $locationQuery) use ($table): void {
+                            $locationQuery->whereNull($table.'.sede_id')
+                                ->orWhereExists(function ($siteQuery) use ($table): void {
+                                    $siteQuery->selectRaw('1')
+                                        ->from('sedes as scope_owner_sedes')
+                                        ->join('empresas as scope_owner_empresas', 'scope_owner_empresas.id', '=', 'scope_owner_sedes.empresa_id')
+                                        ->whereColumn('scope_owner_sedes.id', $table.'.sede_id')
+                                        ->where('scope_owner_sedes.activa', true)
+                                        ->where('scope_owner_empresas.activo', true)
+                                        ->whereColumn('scope_owner_empresas.id', $table.'.empresa_id');
+                                });
+                        });
+                    }
+                };
+
                 if ($siteIds !== []) {
-                    $scopedQuery->orWhere($table.'.'.$ownerColumn, $user->getKey());
+                    $scopedQuery->orWhere($ownerScope);
                 } else {
-                    $scopedQuery->where($table.'.'.$ownerColumn, $user->getKey());
+                    $scopedQuery->where($ownerScope);
                 }
             }
         });

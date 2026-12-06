@@ -1129,3 +1129,30 @@ body.modulo-autenticacion .auth-register-page [hidden] {
         width: calc(100% - 120px);
     }
 }
+
+/* Evita que el formulario de autenticación exceda el viewport en móviles estrechos. */
+@media (max-width: 600px) {
+    body.modulo-autenticacion {
+        overflow-x: hidden;
+    }
+
+    body.modulo-autenticacion .auth-reference__inner > .auth-wrap {
+        width: min(100%, calc(100vw - 32px)) !important;
+        max-width: calc(100vw - 32px) !important;
+    }
+
+    body.modulo-autenticacion .auth-wrap h2,
+    body.modulo-autenticacion .auth-wrap form,
+    body.modulo-autenticacion .auth-wrap .form-group,
+    body.modulo-autenticacion .auth-password-field,
+    body.modulo-autenticacion .auth-wrap .input,
+    body.modulo-autenticacion .auth-reference__register {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    body.modulo-autenticacion .auth-reference__register {
+        white-space: normal;
+    }
+}
