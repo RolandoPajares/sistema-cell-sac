@@ -48,11 +48,18 @@ if ($Action -eq 'Start') {
     }
 
     $server = Get-ServerExecutable -BasePath $MariaDbRoot
+    $existingXampp = Get-Process -Name 'mysqld' -ErrorAction SilentlyContinue | Where-Object {
+        $_.Path -match '(?i)(xampp|htdocs|sistema-cell-sac)'
+    }
+    if ($existingXampp) {
+        throw 'Se detectó mysqld.exe de XAMPP; no se inicia QA mientras exista un riesgo de selección incorrecta.'
+    }
+
     $id = [Guid]::NewGuid().ToString('N')
-    $Root = Assert-IsolatedPath -Path (Join-Path ([System.IO.Path]::GetTempPath()) "technology-cell-mariadb-qa-$id")
-    $data = Join-Path $Root 'data'
-    $pipe = "tc_qa_$id"
-    $database = "technology_cell_qa_$id"
+    $Root = Assert-IsolatedPath -Path (Join-Path ([System.IO.Path]::GetTempPath()) "technology_cell_ventas_pipe_$id")
+    $data = Join-Path $Root 'datos'
+    $pipe = "tc_ventas_$id"
+    $database = "tc_ventas_laravel_qa$id"
     New-Item -ItemType Directory -Path $data -Force | Out-Null
 
     $initializer = Join-Path $MariaDbRoot 'bin\mariadb-install-db.exe'
@@ -63,18 +70,13 @@ if ($Action -eq 'Start') {
         throw "No se encontró un inicializador de sistema MariaDB en $MariaDbRoot"
     }
 
-    & $initializer "--datadir=$data" '--skip-test-db' '--password=' 2>&1 | Out-Host
+    & $initializer "--datadir=$data" '--password=' '--skip-networking' "--socket=$pipe" 2>&1 | Out-Host
     if ($LASTEXITCODE -ne 0) {
         throw "La inicialización MariaDB falló con código $LASTEXITCODE"
     }
 
     $config = Join-Path $Root 'my.ini'
     @("[mysqld]", "basedir=$MariaDbRoot", "datadir=$data", 'skip_networking=1', "socket=$pipe", 'bind-address=127.0.0.1', 'skip-name-resolve', 'innodb_flush_log_at_trx_commit=1', 'sync_binlog=1') | Set-Content -LiteralPath $config -Encoding UTF8
-
-    $existingXampp = Get-CimInstance Win32_Process -Filter "Name = 'mysqld.exe'" | Where-Object { $_.ExecutablePath -match '(?i)xampp' }
-    if ($existingXampp) {
-        throw 'Se detectó mysqld.exe de XAMPP; no se inicia QA mientras exista un riesgo de selección incorrecta.'
-    }
 
     $process = Start-Process -FilePath $server -ArgumentList "--defaults-file=$config", '--console' -PassThru -WindowStyle Hidden
     [pscustomobject]@{ Root = $Root; Config = $config; Data = $data; Pipe = $pipe; Database = $database; ProcessId = $process.Id; Server = $server } | ConvertTo-Json -Compress
