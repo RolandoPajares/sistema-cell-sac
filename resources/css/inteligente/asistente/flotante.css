@@ -30,7 +30,6 @@
     text-align: left;
     touch-action: none;
 }
-.assistant-float-launcher:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0, 91, 201, .34); }
 /* Aplica estos estilos al bloque '.assistant-float-launcher-icon, .assistant-float-avatar'. */
 .assistant-float-launcher-icon, .assistant-float-avatar {
     display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px;
