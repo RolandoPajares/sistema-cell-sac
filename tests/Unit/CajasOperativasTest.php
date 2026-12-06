@@ -198,6 +198,7 @@ test('lista y filtra únicamente las cajas visibles por sede', function (): void
     DB::table('sedes')->insert(['id' => 3, 'empresa_id' => 1, 'codigo' => 'ARE', 'nombre' => 'Arequipa', 'activa' => true]);
     Caja::factory()->create(['sede_id' => 1, 'codigo' => 'CAJA-01', 'nombre' => 'Principal']);
     Caja::factory()->create(['sede_id' => 3, 'codigo' => 'CAJA-03', 'nombre' => 'Externa']);
+    DB::table('roles')->where('id', 1)->update(['alcance_permitido' => 'sede']);
     DB::table('roles_permisos')->where('permiso_id', 3)->update(['alcance' => 'sede']);
     DB::table('usuarios_sedes_roles')->insert(['usuario_id' => 7, 'sede_id' => 1, 'rol_id' => 1, 'activo' => true]);
 

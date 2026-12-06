@@ -1,0 +1,67 @@
+name: Quality gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: PHP, JavaScript and security checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, fileinfo, pdo_sqlite, pdo_mysql, gd
+          coverage: xdebug
+          tools: composer:v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Prepare test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan config:clear
+
+      - name: Audit PHP dependencies
+        run: composer audit --locked --format=plain
+
+      - name: Audit JavaScript dependencies
+        run: npm audit --audit-level=high
+
+      - name: Run automated tests
+        run: php artisan test --compact
+
+      - name: Measure PHP coverage
+        run: |
+          mkdir -p coverage
+          php artisan test --branch-coverage --coverage-text --coverage-clover=coverage/clover.xml
+
+      - name: Upload PHP coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: php-coverage
+          path: coverage/clover.xml
+          if-no-files-found: error
+
+      - name: Build frontend assets
+        run: npm run build

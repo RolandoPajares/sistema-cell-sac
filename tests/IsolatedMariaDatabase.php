@@ -53,8 +53,8 @@ final class IsolatedMariaDatabase
 
         $pdo = new PDO('mysql:host=.;port=1;unix_socket=\\\\.\\pipe\\'.$pipe.';dbname='.$database.';charset=utf8mb4', 'root', '', [PDO::ATTR_TIMEOUT => 1]);
         $tables = $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '".$database."' AND TABLE_TYPE = 'BASE TABLE'")->fetchColumn();
-        if ((int) $tables !== 97) {
-            throw new RuntimeException('El SQL aislado no produjo las 97 tablas esperadas.');
+        if ((int) $tables !== 100) {
+            throw new RuntimeException('El SQL aislado no produjo las 100 tablas esperadas.');
         }
 
         return [$pdo, $database];

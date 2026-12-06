@@ -89,6 +89,7 @@ use Illuminate\Support\Facades\Route;
 // Rutas públicas de la aplicación.
 // [GET /] Muestra la página de inicio de la tienda. Controlador: InicioController::__invoke(). Nombre: home.
 Route::get('/', InicioController::class)->name('home');
+Route::get('/sitemap.xml', [PaginaController::class, 'sitemap'])->name('seo.sitemap');
 // [GET /catalogo] Abre el catálogo de productos. Controlador: CatalogoController::index(). Nombre: catalog.index.
 // El GET inicial entrega el shell Blade; JavaScript solicita luego los productos a la API.
 Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalog.index');

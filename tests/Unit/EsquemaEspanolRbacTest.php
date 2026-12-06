@@ -1997,7 +1997,7 @@ it('shows operational warehouse availability in the public catalog and API witho
     ]);
 
     $this->get(route('catalog.index', ['render' => 'html']))->assertOk()
-        ->assertSee('data-render-mode="api"', false)
+        ->assertSee('data-render-mode="hybrid"', false)
         ->assertSee('data-catalog-api-url', false)
         ->assertSee('catalog-product-template', false);
     $this->getJson(route('api.v1.catalog.index'))->assertOk()

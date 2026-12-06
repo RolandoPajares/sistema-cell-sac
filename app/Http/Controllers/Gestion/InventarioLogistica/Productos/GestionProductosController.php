@@ -20,6 +20,7 @@ use App\Models\Organizacion\Empresa;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Exportacion\ExportadorTabular;
+use App\Servicios\Compartidos\Imagenes\ServicioImagenesWebp;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use App\Servicios\Gestion\InventarioLogistica\Productos\ServicioConfiguracionTienda;
 use App\Servicios\Gestion\InventarioLogistica\Productos\ServicioGestionProductos;
@@ -620,6 +621,7 @@ class GestionProductosController extends Controller
     public function store(
         GuardarProductoRequest $request,
         ServicioGestionProductos $productos,
+        ServicioImagenesWebp $imagenes,
     ): RedirectResponse {
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $validated = $request->validated();
@@ -633,9 +635,7 @@ class GestionProductosController extends Controller
         // Comprueba la condicion $request->hasFile('imagen') antes de ejecutar este bloque.
         if ($request->hasFile('imagen')) {
             // Guarda en $rutaImagenGuardada el resultado necesario para continuar esta operacion.
-            $rutaImagenGuardada = $request->file('imagen')->store('productos', 'public');
-            // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-            abort_if($rutaImagenGuardada === false, 500, 'No se pudo guardar la imagen del producto.');
+            $rutaImagenGuardada = $imagenes->guardarProducto($request->file('imagen'));
             $data['url_imagen'] = 'storage/'.$rutaImagenGuardada;
         }
 
@@ -667,7 +667,7 @@ class GestionProductosController extends Controller
      * @param  mixed  $productos  Parámetro recibido por la operación.
      * @return RedirectResponse Resultado de la operación.
      */
-    public function update(ActualizarProductoRequest $request, Producto $product, ServicioGestionProductos $productos): RedirectResponse
+    public function update(ActualizarProductoRequest $request, Producto $product, ServicioGestionProductos $productos, ServicioImagenesWebp $imagenes): RedirectResponse
     {
         // Solicita al servicio o dependencia la operacion indicada en esta instruccion.
         $this->authorize('update', $product);
@@ -683,9 +683,7 @@ class GestionProductosController extends Controller
         // Comprueba la condicion $request->hasFile('imagen') antes de ejecutar este bloque.
         if ($request->hasFile('imagen')) {
             // Guarda en $rutaImagenGuardada el resultado necesario para continuar esta operacion.
-            $rutaImagenGuardada = $request->file('imagen')->store('productos', 'public');
-            // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-            abort_if($rutaImagenGuardada === false, 500, 'No se pudo guardar la imagen del producto.');
+            $rutaImagenGuardada = $imagenes->guardarProducto($request->file('imagen'));
             $data['url_imagen'] = 'storage/'.$rutaImagenGuardada;
         }
 

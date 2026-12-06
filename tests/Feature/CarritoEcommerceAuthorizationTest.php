@@ -110,7 +110,7 @@ it('permite a un invitado modificar su carrito por json', function (): void {
 it('expone al invitado el shell asincrono del catalogo y el contrato de carrito', function (): void {
     $this->get(route('catalog.index', ['render' => 'html']))
         ->assertOk()
-        ->assertSee('data-render-mode="api"', false)
+        ->assertSee('data-render-mode="hybrid"', false)
         ->assertSee('data-cart-url-template', false)
         ->assertSee('data-login-url', false)
         ->assertSee('catalog-product-template', false);

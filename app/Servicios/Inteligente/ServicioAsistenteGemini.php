@@ -90,6 +90,5 @@ PROMPT;
     {
         return preg_match('~<\?php|api[_ -]?key|secret|password|contrase(?:ña|na)|\.env|select\s+.+\s+from|routes[/\\\\]|(?:app|resources)[/\\\\](?:Http|js)~iu', $texto) === 1;
 
-        return preg_match('/<\?php|api[_ -]?key|secret|password|contrase(?:ña|na)|\.env|select\s+.+\s+from|routes[\\\/]|(app|resources)[\\\/]((Http|js))/i', $texto) === 1;
     }
 }

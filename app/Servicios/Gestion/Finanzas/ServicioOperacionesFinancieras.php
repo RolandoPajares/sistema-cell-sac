@@ -224,8 +224,6 @@ class ServicioOperacionesFinancieras
     {
         // Guarda en $permission el resultado necesario para continuar la operacion.
         $permission = 'gestion.pagos.actualizar';
-        // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_unless($this->authorization->allowsGlobal($actor, 'gestion.seguridad.consultar'), 403);
         $this->authorization->assertAllowed($actor, $permission);
         // Guarda en $countedCents el resultado necesario para continuar la operacion.
         $countedCents = $this->centimos($countedAmount);

@@ -81,6 +81,8 @@ Sistema web de gestión comercial e inventario para una empresa de tecnología y
 
 ## Pruebas
 
+El SQL de referencia declara 102 objetos `CREATE`: 100 tablas base y 2 vistas. Incluye las tablas de campos dinámicos de perfil y las columnas de checkout invitado que consumen los servicios actuales. Las vistas usan `SQL SECURITY INVOKER` para no depender de una cuenta `DEFINER` local inexistente; la importación y consulta fueron verificadas en MariaDB 10.4.32 temporal.
+
 Las pruebas usan SQLite en memoria. En Windows, si el entorno tiene una variable `DB_CONNECTION` externa, ejecutar:
 
 ```powershell
@@ -90,11 +92,15 @@ $env:DB_URL=''
 php artisan test --compact
 ```
 
-Resultado de verificación local: 371 pruebas ejecutadas, 353 aprobadas, 0 fallidas y 18 omitidas porque requieren una instancia MariaDB aislada independiente. La cobertura no pudo medirse porque el entorno no tiene Xdebug ni PCOV. La ejecución usa una base SQLite temporal y no modifica la base MariaDB real.
+Resultado de verificación local: 395 pruebas ejecutadas, 377 aprobadas, 0 fallidas y 18 omitidas en el modo SQLite, con 7.727 aserciones. Después de la actualización de dependencias se ejecutaron además las 10 pruebas MariaDB aisladas focalizadas, con 10 aprobadas, 0 fallidas y 140 aserciones. La cobertura PHP se midió con Xdebug 3.5.3 en PHP 8.5.12 aislado: 73,01 % de líneas, 57,93 % de métodos y 71,88 % de elementos; la cobertura de ramas se mantiene pendiente de la medición dedicada. Las verificaciones MariaDB usan una instancia temporal y no modifican la base MariaDB real.
 
-El build frontend oficial (`npm run build`) finaliza correctamente con Vite 8.3.3. Mantiene advertencias no bloqueantes sobre tres recursos legacy resueltos en runtime y una importación dinámica/estática redundante del módulo de menú.
+El build frontend oficial (`npm run build`) finaliza correctamente con Vite 8.3.3. Mantiene únicamente advertencias no bloqueantes sobre tres recursos WebP legacy resueltos en runtime; el módulo de menú se excluye del cargador dinámico porque ya se carga estáticamente en el layout público.
 
-La auditoría de dependencias JavaScript (npm audit --omit=dev --audit-level=high) no reporta vulnerabilidades. composer audit reporta vulnerabilidades pendientes en dependencias PHP; la actualización requiere validar compatibilidad y ejecutar una actualización controlada de composer.lock. En el entorno de verificación actual no hay una instancia MariaDB escuchando en el puerto 3306.
+La auditoría vigente de dependencias no reporta vulnerabilidades conocidas: `composer audit --locked` y `npm audit` finalizaron sin avisos. Laravel fue actualizado de `v13.35.0` a `v13.45.0`; Pest, PHPUnit y Symfony YAML también se actualizaron a versiones corregidas compatibles. La cobertura se midió en un runtime PHP 8.5.12 aislado con Xdebug y ZIP habilitado; no se alteró la base real. La instancia MariaDB aislada se inicia únicamente durante las verificaciones autorizadas; la instancia real de XAMPP no se modifica.
+
+El control reproducible de calidad está definido en `.github/workflows/quality.yml`: instala las dependencias bloqueadas, ejecuta `composer audit`, `npm audit`, la suite Laravel, una medición PHP con Xdebug y el build Vite. Las pruebas específicas de MariaDB se ejecutan aparte sobre una instancia aislada autorizada, porque no deben conectarse a una base de datos real desde CI.
+
+El endpoint SEO `GET /sitemap.xml` genera un sitemap XML con las páginas públicas y los productos activos; su contrato está cubierto por `tests/Feature/SeoPublicoTest.php`.
 
 ## Flujo recomendado para la demostración
 

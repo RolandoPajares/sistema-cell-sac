@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Publico\Paginas;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Publico\Paginas\GuardarMensajeContactoRequest;
+use App\Models\Catalogo\Producto;
 use App\Servicios\Publico\Paginas\ServicioContacto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
@@ -88,6 +90,38 @@ class PaginaController extends Controller
     {
         // Devuelve la vista 'publico.paginas.preguntas-frecuentes' con los datos preparados por este controlador.
         return view('publico.paginas.preguntas-frecuentes');
+    }
+
+    /**
+     * Genera el mapa XML de las páginas públicas y productos activos.
+     */
+    public function sitemap(): Response
+    {
+        $entries = collect([
+            ['loc' => route('home'), 'lastmod' => null],
+            ['loc' => route('catalog.index'), 'lastmod' => null],
+            ['loc' => route('recommendations'), 'lastmod' => null],
+            ['loc' => route('pages.about'), 'lastmod' => null],
+            ['loc' => route('pages.contact'), 'lastmod' => null],
+            ['loc' => route('pages.claims'), 'lastmod' => null],
+            ['loc' => route('pages.privacy'), 'lastmod' => null],
+            ['loc' => route('pages.terms'), 'lastmod' => null],
+            ['loc' => route('pages.faq'), 'lastmod' => null],
+        ])->merge(
+            Producto::query()
+                ->active()
+                ->select(['id', 'creado_en'])
+                ->orderBy('id')
+                ->get()
+                ->map(fn (Producto $product): array => [
+                    'loc' => route('catalog.show', $product),
+                    'lastmod' => $product->creado_en?->format('Y-m-d'),
+                ])
+        );
+
+        return response()
+            ->view('publico.seo.sitemap', ['entries' => $entries])
+            ->header('Content-Type', 'application/xml; charset=UTF-8');
     }
 
     /**
