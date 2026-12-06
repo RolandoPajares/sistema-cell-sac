@@ -9,6 +9,7 @@ use App\Http\Requests\Publico\Catalogo\GuardarResenaProductoRequest;
 use App\Http\Requests\Publico\Catalogo\MenuCatalogoRequest;
 use App\Models\Catalogo\Producto;
 use App\Models\User;
+use App\Servicios\Compartidos\Catalogo\ServicioCatalogo;
 use App\Servicios\Compartidos\Catalogo\ServicioFavoritosCatalogo;
 use App\Servicios\Compartidos\Catalogo\ServicioNavegacionCatalogo;
 use App\Servicios\Compartidos\Catalogo\ServicioResenasCatalogo;
@@ -32,10 +33,18 @@ class CatalogoController extends Controller
      * @param  FiltroCatalogoRequest  $request  Filtros validados del catálogo.
      * @return View Shell público que delega los datos del catálogo al cliente mediante JSON.
      */
-    public function index(FiltroCatalogoRequest $request): View
+    public function index(FiltroCatalogoRequest $request, ServicioCatalogo $catalogService): View
     {
         // Esta vista entrega el shell; el listado real llega después desde la API con Fetch.
         $filters = $request->validated();
+        $products = $catalogService
+            ->query($filters)
+            ->paginate($request->integer('per_page', 20))
+            ->withQueryString();
+        $catalogService->agregarDisponibilidad($products->getCollection(), $request->user());
+        $options = $catalogService->filterOptions();
+        $facets = $catalogService->facets($filters, $options);
+        $options = $catalogService->contextualizarOpciones($options, $facets, $filters);
         $selectedCategory = $filters['categoria'] ?? null;
         $selectedBrand = $filters['marca'] ?? null;
         $selectedOrder = $filters['orden'] ?? 'nuevo';
@@ -57,10 +66,11 @@ class CatalogoController extends Controller
 
         return view('publico.catalogo.index', [
             ...$viewData,
-            'categories' => collect(),
-            'brands' => collect(),
-            'attributes' => collect(),
-            'facetCounts' => ['brands' => collect(), 'attributes' => collect()],
+            'categories' => $options['categories'],
+            'brands' => $options['brands'],
+            'attributes' => $options['attributes'],
+            'facetCounts' => ['brands' => $facets['brands'], 'attributes' => $facets['attributes']],
+            'products' => $products,
         ]);
     }
 

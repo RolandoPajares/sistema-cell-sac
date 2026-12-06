@@ -585,7 +585,9 @@ import { get } from "../../nucleo/http.js";
         cargarCatalogo(window.location.href, false, true, false),
     );
     window.addEventListener("pagehide", () => busqueda.cancel());
-    cargarCatalogo(window.location.href, false, false);
+    if (catalogo.dataset.initialRendered !== "true") {
+        cargarCatalogo(window.location.href, false, false);
+    }
 
     const elementoModal = document.querySelector("[data-catalog-modal]");
     // Condicional: evalua "!elementoModal || typeof elementoModal.showModal !== "function"" para decidir si ejecuta el bloque siguiente.
