@@ -19,6 +19,92 @@ ALTER TABLE ventas
   ADD COLUMN IF NOT EXISTS canal varchar(30) DEFAULT NULL,
   ADD COLUMN IF NOT EXISTS observaciones varchar(500) DEFAULT NULL;
 
+CREATE TABLE IF NOT EXISTS precios_mayoristas (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  empresa_id bigint(20) UNSIGNED NOT NULL,
+  producto_id int(10) UNSIGNED NOT NULL,
+  variante_id int(10) UNSIGNED DEFAULT NULL,
+  precio decimal(10,2) NOT NULL,
+  vigente_desde datetime(6) NOT NULL,
+  vigente_hasta datetime(6) DEFAULT NULL,
+  motivo varchar(300) NOT NULL,
+  creado_por_usuario_id bigint(20) UNSIGNED DEFAULT NULL,
+  creado_en datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  PRIMARY KEY (id),
+  KEY ind_precios_mayoristas_empresa_producto_vigencia (empresa_id, producto_id, vigente_desde, vigente_hasta),
+  KEY ind_precios_mayoristas_variante_vigencia (variante_id, producto_id, vigente_desde, vigente_hasta),
+  KEY ind_precios_mayoristas_usuario (creado_por_usuario_id),
+  KEY cf_precios_mayoristas_producto_empresa (producto_id, empresa_id),
+  CONSTRAINT cf_precios_mayoristas_empresa FOREIGN KEY (empresa_id) REFERENCES empresas (id),
+  CONSTRAINT cf_precios_mayoristas_producto_empresa FOREIGN KEY (producto_id, empresa_id) REFERENCES productos (id, empresa_id),
+  CONSTRAINT cf_precios_mayoristas_usuario FOREIGN KEY (creado_por_usuario_id) REFERENCES usuarios (id) ON DELETE SET NULL,
+  CONSTRAINT cf_precios_mayoristas_variante_producto FOREIGN KEY (variante_id, producto_id) REFERENCES variantes_productos (id, producto_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SELECT 'precios_mayoristas_columnas_faltantes' AS diagnostico,
+       COUNT(*) AS cantidad
+FROM (
+  SELECT 'empresa_id' AS columna, 'bigint' AS tipo
+  UNION ALL SELECT 'producto_id', 'int'
+  UNION ALL SELECT 'variante_id', 'int'
+  UNION ALL SELECT 'precio', 'decimal'
+  UNION ALL SELECT 'vigente_desde', 'datetime'
+  UNION ALL SELECT 'vigente_hasta', 'datetime'
+  UNION ALL SELECT 'motivo', 'varchar'
+  UNION ALL SELECT 'creado_por_usuario_id', 'bigint'
+  UNION ALL SELECT 'creado_en', 'datetime'
+) esperadas
+LEFT JOIN information_schema.COLUMNS c
+  ON c.TABLE_SCHEMA = DATABASE()
+ AND c.TABLE_NAME = 'precios_mayoristas'
+ AND c.COLUMN_NAME = esperadas.columna
+ AND LOWER(c.DATA_TYPE) = esperadas.tipo
+WHERE c.COLUMN_NAME IS NULL;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'precios_mayoristas'
+ AND INDEX_NAME = 'ind_precios_mayoristas_empresa_producto_vigencia') = 0,
+ 'ALTER TABLE precios_mayoristas ADD INDEX ind_precios_mayoristas_empresa_producto_vigencia (empresa_id, producto_id, vigente_desde, vigente_hasta)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'precios_mayoristas'
+ AND INDEX_NAME = 'ind_precios_mayoristas_variante_vigencia') = 0,
+ 'ALTER TABLE precios_mayoristas ADD INDEX ind_precios_mayoristas_variante_vigencia (variante_id, producto_id, vigente_desde, vigente_hasta)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'precios_mayoristas'
+ AND INDEX_NAME = 'ind_precios_mayoristas_usuario') = 0,
+ 'ALTER TABLE precios_mayoristas ADD INDEX ind_precios_mayoristas_usuario (creado_por_usuario_id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'precios_mayoristas'
+ AND INDEX_NAME = 'cf_precios_mayoristas_producto_empresa') = 0,
+ 'ALTER TABLE precios_mayoristas ADD INDEX cf_precios_mayoristas_producto_empresa (producto_id, empresa_id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS
+ WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'cf_precios_mayoristas_empresa') = 0,
+ 'ALTER TABLE precios_mayoristas ADD CONSTRAINT cf_precios_mayoristas_empresa FOREIGN KEY (empresa_id) REFERENCES empresas (id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS
+ WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'cf_precios_mayoristas_producto_empresa') = 0,
+ 'ALTER TABLE precios_mayoristas ADD CONSTRAINT cf_precios_mayoristas_producto_empresa FOREIGN KEY (producto_id, empresa_id) REFERENCES productos (id, empresa_id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS
+ WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'cf_precios_mayoristas_usuario') = 0,
+ 'ALTER TABLE precios_mayoristas ADD CONSTRAINT cf_precios_mayoristas_usuario FOREIGN KEY (creado_por_usuario_id) REFERENCES usuarios (id) ON DELETE SET NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS
+ WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'cf_precios_mayoristas_variante_producto') = 0,
+ 'ALTER TABLE precios_mayoristas ADD CONSTRAINT cf_precios_mayoristas_variante_producto FOREIGN KEY (variante_id, producto_id) REFERENCES variantes_productos (id, producto_id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
 ALTER TABLE pedidos
   MODIFY COLUMN usuario_id bigint(20) UNSIGNED DEFAULT NULL,
   ADD COLUMN IF NOT EXISTS cliente_invitado_nombre varchar(160) DEFAULT NULL,

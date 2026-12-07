@@ -274,7 +274,7 @@ class CompraController extends Controller
                 return false;
             }
 
-            return ! Schema::hasTable('cuentas_pagar') || ! DB::table('cuentas_pagar')->where('compra_id', $purchaseId)->exists();
+            return ! Schema::hasTable('cuentas_por_pagar') || ! DB::table('cuentas_por_pagar')->where('compra_id', $purchaseId)->exists();
         }));
         // Guarda en $idsPendientes el resultado necesario para continuar esta operacion.
         $idsPendientes = array_values(array_unique([...$pendingPurchaseRecords->modelKeys(), ...$purchases->getCollection()->modelKeys()]));

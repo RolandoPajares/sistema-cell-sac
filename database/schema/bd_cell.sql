@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1:15327
--- Tiempo de generación: 03-11-2026 a las 20:46:28
--- Versión del servidor: 10.4.32-MariaDB
--- Versión de PHP: 8.5.12
+-- Tiempo de generaciÃ³n: 07-12-2026 a las 01:49:15
+-- VersiÃ³n del servidor: 10.4.32-MariaDB
+-- VersiÃ³n de PHP: 8.5.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,20 +18,8 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Base de datos: `md_tecnologia_digital_cell`
+-- Base de datos: `bd_cell`
 --
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `almacenamiento_temporal`
---
-
-CREATE TABLE `almacenamiento_temporal` (
-  `clave` varchar(255) NOT NULL,
-  `valor` mediumtext NOT NULL,
-  `expira_en` bigint(20) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -50,6 +38,11 @@ CREATE TABLE `almacenes` (
   `creado_en` timestamp NULL DEFAULT NULL,
   `actualizado_en` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `almacenes`
+--
+
 
 -- --------------------------------------------------------
 
@@ -123,13 +116,25 @@ CREATE TABLE `asientos_contables` (
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `bloqueos_almacenamiento_temporal`
+-- Estructura de tabla para la tabla `cache`
 --
 
-CREATE TABLE `bloqueos_almacenamiento_temporal` (
-  `clave` varchar(255) NOT NULL,
-  `propietario` varchar(255) NOT NULL,
-  `expira_en` bigint(20) NOT NULL
+CREATE TABLE `cache` (
+  `key` varchar(255) NOT NULL,
+  `value` mediumtext NOT NULL,
+  `expiration` bigint(20) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `cache_locks`
+--
+
+CREATE TABLE `cache_locks` (
+  `key` varchar(255) NOT NULL,
+  `owner` varchar(255) NOT NULL,
+  `expiration` bigint(20) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -219,6 +224,11 @@ CREATE TABLE `carritos` (
   `actualizado_en` datetime(6) DEFAULT NULL
 ) ;
 
+--
+-- Volcado de datos para la tabla `carritos`
+--
+
+
 -- --------------------------------------------------------
 
 --
@@ -254,6 +264,11 @@ CREATE TABLE `categorias` (
   `empresa_id` bigint(20) UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `categorias`
+--
+
+
 -- --------------------------------------------------------
 
 --
@@ -264,6 +279,7 @@ CREATE TABLE `clientes` (
   `id` int(10) UNSIGNED NOT NULL,
   `usuario_id` bigint(20) UNSIGNED DEFAULT NULL,
   `tipo` varchar(20) NOT NULL DEFAULT 'minorista',
+  `tipo_documento` varchar(3) DEFAULT NULL,
   `documento` varchar(20) NOT NULL,
   `razon_social` varchar(160) DEFAULT NULL,
   `nombre_contacto` varchar(160) NOT NULL,
@@ -296,6 +312,53 @@ CREATE TABLE `compras` (
   `empresa_id` bigint(20) UNSIGNED DEFAULT NULL,
   `sede_id` bigint(20) UNSIGNED DEFAULT NULL,
   `almacen_id` bigint(20) UNSIGNED DEFAULT NULL
+) ;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `compra_detalles`
+--
+
+CREATE TABLE `compra_detalles` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `compra_id` int(11) NOT NULL,
+  `producto_id` int(11) NOT NULL,
+  `cantidad` int(10) UNSIGNED NOT NULL,
+  `costo_unitario` decimal(10,2) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `configuraciones_sistema`
+--
+
+CREATE TABLE `configuraciones_sistema` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `empresa_id` bigint(20) UNSIGNED NOT NULL,
+  `sede_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `grupo` varchar(60) NOT NULL,
+  `clave` varchar(100) NOT NULL,
+  `valor_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `actualizado_por_usuario_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `creado_en` datetime NOT NULL DEFAULT current_timestamp(),
+  `actualizado_en` datetime NOT NULL DEFAULT current_timestamp()
+) ;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `configuraciones_tienda`
+--
+
+CREATE TABLE `configuraciones_tienda` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `empresa_id` bigint(20) UNSIGNED NOT NULL,
+  `configuracion_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `actualizado_por_usuario_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `creado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  `actualizado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6)
 ) ;
 
 -- --------------------------------------------------------
@@ -397,6 +460,7 @@ CREATE TABLE `cuentas_por_pagar` (
 
 CREATE TABLE `cupones` (
   `id` bigint(20) UNSIGNED NOT NULL,
+  `empresa_id` bigint(20) UNSIGNED NOT NULL,
   `codigo` varchar(50) NOT NULL,
   `tipo_descuento` varchar(20) NOT NULL,
   `valor` decimal(10,2) NOT NULL,
@@ -563,6 +627,11 @@ CREATE TABLE `detalles_pedidos` (
   `impuesto` decimal(15,2) NOT NULL DEFAULT 0.00
 ) ;
 
+--
+-- Volcado de datos para la tabla `detalles_pedidos`
+--
+
+
 -- --------------------------------------------------------
 
 --
@@ -578,7 +647,9 @@ CREATE TABLE `detalles_transferencias_existencias` (
   `variante_clave` int(10) UNSIGNED GENERATED ALWAYS AS (ifnull(`variante_id`,0)) STORED,
   `cantidad_solicitada` decimal(18,6) NOT NULL,
   `cantidad_enviada` decimal(18,6) NOT NULL DEFAULT 0.000000,
-  `cantidad_recibida` decimal(18,6) NOT NULL DEFAULT 0.000000
+  `cantidad_recibida` decimal(18,6) NOT NULL DEFAULT 0.000000,
+  `cantidad_devuelta` decimal(18,6) NOT NULL DEFAULT 0.000000,
+  `cantidad_conciliada` decimal(18,6) NOT NULL DEFAULT 0.000000
 ) ;
 
 -- --------------------------------------------------------
@@ -735,6 +806,11 @@ CREATE TABLE `elementos_menu` (
   `actualizado_en` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `elementos_menu`
+--
+
+
 -- --------------------------------------------------------
 
 --
@@ -752,6 +828,11 @@ CREATE TABLE `empresas` (
   `creado_en` timestamp NULL DEFAULT NULL,
   `actualizado_en` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `empresas`
+--
+
 
 -- --------------------------------------------------------
 
@@ -781,6 +862,11 @@ CREATE TABLE `envios_pedidos` (
   `creado_por_usuario_id` bigint(20) UNSIGNED DEFAULT NULL,
   `creado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6)
 ) ;
+
+--
+-- Volcado de datos para la tabla `envios_pedidos`
+--
+
 
 -- --------------------------------------------------------
 
@@ -892,6 +978,27 @@ CREATE TABLE `existencias_almacen` (
   `actualizado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6)
 ) ;
 
+--
+-- Volcado de datos para la tabla `existencias_almacen`
+--
+
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `failed_jobs`
+--
+
+CREATE TABLE `failed_jobs` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `uuid` varchar(255) NOT NULL,
+  `connection` varchar(255) NOT NULL,
+  `queue` varchar(255) NOT NULL,
+  `payload` longtext NOT NULL,
+  `exception` longtext NOT NULL,
+  `failed_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- --------------------------------------------------------
 
 --
@@ -916,23 +1023,6 @@ CREATE TABLE `guias_remision` (
   `emitida_en` datetime(6) DEFAULT NULL,
   `creado_por_usuario_id` bigint(20) UNSIGNED DEFAULT NULL,
   `creado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `historial_migraciones_origen`
---
-
-CREATE TABLE `historial_migraciones_origen` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `origen_tabla` enum('migraciones','migrations') NOT NULL,
-  `origen_id` bigint(20) UNSIGNED NOT NULL,
-  `nombre_migracion` varchar(255) NOT NULL,
-  `nombre_migracion_heredada` varchar(255) GENERATED ALWAYS AS (case when `origen_tabla` = 'migraciones' then `nombre_migracion` else NULL end) STORED,
-  `lote` bigint(20) NOT NULL,
-  `ejecutada_en` timestamp NULL DEFAULT NULL,
-  `archivada_en` datetime(6) NOT NULL DEFAULT current_timestamp(6)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -992,6 +1082,41 @@ CREATE TABLE `intentos_pago` (
   `solicitado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6),
   `respondido_en` datetime(6) DEFAULT NULL
 ) ;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `jobs`
+--
+
+CREATE TABLE `jobs` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `queue` varchar(255) NOT NULL,
+  `payload` longtext NOT NULL,
+  `attempts` smallint(5) UNSIGNED NOT NULL,
+  `reserved_at` int(10) UNSIGNED DEFAULT NULL,
+  `available_at` int(10) UNSIGNED NOT NULL,
+  `created_at` int(10) UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `job_batches`
+--
+
+CREATE TABLE `job_batches` (
+  `id` varchar(255) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `total_jobs` int(11) NOT NULL,
+  `pending_jobs` int(11) NOT NULL,
+  `failed_jobs` int(11) NOT NULL,
+  `failed_job_ids` longtext NOT NULL,
+  `options` mediumtext DEFAULT NULL,
+  `cancelled_at` int(11) DEFAULT NULL,
+  `created_at` int(11) NOT NULL,
+  `finished_at` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1064,6 +1189,28 @@ CREATE TABLE `lotes_trabajos` (
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `marcas`
+--
+
+CREATE TABLE `marcas` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `empresa_id` bigint(20) UNSIGNED NOT NULL,
+  `nombre` varchar(120) NOT NULL,
+  `descripcion` varchar(500) DEFAULT NULL,
+  `logo_path` varchar(500) DEFAULT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  `creado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  `actualizado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `marcas`
+--
+
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `medios_pago`
 --
 
@@ -1107,6 +1254,11 @@ CREATE TABLE `menus` (
   `actualizado_en` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `menus`
+--
+
+
 -- --------------------------------------------------------
 
 --
@@ -1117,6 +1269,18 @@ CREATE TABLE `migraciones_laravel` (
   `id` int(10) UNSIGNED NOT NULL,
   `migracion` varchar(255) NOT NULL,
   `lote` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `migrations`
+--
+
+CREATE TABLE `migrations` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `migration` varchar(255) NOT NULL,
+  `batch` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1136,6 +1300,11 @@ CREATE TABLE `modulos` (
   `creado_en` timestamp NULL DEFAULT NULL,
   `actualizado_en` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `modulos`
+--
+
 
 -- --------------------------------------------------------
 
@@ -1210,6 +1379,11 @@ CREATE TABLE `movimientos_inventario` (
   `documento_id` varchar(80) DEFAULT NULL
 ) ;
 
+--
+-- Volcado de datos para la tabla `movimientos_inventario`
+--
+
+
 -- --------------------------------------------------------
 
 --
@@ -1272,6 +1446,23 @@ CREATE TABLE `pantallas` (
   `actualizado_en` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `pantallas`
+--
+
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `password_reset_tokens`
+--
+
+CREATE TABLE `password_reset_tokens` (
+  `email` varchar(255) NOT NULL,
+  `token` varchar(255) NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- --------------------------------------------------------
 
 --
@@ -1307,6 +1498,11 @@ CREATE TABLE `pedidos` (
   `almacen_id` bigint(20) UNSIGNED DEFAULT NULL
 ) ;
 
+--
+-- Volcado de datos para la tabla `pedidos`
+--
+
+
 -- --------------------------------------------------------
 
 --
@@ -1340,33 +1536,6 @@ CREATE TABLE `perfil_campos` (
   `actualizado_en` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Estructura de tabla para la tabla `roles_perfil_campos`
---
-
-CREATE TABLE `roles_perfil_campos` (
-  `rol_id` bigint(20) UNSIGNED NOT NULL,
-  `perfil_campo_id` bigint(20) UNSIGNED NOT NULL,
-  `visible` tinyint(1) NOT NULL DEFAULT 1,
-  `editable` tinyint(1) NOT NULL DEFAULT 0,
-  `requerido` tinyint(1) NOT NULL DEFAULT 0,
-  `creado_en` datetime NOT NULL DEFAULT current_timestamp(),
-  `actualizado_en` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Estructura de tabla para la tabla `usuarios_perfil_campos`
---
-
-CREATE TABLE `usuarios_perfil_campos` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `usuario_id` bigint(20) UNSIGNED NOT NULL,
-  `perfil_campo_id` bigint(20) UNSIGNED NOT NULL,
-  `valor` text DEFAULT NULL,
-  `creado_en` datetime NOT NULL DEFAULT current_timestamp(),
-  `actualizado_en` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 -- --------------------------------------------------------
 
 --
@@ -1385,6 +1554,11 @@ CREATE TABLE `permisos` (
   `creado_en` timestamp NULL DEFAULT NULL,
   `actualizado_en` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `permisos`
+--
+
 
 --
 -- Disparadores `permisos`
@@ -1426,6 +1600,25 @@ CREATE TABLE `planes_cuentas` (
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `precios_mayoristas`
+--
+
+CREATE TABLE `precios_mayoristas` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `empresa_id` bigint(20) UNSIGNED NOT NULL,
+  `producto_id` int(10) UNSIGNED NOT NULL,
+  `variante_id` int(10) UNSIGNED DEFAULT NULL,
+  `precio` decimal(10,2) NOT NULL,
+  `vigente_desde` datetime(6) NOT NULL,
+  `vigente_hasta` datetime(6) DEFAULT NULL,
+  `motivo` varchar(300) NOT NULL,
+  `creado_por_usuario_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `creado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6)
+) ;
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `productos`
 --
 
@@ -1434,13 +1627,13 @@ CREATE TABLE `productos` (
   `marca` varchar(80) NOT NULL,
   `nombre` varchar(160) NOT NULL,
   `categoria_id` int(10) UNSIGNED NOT NULL,
-  `categoria` varchar(120) NOT NULL COMMENT 'Campo legado; retirar solo tras conciliación aprobada',
+  `categoria` varchar(120) NOT NULL COMMENT 'Campo legado; retirar solo tras conciliaciÃ³n aprobada',
   `precio` decimal(10,2) NOT NULL DEFAULT 0.00,
   `precio_original` decimal(10,2) DEFAULT NULL,
   `descuento` varchar(20) DEFAULT NULL,
   `precio_oferta` decimal(10,2) DEFAULT NULL,
   `url_imagen` varchar(255) DEFAULT NULL,
-  `existencias` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Proyección heredada, no fuente del kardex',
+  `existencias` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'ProyecciÃ³n heredada, no fuente del kardex',
   `almacenamiento` varchar(80) DEFAULT NULL,
   `color` varchar(80) DEFAULT NULL,
   `etiqueta` varchar(80) DEFAULT NULL,
@@ -1449,6 +1642,24 @@ CREATE TABLE `productos` (
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
   `empresa_id` bigint(20) UNSIGNED DEFAULT NULL
 ) ;
+
+--
+-- Volcado de datos para la tabla `productos`
+--
+
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `productos_favoritos`
+--
+
+CREATE TABLE `productos_favoritos` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `producto_id` int(10) UNSIGNED NOT NULL,
+  `usuario_id` bigint(20) UNSIGNED NOT NULL,
+  `creado_en` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1459,6 +1670,22 @@ CREATE TABLE `productos` (
 CREATE TABLE `productos_proveedores` (
   `producto_id` int(10) UNSIGNED NOT NULL,
   `proveedor_id` int(10) UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `productos_resenas`
+--
+
+CREATE TABLE `productos_resenas` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `producto_id` int(10) UNSIGNED NOT NULL,
+  `usuario_id` bigint(20) UNSIGNED NOT NULL,
+  `valoracion` tinyint(3) UNSIGNED NOT NULL,
+  `comentario` text DEFAULT NULL,
+  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
+  `actualizado_en` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1477,6 +1704,17 @@ CREATE TABLE `proveedores` (
   `activo` tinyint(1) NOT NULL DEFAULT 1,
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
   `empresa_id` bigint(20) UNSIGNED DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `rbac_seed_versions`
+--
+
+CREATE TABLE `rbac_seed_versions` (
+  `codigo` varchar(80) NOT NULL,
+  `aplicado_en` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1508,6 +1746,11 @@ CREATE TABLE `referencias_imagenes_productos` (
   `orden` int(11) NOT NULL DEFAULT 0,
   `actualizado_en` datetime(6) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `referencias_imagenes_productos`
+--
+
 
 -- --------------------------------------------------------
 
@@ -1542,6 +1785,11 @@ CREATE TABLE `registros_auditoria` (
 ) ;
 
 --
+-- Volcado de datos para la tabla `registros_auditoria`
+--
+
+
+--
 -- Disparadores `registros_auditoria`
 --
 DELIMITER $$
@@ -1552,6 +1800,30 @@ DELIMITER $$
 CREATE TRIGGER `disparador_auditoria_impedir_eliminacion` BEFORE DELETE ON `registros_auditoria` FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'registros_auditoria es solo de insercion'
 $$
 DELIMITER ;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `responsables_organizacionales`
+--
+
+CREATE TABLE `responsables_organizacionales` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `empresa_id` bigint(20) UNSIGNED NOT NULL,
+  `sede_id` bigint(20) UNSIGNED NOT NULL,
+  `tipo_recurso` enum('sede','almacen') NOT NULL,
+  `almacen_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `responsable_usuario_id` bigint(20) UNSIGNED NOT NULL,
+  `cargo` varchar(100) NOT NULL,
+  `vigente_desde` date NOT NULL,
+  `vigente_hasta` date DEFAULT NULL,
+  `motivo` varchar(500) NOT NULL,
+  `reemplaza_asignacion_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `asignado_por_usuario_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  `creado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  `actualizado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6)
+) ;
 
 -- --------------------------------------------------------
 
@@ -1570,6 +1842,11 @@ CREATE TABLE `roles` (
   `creado_en` timestamp NULL DEFAULT NULL,
   `actualizado_en` timestamp NULL DEFAULT NULL
 ) ;
+
+--
+-- Volcado de datos para la tabla `roles`
+--
+
 
 --
 -- Disparadores `roles`
@@ -1603,6 +1880,27 @@ CREATE TABLE `roles_menus` (
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `roles_menus`
+--
+
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `roles_perfil_campos`
+--
+
+CREATE TABLE `roles_perfil_campos` (
+  `rol_id` bigint(20) UNSIGNED NOT NULL,
+  `perfil_campo_id` bigint(20) UNSIGNED NOT NULL,
+  `visible` tinyint(1) NOT NULL DEFAULT 1,
+  `editable` tinyint(1) NOT NULL DEFAULT 0,
+  `requerido` tinyint(1) NOT NULL DEFAULT 0,
+  `creado_en` datetime NOT NULL DEFAULT current_timestamp(),
+  `actualizado_en` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- --------------------------------------------------------
 
 --
@@ -1615,6 +1913,11 @@ CREATE TABLE `roles_permisos` (
   `alcance` varchar(20) NOT NULL DEFAULT 'sede',
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp()
 ) ;
+
+--
+-- Volcado de datos para la tabla `roles_permisos`
+--
+
 
 --
 -- Disparadores `roles_permisos`
@@ -1654,6 +1957,11 @@ CREATE TABLE `sedes` (
   `creado_en` timestamp NULL DEFAULT NULL,
   `actualizado_en` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `sedes`
+--
+
 
 -- --------------------------------------------------------
 
@@ -1700,7 +2008,7 @@ CREATE TABLE `sesiones_aplicacion` (
   `usuario_id` bigint(20) UNSIGNED DEFAULT NULL,
   `direccion_ip` varchar(45) DEFAULT NULL,
   `agente_usuario` text DEFAULT NULL,
-  `contenido` longtext NOT NULL COMMENT 'No serializar secretos; proteger el payload en la capa de sesión',
+  `contenido` longtext NOT NULL COMMENT 'No serializar secretos; proteger el payload en la capa de sesiÃ³n',
   `ultima_actividad` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -1738,6 +2046,26 @@ CREATE TABLE `sesiones_usuarios` (
   `revocada_en` timestamp NULL DEFAULT NULL,
   `creado_en` timestamp NULL DEFAULT NULL,
   `actualizado_en` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `sesiones_usuarios`
+--
+
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `sessions`
+--
+
+CREATE TABLE `sessions` (
+  `id` varchar(255) NOT NULL,
+  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` text DEFAULT NULL,
+  `payload` longtext NOT NULL,
+  `last_activity` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1822,6 +2150,23 @@ CREATE TABLE `transferencias_existencias` (
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `users`
+--
+
+CREATE TABLE `users` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `nombre` varchar(120) NOT NULL,
+  `correo` varchar(160) NOT NULL,
+  `password` varchar(255) NOT NULL,
+  `rol` varchar(40) NOT NULL DEFAULT 'cliente_minorista',
+  `remember_token` varchar(100) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `usuarios`
 --
 
@@ -1829,7 +2174,7 @@ CREATE TABLE `usuarios` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `nombre` varchar(120) NOT NULL,
   `correo` varchar(160) NOT NULL,
-  `resumen_contrasena` varchar(255) NOT NULL COMMENT 'Hash, nunca contraseña en claro',
+  `resumen_contrasena` varchar(255) NOT NULL COMMENT 'Hash, nunca contraseÃ±a en claro',
   `rol` varchar(40) DEFAULT NULL COMMENT 'Dato heredado; no concede permisos por si solo',
   `token_recordatorio` varchar(100) DEFAULT NULL,
   `foto_perfil` varchar(500) DEFAULT NULL,
@@ -1839,6 +2184,41 @@ CREATE TABLE `usuarios` (
   `acceso_controlado` tinyint(1) NOT NULL DEFAULT 1,
   `creado_en` timestamp NULL DEFAULT NULL,
   `actualizado_en` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `usuarios`
+--
+
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `usuarios_perfiles`
+--
+
+CREATE TABLE `usuarios_perfiles` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `usuario_id` bigint(20) UNSIGNED NOT NULL,
+  `telefono` varchar(30) DEFAULT NULL,
+  `documento` varchar(20) DEFAULT NULL,
+  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
+  `actualizado_en` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `usuarios_perfil_campos`
+--
+
+CREATE TABLE `usuarios_perfil_campos` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `usuario_id` bigint(20) UNSIGNED NOT NULL,
+  `perfil_campo_id` bigint(20) UNSIGNED NOT NULL,
+  `valor` text DEFAULT NULL,
+  `creado_en` datetime NOT NULL DEFAULT current_timestamp(),
+  `actualizado_en` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1855,6 +2235,11 @@ CREATE TABLE `usuarios_roles` (
   `vigente_hasta` timestamp NULL DEFAULT NULL,
   `activo` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `usuarios_roles`
+--
+
 
 -- --------------------------------------------------------
 
@@ -1873,6 +2258,11 @@ CREATE TABLE `usuarios_sedes_roles` (
   `activo` tinyint(1) NOT NULL DEFAULT 1
 ) ;
 
+--
+-- Volcado de datos para la tabla `usuarios_sedes_roles`
+--
+
+
 -- --------------------------------------------------------
 
 --
@@ -1884,13 +2274,18 @@ CREATE TABLE `variantes_productos` (
   `producto_id` int(10) UNSIGNED NOT NULL,
   `codigo_sku` varchar(80) DEFAULT NULL,
   `codigo_barras` varchar(80) DEFAULT NULL,
-  `nombre_color` varchar(100) NOT NULL DEFAULT 'Único',
+  `nombre_color` varchar(100) NOT NULL DEFAULT 'Ãšnico',
   `codigo_color` varchar(20) DEFAULT NULL,
-  `existencias` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Proyección heredada; conciliar con kardex',
+  `existencias` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'ProyecciÃ³n heredada; conciliar con kardex',
   `controla_serie` tinyint(1) NOT NULL DEFAULT 0,
   `estado` varchar(20) DEFAULT 'activo',
   `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `variantes_productos`
+--
+
 
 -- --------------------------------------------------------
 
@@ -1916,7 +2311,9 @@ CREATE TABLE `ventas` (
   `total` decimal(15,2) NOT NULL DEFAULT 0.00,
   `fecha_venta` datetime(6) NOT NULL DEFAULT current_timestamp(6),
   `creado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6),
-  `actualizado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6)
+  `actualizado_en` datetime(6) NOT NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6),
+  `canal` varchar(30) DEFAULT NULL,
+  `observaciones` varchar(500) DEFAULT NULL
 ) ;
 
 -- --------------------------------------------------------
@@ -1930,40 +2327,68 @@ CREATE TABLE `versiones_inicializacion_control_acceso` (
   `aplicado_en` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `versiones_inicializacion_control_acceso`
+--
+
+
 -- --------------------------------------------------------
 
 --
 -- Estructura Stand-in para la vista `vista_existencias_disponibles`
--- (Véase abajo para la vista actual)
+-- (VÃ©ase abajo para la vista actual)
 --
+CREATE TABLE `vista_existencias_disponibles` (
+`empresa_id` bigint(20) unsigned
+,`sede_id` bigint(20) unsigned
+,`almacen_id` bigint(20) unsigned
+,`variante_id` int(10) unsigned
+,`producto_id` int(10) unsigned
+,`cantidad_kardex` decimal(40,6)
+,`cantidad_proyectada` decimal(18,6)
+,`cantidad_reservada` decimal(18,6)
+,`cantidad_disponible` decimal(19,6)
+,`diferencia_proyeccion` decimal(41,6)
+,`movimientos_sin_interpretar` decimal(22,0)
+);
+
 -- --------------------------------------------------------
 
 --
 -- Estructura Stand-in para la vista `vista_kardex_existencias`
--- (Véase abajo para la vista actual)
+-- (VÃ©ase abajo para la vista actual)
 --
+CREATE TABLE `vista_kardex_existencias` (
+`empresa_id` bigint(20) unsigned
+,`sede_id` bigint(20) unsigned
+,`almacen_id` bigint(20) unsigned
+,`variante_id` int(10) unsigned
+,`producto_id` int(10) unsigned
+,`cantidad_kardex` decimal(40,6)
+,`movimientos_sin_interpretar` decimal(22,0)
+);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura para la vista `vista_existencias_disponibles`
+--
+DROP TABLE IF EXISTS `vista_existencias_disponibles`;
+
+CREATE ALGORITHM=UNDEFINED DEFINER=`Rolando`@`localhost` SQL SECURITY DEFINER VIEW `vista_existencias_disponibles`  AS SELECT `e`.`empresa_id` AS `empresa_id`, `e`.`sede_id` AS `sede_id`, `e`.`almacen_id` AS `almacen_id`, `e`.`variante_id` AS `variante_id`, `e`.`producto_id` AS `producto_id`, coalesce(`k`.`cantidad_kardex`,0) AS `cantidad_kardex`, `e`.`cantidad_fisica` AS `cantidad_proyectada`, `e`.`cantidad_reservada` AS `cantidad_reservada`, `e`.`cantidad_fisica`- `e`.`cantidad_reservada` AS `cantidad_disponible`, CASE WHEN coalesce(`k`.`movimientos_sin_interpretar`,0) = 0 THEN coalesce(`k`.`cantidad_kardex`,0) - `e`.`cantidad_fisica` ELSE NULL END AS `diferencia_proyeccion`, coalesce(`k`.`movimientos_sin_interpretar`,0) AS `movimientos_sin_interpretar` FROM (`existencias_almacen` `e` left join `vista_kardex_existencias` `k` on(`k`.`almacen_id` = `e`.`almacen_id` and `k`.`producto_id` = `e`.`producto_id` and `k`.`variante_id` <=> `e`.`variante_id` and `k`.`sede_id` = `e`.`sede_id` and `k`.`empresa_id` = `e`.`empresa_id`)) ;
+
 -- --------------------------------------------------------
 
 --
 -- Estructura para la vista `vista_kardex_existencias`
 --
-CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `vista_kardex_existencias`  AS SELECT `movimientos_inventario`.`empresa_id` AS `empresa_id`, `movimientos_inventario`.`sede_id` AS `sede_id`, `movimientos_inventario`.`almacen_id` AS `almacen_id`, `movimientos_inventario`.`variante_id` AS `variante_id`, `movimientos_inventario`.`producto_id` AS `producto_id`, sum(case when `movimientos_inventario`.`tipo_movimiento` = 'entrada' and `movimientos_inventario`.`cantidad` >= 0 then `movimientos_inventario`.`cantidad` when `movimientos_inventario`.`tipo_movimiento` = 'salida' and `movimientos_inventario`.`cantidad` >= 0 then -`movimientos_inventario`.`cantidad` when `movimientos_inventario`.`tipo_movimiento` = 'ajuste' then `movimientos_inventario`.`cantidad` else 0 end) AS `cantidad_kardex`, sum(case when `movimientos_inventario`.`tipo_movimiento` not in ('entrada','salida','ajuste') or `movimientos_inventario`.`tipo_movimiento` in ('entrada','salida') and `movimientos_inventario`.`cantidad` < 0 then 1 else 0 end) AS `movimientos_sin_interpretar` FROM `movimientos_inventario` WHERE `movimientos_inventario`.`almacen_id` is not null GROUP BY `movimientos_inventario`.`empresa_id`, `movimientos_inventario`.`sede_id`, `movimientos_inventario`.`almacen_id`, `movimientos_inventario`.`variante_id`, `movimientos_inventario`.`producto_id` ;
+DROP TABLE IF EXISTS `vista_kardex_existencias`;
+
+CREATE ALGORITHM=UNDEFINED DEFINER=`Rolando`@`localhost` SQL SECURITY DEFINER VIEW `vista_kardex_existencias`  AS SELECT `movimientos_inventario`.`empresa_id` AS `empresa_id`, `movimientos_inventario`.`sede_id` AS `sede_id`, `movimientos_inventario`.`almacen_id` AS `almacen_id`, `movimientos_inventario`.`variante_id` AS `variante_id`, `movimientos_inventario`.`producto_id` AS `producto_id`, sum(case when `movimientos_inventario`.`tipo_movimiento` = 'entrada' and `movimientos_inventario`.`cantidad` >= 0 then `movimientos_inventario`.`cantidad` when `movimientos_inventario`.`tipo_movimiento` = 'salida' and `movimientos_inventario`.`cantidad` >= 0 then -`movimientos_inventario`.`cantidad` when `movimientos_inventario`.`tipo_movimiento` = 'ajuste' then `movimientos_inventario`.`cantidad` else 0 end) AS `cantidad_kardex`, sum(case when `movimientos_inventario`.`tipo_movimiento` not in ('entrada','salida','ajuste') or `movimientos_inventario`.`tipo_movimiento` in ('entrada','salida') and `movimientos_inventario`.`cantidad` < 0 then 1 else 0 end) AS `movimientos_sin_interpretar` FROM `movimientos_inventario` WHERE `movimientos_inventario`.`almacen_id` is not null GROUP BY `movimientos_inventario`.`empresa_id`, `movimientos_inventario`.`sede_id`, `movimientos_inventario`.`almacen_id`, `movimientos_inventario`.`variante_id`, `movimientos_inventario`.`producto_id` ;
 
 --
--- Estructura para la vista `vista_existencias_disponibles`
+-- Ãndices para tablas volcadas
 --
-CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `vista_existencias_disponibles`  AS SELECT `e`.`empresa_id` AS `empresa_id`, `e`.`sede_id` AS `sede_id`, `e`.`almacen_id` AS `almacen_id`, `e`.`variante_id` AS `variante_id`, `e`.`producto_id` AS `producto_id`, coalesce(`k`.`cantidad_kardex`,0) AS `cantidad_kardex`, `e`.`cantidad_fisica` AS `cantidad_proyectada`, `e`.`cantidad_reservada` AS `cantidad_reservada`, `e`.`cantidad_fisica`- `e`.`cantidad_reservada` AS `cantidad_disponible`, CASE WHEN coalesce(`k`.`movimientos_sin_interpretar`,0) = 0 THEN coalesce(`k`.`cantidad_kardex`,0) - `e`.`cantidad_fisica` ELSE NULL END AS `diferencia_proyeccion`, coalesce(`k`.`movimientos_sin_interpretar`,0) AS `movimientos_sin_interpretar` FROM (`existencias_almacen` `e` left join `vista_kardex_existencias` `k` on(`k`.`almacen_id` = `e`.`almacen_id` and `k`.`producto_id` = `e`.`producto_id` and `k`.`variante_id` <=> `e`.`variante_id` and `k`.`sede_id` = `e`.`sede_id` and `k`.`empresa_id` = `e`.`empresa_id`)) ;
-
---
--- Índices para tablas volcadas
---
-
---
--- Indices de la tabla `almacenamiento_temporal`
---
-ALTER TABLE `almacenamiento_temporal`
-  ADD PRIMARY KEY (`clave`),
-  ADD KEY `ind_almacenamiento_temporal_vencimiento` (`expira_en`);
 
 --
 -- Indices de la tabla `almacenes`
@@ -2011,11 +2436,18 @@ ALTER TABLE `asientos_contables`
   ADD KEY `cf_asientos_sede_empresa` (`sede_id`,`empresa_id`);
 
 --
--- Indices de la tabla `bloqueos_almacenamiento_temporal`
+-- Indices de la tabla `cache`
 --
-ALTER TABLE `bloqueos_almacenamiento_temporal`
-  ADD PRIMARY KEY (`clave`),
-  ADD KEY `ind_bloqueos_almacenamiento_temporal_vencimiento` (`expira_en`);
+ALTER TABLE `cache`
+  ADD PRIMARY KEY (`key`),
+  ADD KEY `cache_expiration_index` (`expiration`);
+
+--
+-- Indices de la tabla `cache_locks`
+--
+ALTER TABLE `cache_locks`
+  ADD PRIMARY KEY (`key`),
+  ADD KEY `cache_locks_expiration_index` (`expiration`);
 
 --
 -- Indices de la tabla `cajas`
@@ -2090,7 +2522,8 @@ ALTER TABLE `clientes`
   ADD KEY `ind_clientes_usuario` (`usuario_id`),
   ADD KEY `ind_clientes_tipo_activo` (`tipo`,`activo`),
   ADD KEY `ind_clientes_correo` (`correo`),
-  ADD KEY `ind_clientes_empresa` (`empresa_id`);
+  ADD KEY `ind_clientes_empresa` (`empresa_id`),
+  ADD KEY `clientes_tipo_documento_index` (`tipo_documento`);
 
 --
 -- Indices de la tabla `compras`
@@ -2106,6 +2539,30 @@ ALTER TABLE `compras`
   ADD KEY `cf_compras_sede_empresa` (`sede_id`,`empresa_id`),
   ADD KEY `cf_compras_almacen_sede` (`almacen_id`,`sede_id`),
   ADD KEY `cf_compras_proveedor_empresa` (`proveedor_id`,`empresa_id`);
+
+--
+-- Indices de la tabla `compra_detalles`
+--
+ALTER TABLE `compra_detalles`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `configuraciones_sistema`
+--
+ALTER TABLE `configuraciones_sistema`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_config_sistema_scope` (`empresa_id`,`sede_id`,`grupo`,`clave`),
+  ADD KEY `configuraciones_sistema_empresa_id_grupo_index` (`empresa_id`,`grupo`),
+  ADD KEY `configuraciones_sistema_sede_id_grupo_index` (`sede_id`,`grupo`),
+  ADD KEY `cf_configuraciones_sistema_usuario` (`actualizado_por_usuario_id`);
+
+--
+-- Indices de la tabla `configuraciones_tienda`
+--
+ALTER TABLE `configuraciones_tienda`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `un_configuraciones_tienda_empresa` (`empresa_id`),
+  ADD KEY `ind_configuraciones_tienda_usuario` (`actualizado_por_usuario_id`);
 
 --
 -- Indices de la tabla `contratos`
@@ -2160,9 +2617,11 @@ ALTER TABLE `cuentas_por_pagar`
 --
 ALTER TABLE `cupones`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `un_cupones_codigo` (`codigo`),
+  ADD UNIQUE KEY `un_cupones_empresa_codigo` (`empresa_id`,`codigo`),
+  ADD UNIQUE KEY `un_cupones_id_empresa` (`id`,`empresa_id`),
   ADD KEY `ind_cupones_vigencia` (`activo`,`inicia_en`,`finaliza_en`),
-  ADD KEY `ind_cupones_activo` (`activo`);
+  ADD KEY `ind_cupones_activo` (`activo`),
+  ADD KEY `ind_cupones_empresa_vigencia` (`empresa_id`,`activo`,`inicia_en`,`finaliza_en`);
 
 --
 -- Indices de la tabla `detalles_carritos`
@@ -2425,6 +2884,14 @@ ALTER TABLE `existencias_almacen`
   ADD KEY `cf_existencias_producto_empresa` (`producto_id`,`empresa_id`);
 
 --
+-- Indices de la tabla `failed_jobs`
+--
+ALTER TABLE `failed_jobs`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `failed_jobs_uuid_unique` (`uuid`),
+  ADD KEY `failed_jobs_connection_queue_failed_at_index` (`connection`,`queue`,`failed_at`);
+
+--
 -- Indices de la tabla `guias_remision`
 --
 ALTER TABLE `guias_remision`
@@ -2435,16 +2902,6 @@ ALTER TABLE `guias_remision`
   ADD KEY `cf_guias_almacen_sede` (`almacen_origen_id`,`sede_id`),
   ADD KEY `cf_guias_usuario` (`creado_por_usuario_id`),
   ADD KEY `cf_guias_venta_ambito` (`venta_id`,`empresa_id`,`sede_id`);
-
---
--- Indices de la tabla `historial_migraciones_origen`
---
-ALTER TABLE `historial_migraciones_origen`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `un_migracion_origen_id` (`origen_tabla`,`origen_id`),
-  ADD UNIQUE KEY `un_historial_migracion_heredada` (`nombre_migracion_heredada`),
-  ADD KEY `ind_migracion_origen_nombre` (`origen_tabla`,`nombre_migracion`),
-  ADD KEY `ind_migracion_nombre_lote` (`nombre_migracion`,`lote`);
 
 --
 -- Indices de la tabla `imagenes_variantes`
@@ -2473,6 +2930,19 @@ ALTER TABLE `intentos_pago`
   ADD KEY `cf_intentos_pago_medio` (`medio_pago_id`);
 
 --
+-- Indices de la tabla `jobs`
+--
+ALTER TABLE `jobs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `jobs_queue_index` (`queue`);
+
+--
+-- Indices de la tabla `job_batches`
+--
+ALTER TABLE `job_batches`
+  ADD PRIMARY KEY (`id`);
+
+--
 -- Indices de la tabla `lineas_asientos`
 --
 ALTER TABLE `lineas_asientos`
@@ -2491,6 +2961,14 @@ ALTER TABLE `logistica_mayorista`
 --
 ALTER TABLE `lotes_trabajos`
   ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `marcas`
+--
+ALTER TABLE `marcas`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `un_marcas_empresa_nombre` (`empresa_id`,`nombre`),
+  ADD KEY `ind_marcas_empresa_activo` (`empresa_id`,`activo`);
 
 --
 -- Indices de la tabla `medios_pago`
@@ -2519,6 +2997,12 @@ ALTER TABLE `menus`
 -- Indices de la tabla `migraciones_laravel`
 --
 ALTER TABLE `migraciones_laravel`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `migrations`
+--
+ALTER TABLE `migrations`
   ADD PRIMARY KEY (`id`);
 
 --
@@ -2609,12 +3093,18 @@ ALTER TABLE `pantallas`
   ADD KEY `ind_pantallas_modulo_habilitada` (`modulo_id`,`habilitada`);
 
 --
+-- Indices de la tabla `password_reset_tokens`
+--
+ALTER TABLE `password_reset_tokens`
+  ADD PRIMARY KEY (`email`);
+
+--
 -- Indices de la tabla `pedidos`
 --
 ALTER TABLE `pedidos`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `un_pedidos_token_acceso_publico` (`token_acceso_publico`),
   ADD UNIQUE KEY `un_pedidos_id_empresa_sede` (`id`,`empresa_id`,`sede_id`),
+  ADD UNIQUE KEY `pedidos_token_acceso_publico_unique` (`token_acceso_publico`),
   ADD KEY `ind_pedidos_usuario_fecha` (`usuario_id`,`creado_en`),
   ADD KEY `ind_pedidos_estado_fecha` (`estado`,`creado_en`),
   ADD KEY `ind_pedidos_cliente_fecha` (`cliente_id`,`creado_en`),
@@ -2622,12 +3112,12 @@ ALTER TABLE `pedidos`
   ADD KEY `ind_pedidos_sede_estado_fecha` (`sede_id`,`estado`,`creado_en`),
   ADD KEY `ind_pedidos_almacen` (`almacen_id`),
   ADD KEY `cf_pedidos_cotizacion` (`cotizacion_id`),
-  ADD KEY `cf_pedidos_cupon` (`cupon_id`),
   ADD KEY `cf_pedidos_direccion_entrega` (`cliente_id`,`direccion_entrega_id`),
   ADD KEY `cf_pedidos_direccion_facturacion` (`cliente_id`,`direccion_facturacion_id`),
   ADD KEY `cf_pedidos_sede_empresa` (`sede_id`,`empresa_id`),
   ADD KEY `cf_pedidos_almacen_sede` (`almacen_id`,`sede_id`),
-  ADD KEY `cf_pedidos_cliente_empresa` (`cliente_id`,`empresa_id`);
+  ADD KEY `cf_pedidos_cliente_empresa` (`cliente_id`,`empresa_id`),
+  ADD KEY `ind_pedidos_cupon_empresa` (`cupon_id`,`empresa_id`);
 
 --
 -- Indices de la tabla `perfiles_inteligentes_productos`
@@ -2640,22 +3130,8 @@ ALTER TABLE `perfiles_inteligentes_productos`
 --
 ALTER TABLE `perfil_campos`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `un_perfil_campos_codigo` (`codigo`),
-  ADD KEY `ind_perfil_campos_activo_orden` (`activo`,`orden`);
-
---
--- Indices de la tabla `roles_perfil_campos`
---
-ALTER TABLE `roles_perfil_campos`
-  ADD PRIMARY KEY (`rol_id`,`perfil_campo_id`),
-  ADD KEY `ind_roles_perfil_campos_campo_visible` (`perfil_campo_id`,`visible`);
-
---
--- Indices de la tabla `usuarios_perfil_campos`
---
-ALTER TABLE `usuarios_perfil_campos`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `un_usuarios_perfil_campos_usuario_campo` (`usuario_id`,`perfil_campo_id`);
+  ADD UNIQUE KEY `perfil_campos_codigo_unique` (`codigo`),
+  ADD KEY `perfil_campos_activo_orden_index` (`activo`,`orden`);
 
 --
 -- Indices de la tabla `permisos`
@@ -2679,6 +3155,16 @@ ALTER TABLE `planes_cuentas`
   ADD KEY `cf_plan_cuentas_padre_empresa` (`cuenta_padre_id`,`empresa_id`);
 
 --
+-- Indices de la tabla `precios_mayoristas`
+--
+ALTER TABLE `precios_mayoristas`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `ind_precios_mayoristas_empresa_producto_vigencia` (`empresa_id`,`producto_id`,`vigente_desde`,`vigente_hasta`),
+  ADD KEY `ind_precios_mayoristas_variante_vigencia` (`variante_id`,`producto_id`,`vigente_desde`,`vigente_hasta`),
+  ADD KEY `ind_precios_mayoristas_usuario` (`creado_por_usuario_id`),
+  ADD KEY `cf_precios_mayoristas_producto_empresa` (`producto_id`,`empresa_id`);
+
+--
 -- Indices de la tabla `productos`
 --
 ALTER TABLE `productos`
@@ -2694,11 +3180,28 @@ ALTER TABLE `productos`
   ADD KEY `ind_productos_catalogo_heredado` (`activo`,`categoria`,`marca`,`id`);
 
 --
+-- Indices de la tabla `productos_favoritos`
+--
+ALTER TABLE `productos_favoritos`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `productos_favoritos_producto_id_usuario_id_unique` (`producto_id`,`usuario_id`),
+  ADD KEY `productos_favoritos_usuario_id_foreign` (`usuario_id`);
+
+--
 -- Indices de la tabla `productos_proveedores`
 --
 ALTER TABLE `productos_proveedores`
   ADD PRIMARY KEY (`producto_id`,`proveedor_id`),
   ADD KEY `ind_producto_proveedor_proveedor` (`proveedor_id`);
+
+--
+-- Indices de la tabla `productos_resenas`
+--
+ALTER TABLE `productos_resenas`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `productos_resenas_producto_id_usuario_id_unique` (`producto_id`,`usuario_id`),
+  ADD KEY `productos_resenas_usuario_id_foreign` (`usuario_id`),
+  ADD KEY `productos_resenas_producto_id_valoracion_index` (`producto_id`,`valoracion`);
 
 --
 -- Indices de la tabla `proveedores`
@@ -2709,6 +3212,12 @@ ALTER TABLE `proveedores`
   ADD UNIQUE KEY `un_proveedores_id_empresa` (`id`,`empresa_id`),
   ADD KEY `ind_proveedores_activo_nombre` (`activo`,`nombre`),
   ADD KEY `ind_proveedores_empresa` (`empresa_id`);
+
+--
+-- Indices de la tabla `rbac_seed_versions`
+--
+ALTER TABLE `rbac_seed_versions`
+  ADD PRIMARY KEY (`codigo`);
 
 --
 -- Indices de la tabla `reembolsos`
@@ -2746,6 +3255,22 @@ ALTER TABLE `registros_auditoria`
   ADD KEY `cf_auditoria_sede_empresa` (`sede_id`,`empresa_id`);
 
 --
+-- Indices de la tabla `responsables_organizacionales`
+--
+ALTER TABLE `responsables_organizacionales`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `un_responsables_id_empresa_sede` (`id`,`empresa_id`,`sede_id`),
+  ADD KEY `ind_responsables_empresa_vigencia` (`empresa_id`,`activo`,`vigente_desde`,`vigente_hasta`),
+  ADD KEY `ind_responsables_sede_recurso` (`empresa_id`,`sede_id`,`tipo_recurso`,`cargo`,`vigente_desde`,`vigente_hasta`),
+  ADD KEY `ind_responsables_almacen_recurso` (`almacen_id`,`activo`,`vigente_desde`,`vigente_hasta`),
+  ADD KEY `ind_responsables_usuario_vigencia` (`responsable_usuario_id`,`activo`,`vigente_hasta`),
+  ADD KEY `ind_responsables_relevo` (`reemplaza_asignacion_id`),
+  ADD KEY `ind_responsables_asignador` (`asignado_por_usuario_id`),
+  ADD KEY `cf_responsables_sede_empresa` (`sede_id`,`empresa_id`),
+  ADD KEY `cf_responsables_almacen_sede` (`almacen_id`,`sede_id`),
+  ADD KEY `cf_responsables_relevo_contexto` (`reemplaza_asignacion_id`,`empresa_id`,`sede_id`);
+
+--
 -- Indices de la tabla `roles`
 --
 ALTER TABLE `roles`
@@ -2760,6 +3285,13 @@ ALTER TABLE `roles`
 ALTER TABLE `roles_menus`
   ADD PRIMARY KEY (`rol_id`,`menu_id`),
   ADD KEY `ind_roles_menus_menu_rol` (`menu_id`,`rol_id`);
+
+--
+-- Indices de la tabla `roles_perfil_campos`
+--
+ALTER TABLE `roles_perfil_campos`
+  ADD PRIMARY KEY (`rol_id`,`perfil_campo_id`),
+  ADD KEY `roles_perfil_campos_perfil_campo_id_visible_index` (`perfil_campo_id`,`visible`);
 
 --
 -- Indices de la tabla `roles_permisos`
@@ -2824,6 +3356,14 @@ ALTER TABLE `sesiones_usuarios`
   ADD KEY `ind_sesiones_usuario_actividad` (`usuario_id`,`revocada_en`,`ultimo_acceso`);
 
 --
+-- Indices de la tabla `sessions`
+--
+ALTER TABLE `sessions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `sessions_user_id_index` (`user_id`),
+  ADD KEY `sessions_last_activity_index` (`last_activity`);
+
+--
 -- Indices de la tabla `tipos_documento_electronico`
 --
 ALTER TABLE `tipos_documento_electronico`
@@ -2867,6 +3407,14 @@ ALTER TABLE `transferencias_existencias`
   ADD KEY `cf_transferencias_aprobador` (`aprobado_por_usuario_id`);
 
 --
+-- Indices de la tabla `users`
+--
+ALTER TABLE `users`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `users_correo_unique` (`correo`),
+  ADD KEY `users_rol_index` (`rol`);
+
+--
 -- Indices de la tabla `usuarios`
 --
 ALTER TABLE `usuarios`
@@ -2874,6 +3422,21 @@ ALTER TABLE `usuarios`
   ADD UNIQUE KEY `un_usuarios_correo` (`correo`),
   ADD KEY `ind_usuarios_rol` (`rol`),
   ADD KEY `ind_usuarios_activo_rol` (`activo`,`rol`);
+
+--
+-- Indices de la tabla `usuarios_perfiles`
+--
+ALTER TABLE `usuarios_perfiles`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `usuarios_perfiles_usuario_id_unique` (`usuario_id`);
+
+--
+-- Indices de la tabla `usuarios_perfil_campos`
+--
+ALTER TABLE `usuarios_perfil_campos`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `usuarios_perfil_campos_usuario_id_perfil_campo_id_unique` (`usuario_id`,`perfil_campo_id`),
+  ADD KEY `usuarios_perfil_campos_perfil_campo_id_foreign` (`perfil_campo_id`);
 
 --
 -- Indices de la tabla `usuarios_roles`
@@ -2935,7 +3498,7 @@ ALTER TABLE `versiones_inicializacion_control_acceso`
 -- AUTO_INCREMENT de la tabla `almacenes`
 --
 ALTER TABLE `almacenes`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT de la tabla `archivos_documentales`
@@ -2983,7 +3546,7 @@ ALTER TABLE `casos_soporte`
 -- AUTO_INCREMENT de la tabla `categorias`
 --
 ALTER TABLE `categorias`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT de la tabla `clientes`
@@ -2996,6 +3559,24 @@ ALTER TABLE `clientes`
 --
 ALTER TABLE `compras`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `compra_detalles`
+--
+ALTER TABLE `compra_detalles`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `configuraciones_sistema`
+--
+ALTER TABLE `configuraciones_sistema`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `configuraciones_tienda`
+--
+ALTER TABLE `configuraciones_tienda`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `contratos`
@@ -3115,13 +3696,13 @@ ALTER TABLE `documentos_electronicos`
 -- AUTO_INCREMENT de la tabla `elementos_menu`
 --
 ALTER TABLE `elementos_menu`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=85;
 
 --
 -- AUTO_INCREMENT de la tabla `empresas`
 --
 ALTER TABLE `empresas`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT de la tabla `envios_pedidos`
@@ -3166,15 +3747,15 @@ ALTER TABLE `existencias_almacen`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT de la tabla `guias_remision`
+-- AUTO_INCREMENT de la tabla `failed_jobs`
 --
-ALTER TABLE `guias_remision`
+ALTER TABLE `failed_jobs`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT de la tabla `historial_migraciones_origen`
+-- AUTO_INCREMENT de la tabla `guias_remision`
 --
-ALTER TABLE `historial_migraciones_origen`
+ALTER TABLE `guias_remision`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
@@ -3196,10 +3777,22 @@ ALTER TABLE `intentos_pago`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT de la tabla `jobs`
+--
+ALTER TABLE `jobs`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT de la tabla `lineas_asientos`
 --
 ALTER TABLE `lineas_asientos`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `marcas`
+--
+ALTER TABLE `marcas`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT de la tabla `medios_pago`
@@ -3217,7 +3810,7 @@ ALTER TABLE `mensajes_contacto`
 -- AUTO_INCREMENT de la tabla `menus`
 --
 ALTER TABLE `menus`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT de la tabla `migraciones_laravel`
@@ -3226,10 +3819,16 @@ ALTER TABLE `migraciones_laravel`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT de la tabla `migrations`
+--
+ALTER TABLE `migrations`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT de la tabla `modulos`
 --
 ALTER TABLE `modulos`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=30;
 
 --
 -- AUTO_INCREMENT de la tabla `movimientos_bancarios`
@@ -3265,7 +3864,7 @@ ALTER TABLE `pagos`
 -- AUTO_INCREMENT de la tabla `pantallas`
 --
 ALTER TABLE `pantallas`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=58;
 
 --
 -- AUTO_INCREMENT de la tabla `pedidos`
@@ -3274,10 +3873,16 @@ ALTER TABLE `pedidos`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT de la tabla `perfil_campos`
+--
+ALTER TABLE `perfil_campos`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT de la tabla `permisos`
 --
 ALTER TABLE `permisos`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=183;
 
 --
 -- AUTO_INCREMENT de la tabla `planes_cuentas`
@@ -3286,10 +3891,28 @@ ALTER TABLE `planes_cuentas`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT de la tabla `precios_mayoristas`
+--
+ALTER TABLE `precios_mayoristas`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT de la tabla `productos`
 --
 ALTER TABLE `productos`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `productos_favoritos`
+--
+ALTER TABLE `productos_favoritos`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `productos_resenas`
+--
+ALTER TABLE `productos_resenas`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `proveedores`
@@ -3307,12 +3930,18 @@ ALTER TABLE `reembolsos`
 -- AUTO_INCREMENT de la tabla `referencias_imagenes_productos`
 --
 ALTER TABLE `referencias_imagenes_productos`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=273;
 
 --
 -- AUTO_INCREMENT de la tabla `registros_auditoria`
 --
 ALTER TABLE `registros_auditoria`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `responsables_organizacionales`
+--
+ALTER TABLE `responsables_organizacionales`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
@@ -3325,7 +3954,7 @@ ALTER TABLE `roles`
 -- AUTO_INCREMENT de la tabla `sedes`
 --
 ALTER TABLE `sedes`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT de la tabla `segmentos_clientes`
@@ -3349,7 +3978,7 @@ ALTER TABLE `sesiones_caja`
 -- AUTO_INCREMENT de la tabla `sesiones_usuarios`
 --
 ALTER TABLE `sesiones_usuarios`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
 
 --
 -- AUTO_INCREMENT de la tabla `trabajos_fallidos`
@@ -3370,16 +3999,34 @@ ALTER TABLE `transferencias_existencias`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT de la tabla `users`
+--
+ALTER TABLE `users`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT de la tabla `usuarios`
 --
 ALTER TABLE `usuarios`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT de la tabla `usuarios_perfiles`
+--
+ALTER TABLE `usuarios_perfiles`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `usuarios_perfil_campos`
+--
+ALTER TABLE `usuarios_perfil_campos`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `variantes_productos`
 --
 ALTER TABLE `variantes_productos`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `ventas`
@@ -3503,6 +4150,21 @@ ALTER TABLE `compras`
   ADD CONSTRAINT `cf_compras_sede_empresa` FOREIGN KEY (`sede_id`,`empresa_id`) REFERENCES `sedes` (`id`, `empresa_id`);
 
 --
+-- Filtros para la tabla `configuraciones_sistema`
+--
+ALTER TABLE `configuraciones_sistema`
+  ADD CONSTRAINT `cf_configuraciones_sistema_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`),
+  ADD CONSTRAINT `cf_configuraciones_sistema_sede` FOREIGN KEY (`sede_id`) REFERENCES `sedes` (`id`),
+  ADD CONSTRAINT `cf_configuraciones_sistema_usuario` FOREIGN KEY (`actualizado_por_usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL;
+
+--
+-- Filtros para la tabla `configuraciones_tienda`
+--
+ALTER TABLE `configuraciones_tienda`
+  ADD CONSTRAINT `cf_configuraciones_tienda_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`),
+  ADD CONSTRAINT `cf_configuraciones_tienda_usuario` FOREIGN KEY (`actualizado_por_usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL;
+
+--
 -- Filtros para la tabla `contratos`
 --
 ALTER TABLE `contratos`
@@ -3541,6 +4203,12 @@ ALTER TABLE `cuentas_por_cobrar`
 --
 ALTER TABLE `cuentas_por_pagar`
   ADD CONSTRAINT `cf_cuentas_pagar_compra` FOREIGN KEY (`compra_id`) REFERENCES `compras` (`id`);
+
+--
+-- Filtros para la tabla `cupones`
+--
+ALTER TABLE `cupones`
+  ADD CONSTRAINT `cf_cupones_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`);
 
 --
 -- Filtros para la tabla `detalles_carritos`
@@ -3807,6 +4475,12 @@ ALTER TABLE `logistica_mayorista`
   ADD CONSTRAINT `cf_logistica_mayorista_pedido` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`);
 
 --
+-- Filtros para la tabla `marcas`
+--
+ALTER TABLE `marcas`
+  ADD CONSTRAINT `cf_marcas_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`);
+
+--
 -- Filtros para la tabla `movimientos_bancarios`
 --
 ALTER TABLE `movimientos_bancarios`
@@ -3878,6 +4552,7 @@ ALTER TABLE `pedidos`
   ADD CONSTRAINT `cf_pedidos_cliente_empresa` FOREIGN KEY (`cliente_id`,`empresa_id`) REFERENCES `clientes` (`id`, `empresa_id`),
   ADD CONSTRAINT `cf_pedidos_cotizacion` FOREIGN KEY (`cotizacion_id`) REFERENCES `cotizaciones` (`id`),
   ADD CONSTRAINT `cf_pedidos_cupon` FOREIGN KEY (`cupon_id`) REFERENCES `cupones` (`id`),
+  ADD CONSTRAINT `cf_pedidos_cupon_empresa` FOREIGN KEY (`cupon_id`,`empresa_id`) REFERENCES `cupones` (`id`, `empresa_id`),
   ADD CONSTRAINT `cf_pedidos_direccion_entrega` FOREIGN KEY (`cliente_id`,`direccion_entrega_id`) REFERENCES `direcciones_cliente` (`cliente_id`, `id`),
   ADD CONSTRAINT `cf_pedidos_direccion_facturacion` FOREIGN KEY (`cliente_id`,`direccion_facturacion_id`) REFERENCES `direcciones_cliente` (`cliente_id`, `id`),
   ADD CONSTRAINT `cf_pedidos_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`),
@@ -3890,17 +4565,6 @@ ALTER TABLE `pedidos`
 --
 ALTER TABLE `perfiles_inteligentes_productos`
   ADD CONSTRAINT `cf_perfil_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE;
-
---
--- Filtros para las tablas de campos de perfil
---
-ALTER TABLE `roles_perfil_campos`
-  ADD CONSTRAINT `cf_roles_perfil_campos_campo` FOREIGN KEY (`perfil_campo_id`) REFERENCES `perfil_campos` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `cf_roles_perfil_campos_rol` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `usuarios_perfil_campos`
-  ADD CONSTRAINT `cf_usuarios_perfil_campos_campo` FOREIGN KEY (`perfil_campo_id`) REFERENCES `perfil_campos` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `cf_usuarios_perfil_campos_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE;
 
 --
 -- Filtros para la tabla `permisos`
@@ -3919,6 +4583,15 @@ ALTER TABLE `planes_cuentas`
   ADD CONSTRAINT `cf_plan_cuentas_padre_empresa` FOREIGN KEY (`cuenta_padre_id`,`empresa_id`) REFERENCES `planes_cuentas` (`id`, `empresa_id`);
 
 --
+-- Filtros para la tabla `precios_mayoristas`
+--
+ALTER TABLE `precios_mayoristas`
+  ADD CONSTRAINT `cf_precios_mayoristas_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`),
+  ADD CONSTRAINT `cf_precios_mayoristas_producto_empresa` FOREIGN KEY (`producto_id`,`empresa_id`) REFERENCES `productos` (`id`, `empresa_id`),
+  ADD CONSTRAINT `cf_precios_mayoristas_usuario` FOREIGN KEY (`creado_por_usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `cf_precios_mayoristas_variante_producto` FOREIGN KEY (`variante_id`,`producto_id`) REFERENCES `variantes_productos` (`id`, `producto_id`);
+
+--
 -- Filtros para la tabla `productos`
 --
 ALTER TABLE `productos`
@@ -3927,11 +4600,25 @@ ALTER TABLE `productos`
   ADD CONSTRAINT `cf_productos_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`);
 
 --
+-- Filtros para la tabla `productos_favoritos`
+--
+ALTER TABLE `productos_favoritos`
+  ADD CONSTRAINT `productos_favoritos_producto_id_foreign` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `productos_favoritos_usuario_id_foreign` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE;
+
+--
 -- Filtros para la tabla `productos_proveedores`
 --
 ALTER TABLE `productos_proveedores`
   ADD CONSTRAINT `cf_producto_proveedor_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `cf_producto_proveedor_proveedor` FOREIGN KEY (`proveedor_id`) REFERENCES `proveedores` (`id`);
+
+--
+-- Filtros para la tabla `productos_resenas`
+--
+ALTER TABLE `productos_resenas`
+  ADD CONSTRAINT `productos_resenas_producto_id_foreign` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `productos_resenas_usuario_id_foreign` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE;
 
 --
 -- Filtros para la tabla `proveedores`
@@ -3963,11 +4650,29 @@ ALTER TABLE `registros_auditoria`
   ADD CONSTRAINT `cf_auditoria_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`);
 
 --
+-- Filtros para la tabla `responsables_organizacionales`
+--
+ALTER TABLE `responsables_organizacionales`
+  ADD CONSTRAINT `cf_responsables_almacen_sede` FOREIGN KEY (`almacen_id`,`sede_id`) REFERENCES `almacenes` (`id`, `sede_id`),
+  ADD CONSTRAINT `cf_responsables_asignador` FOREIGN KEY (`asignado_por_usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `cf_responsables_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`),
+  ADD CONSTRAINT `cf_responsables_relevo_contexto` FOREIGN KEY (`reemplaza_asignacion_id`,`empresa_id`,`sede_id`) REFERENCES `responsables_organizacionales` (`id`, `empresa_id`, `sede_id`),
+  ADD CONSTRAINT `cf_responsables_sede_empresa` FOREIGN KEY (`sede_id`,`empresa_id`) REFERENCES `sedes` (`id`, `empresa_id`),
+  ADD CONSTRAINT `cf_responsables_usuario` FOREIGN KEY (`responsable_usuario_id`) REFERENCES `usuarios` (`id`);
+
+--
 -- Filtros para la tabla `roles_menus`
 --
 ALTER TABLE `roles_menus`
   ADD CONSTRAINT `cf_roles_menus_menu` FOREIGN KEY (`menu_id`) REFERENCES `menus` (`id`),
   ADD CONSTRAINT `cf_roles_menus_rol` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`);
+
+--
+-- Filtros para la tabla `roles_perfil_campos`
+--
+ALTER TABLE `roles_perfil_campos`
+  ADD CONSTRAINT `roles_perfil_campos_perfil_campo_id_foreign` FOREIGN KEY (`perfil_campo_id`) REFERENCES `perfil_campos` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `roles_perfil_campos_rol_id_foreign` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`) ON DELETE CASCADE;
 
 --
 -- Filtros para la tabla `roles_permisos`
@@ -4029,6 +4734,19 @@ ALTER TABLE `transferencias_existencias`
   ADD CONSTRAINT `cf_transferencias_solicitante` FOREIGN KEY (`solicitado_por_usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL;
 
 --
+-- Filtros para la tabla `usuarios_perfiles`
+--
+ALTER TABLE `usuarios_perfiles`
+  ADD CONSTRAINT `usuarios_perfiles_usuario_id_foreign` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE;
+
+--
+-- Filtros para la tabla `usuarios_perfil_campos`
+--
+ALTER TABLE `usuarios_perfil_campos`
+  ADD CONSTRAINT `usuarios_perfil_campos_perfil_campo_id_foreign` FOREIGN KEY (`perfil_campo_id`) REFERENCES `perfil_campos` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `usuarios_perfil_campos_usuario_id_foreign` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE;
+
+--
 -- Filtros para la tabla `usuarios_roles`
 --
 ALTER TABLE `usuarios_roles`
@@ -4068,152 +4786,229 @@ ALTER TABLE `ventas`
   ADD CONSTRAINT `cf_ventas_sesion_caja` FOREIGN KEY (`sesion_caja_id`) REFERENCES `sesiones_caja` (`id`),
   ADD CONSTRAINT `cf_ventas_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL;
 
--- Consolidación del esquema posterior al volcado de referencia.
--- Estas operaciones no contienen datos privados ni credenciales.
-ALTER TABLE `categorias`
-  ADD COLUMN `categoria_padre_id` int(10) UNSIGNED DEFAULT NULL AFTER `id`,
-  ADD COLUMN `orden` int(10) UNSIGNED NOT NULL DEFAULT 0 AFTER `activo`,
-  ADD KEY `ix_categorias_padre_activo_orden` (`categoria_padre_id`,`activo`,`orden`),
-  ADD CONSTRAINT `cf_categorias_padre` FOREIGN KEY (`categoria_padre_id`) REFERENCES `categorias` (`id`) ON DELETE SET NULL;
+-- Estructuras y columnas incorporadas por la versión definitiva del sistema.
+-- Este bloque no contiene datos privados ni credenciales.-- Technology Cell SAC - actualizaciÃ³n segura para MariaDB 10.4.32
+-- No elimina bases, tablas, columnas ni registros. Ejecutar sobre la base seleccionada.
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 1;
 
-ALTER TABLE `detalles_transferencias_existencias`
-  ADD COLUMN `cantidad_devuelta` decimal(18,6) NOT NULL DEFAULT 0.000000 AFTER `cantidad_recibida`,
-  ADD COLUMN `cantidad_conciliada` decimal(18,6) NOT NULL DEFAULT 0.000000 AFTER `cantidad_devuelta`,
-  ADD CONSTRAINT `ck_transferencias_cantidad_devuelta` CHECK (`cantidad_devuelta` >= 0 AND `cantidad_devuelta` <= `cantidad_recibida`),
-  ADD CONSTRAINT `ck_transferencias_cantidad_conciliada` CHECK (`cantidad_conciliada` >= 0 AND `cantidad_conciliada` <= `cantidad_recibida`);
+ALTER TABLE categorias
+  ADD COLUMN IF NOT EXISTS categoria_padre_id int(10) UNSIGNED DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS orden int(10) UNSIGNED NOT NULL DEFAULT 0,
+  ADD INDEX IF NOT EXISTS ix_categorias_padre_activo_orden (categoria_padre_id, activo, orden);
 
-ALTER TABLE `cotizaciones`
-  ADD COLUMN `vence_en` date DEFAULT NULL AFTER `creado_en`;
+ALTER TABLE detalles_transferencias_existencias
+  ADD COLUMN IF NOT EXISTS cantidad_devuelta decimal(18,6) NOT NULL DEFAULT 0.000000,
+  ADD COLUMN IF NOT EXISTS cantidad_conciliada decimal(18,6) NOT NULL DEFAULT 0.000000;
 
-ALTER TABLE `ventas`
-  ADD COLUMN `canal` varchar(30) DEFAULT NULL COMMENT 'Canal no confirmado cuando es NULL' AFTER `estado`,
-  ADD COLUMN `observaciones` varchar(500) DEFAULT NULL COMMENT 'Propuesta A21, sin importacion historica implicita' AFTER `canal`;
+ALTER TABLE cotizaciones
+  ADD COLUMN IF NOT EXISTS vence_en date DEFAULT NULL;
 
-CREATE TABLE `atributos` (
-  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `nombre` varchar(120) NOT NULL,
-  `tipo_dato` varchar(20) NOT NULL DEFAULT 'texto',
-  `unidad_medida` varchar(30) DEFAULT NULL,
-  `activo` tinyint(1) NOT NULL DEFAULT 1,
-  `visible` tinyint(1) NOT NULL DEFAULT 1,
-  `filtrable` tinyint(1) NOT NULL DEFAULT 1,
-  `orden` int(10) UNSIGNED NOT NULL DEFAULT 0,
-  `tipo_control` varchar(20) NOT NULL DEFAULT 'checkbox',
-  `dependencia_atributo_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `empresa_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `creado_en` timestamp(6) NULL DEFAULT NULL,
-  `actualizado_en` timestamp(6) NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `un_atributos_empresa_nombre` (`empresa_id`,`nombre`),
-  KEY `ix_atributos_estado` (`activo`,`visible`,`filtrable`,`orden`),
-  KEY `ix_atributos_dependencia` (`dependencia_atributo_id`),
-  KEY `ix_atributos_empresa` (`empresa_id`),
-  CONSTRAINT `cf_atributos_dependencia` FOREIGN KEY (`dependencia_atributo_id`) REFERENCES `atributos` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `cf_atributos_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`) ON DELETE SET NULL
+ALTER TABLE ventas
+  ADD COLUMN IF NOT EXISTS canal varchar(30) DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS observaciones varchar(500) DEFAULT NULL;
+
+CREATE TABLE IF NOT EXISTS precios_mayoristas (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  empresa_id bigint(20) UNSIGNED NOT NULL,
+  producto_id int(10) UNSIGNED NOT NULL,
+  variante_id int(10) UNSIGNED DEFAULT NULL,
+  precio decimal(10,2) NOT NULL,
+  vigente_desde datetime(6) NOT NULL,
+  vigente_hasta datetime(6) DEFAULT NULL,
+  motivo varchar(300) NOT NULL,
+  creado_por_usuario_id bigint(20) UNSIGNED DEFAULT NULL,
+  creado_en datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  PRIMARY KEY (id),
+  KEY ind_precios_mayoristas_empresa_producto_vigencia (empresa_id, producto_id, vigente_desde, vigente_hasta),
+  KEY ind_precios_mayoristas_variante_vigencia (variante_id, producto_id, vigente_desde, vigente_hasta),
+  KEY ind_precios_mayoristas_usuario (creado_por_usuario_id),
+  KEY cf_precios_mayoristas_producto_empresa (producto_id, empresa_id),
+  CONSTRAINT cf_precios_mayoristas_empresa FOREIGN KEY (empresa_id) REFERENCES empresas (id),
+  CONSTRAINT cf_precios_mayoristas_producto_empresa FOREIGN KEY (producto_id, empresa_id) REFERENCES productos (id, empresa_id),
+  CONSTRAINT cf_precios_mayoristas_usuario FOREIGN KEY (creado_por_usuario_id) REFERENCES usuarios (id) ON DELETE SET NULL,
+  CONSTRAINT cf_precios_mayoristas_variante_producto FOREIGN KEY (variante_id, producto_id) REFERENCES variantes_productos (id, producto_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `atributo_valores` (
-  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `atributo_id` bigint(20) UNSIGNED NOT NULL,
-  `valor` varchar(160) NOT NULL,
-  `valor_normalizado` varchar(160) NOT NULL,
-  `activo` tinyint(1) NOT NULL DEFAULT 1,
-  `orden` int(10) UNSIGNED NOT NULL DEFAULT 0,
-  `creado_en` timestamp(6) NULL DEFAULT NULL,
-  `actualizado_en` timestamp(6) NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `un_atributo_valor_normalizado` (`atributo_id`,`valor_normalizado`),
-  KEY `ix_atributo_valores_estado` (`atributo_id`,`activo`,`orden`),
-  CONSTRAINT `cf_atributo_valores_atributo` FOREIGN KEY (`atributo_id`) REFERENCES `atributos` (`id`) ON DELETE CASCADE
+SELECT 'precios_mayoristas_columnas_faltantes' AS diagnostico,
+       COUNT(*) AS cantidad
+FROM (
+  SELECT 'empresa_id' AS columna, 'bigint' AS tipo
+  UNION ALL SELECT 'producto_id', 'int'
+  UNION ALL SELECT 'variante_id', 'int'
+  UNION ALL SELECT 'precio', 'decimal'
+  UNION ALL SELECT 'vigente_desde', 'datetime'
+  UNION ALL SELECT 'vigente_hasta', 'datetime'
+  UNION ALL SELECT 'motivo', 'varchar'
+  UNION ALL SELECT 'creado_por_usuario_id', 'bigint'
+  UNION ALL SELECT 'creado_en', 'datetime'
+) esperadas
+LEFT JOIN information_schema.COLUMNS c
+  ON c.TABLE_SCHEMA = DATABASE()
+ AND c.TABLE_NAME = 'precios_mayoristas'
+ AND c.COLUMN_NAME = esperadas.columna
+ AND LOWER(c.DATA_TYPE) = esperadas.tipo
+WHERE c.COLUMN_NAME IS NULL;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'precios_mayoristas'
+ AND INDEX_NAME = 'ind_precios_mayoristas_empresa_producto_vigencia') = 0,
+ 'ALTER TABLE precios_mayoristas ADD INDEX ind_precios_mayoristas_empresa_producto_vigencia (empresa_id, producto_id, vigente_desde, vigente_hasta)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'precios_mayoristas'
+ AND INDEX_NAME = 'ind_precios_mayoristas_variante_vigencia') = 0,
+ 'ALTER TABLE precios_mayoristas ADD INDEX ind_precios_mayoristas_variante_vigencia (variante_id, producto_id, vigente_desde, vigente_hasta)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'precios_mayoristas'
+ AND INDEX_NAME = 'ind_precios_mayoristas_usuario') = 0,
+ 'ALTER TABLE precios_mayoristas ADD INDEX ind_precios_mayoristas_usuario (creado_por_usuario_id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'precios_mayoristas'
+ AND INDEX_NAME = 'cf_precios_mayoristas_producto_empresa') = 0,
+ 'ALTER TABLE precios_mayoristas ADD INDEX cf_precios_mayoristas_producto_empresa (producto_id, empresa_id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS
+ WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'cf_precios_mayoristas_empresa') = 0,
+ 'ALTER TABLE precios_mayoristas ADD CONSTRAINT cf_precios_mayoristas_empresa FOREIGN KEY (empresa_id) REFERENCES empresas (id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS
+ WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'cf_precios_mayoristas_producto_empresa') = 0,
+ 'ALTER TABLE precios_mayoristas ADD CONSTRAINT cf_precios_mayoristas_producto_empresa FOREIGN KEY (producto_id, empresa_id) REFERENCES productos (id, empresa_id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS
+ WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'cf_precios_mayoristas_usuario') = 0,
+ 'ALTER TABLE precios_mayoristas ADD CONSTRAINT cf_precios_mayoristas_usuario FOREIGN KEY (creado_por_usuario_id) REFERENCES usuarios (id) ON DELETE SET NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS
+ WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'cf_precios_mayoristas_variante_producto') = 0,
+ 'ALTER TABLE precios_mayoristas ADD CONSTRAINT cf_precios_mayoristas_variante_producto FOREIGN KEY (variante_id, producto_id) REFERENCES variantes_productos (id, producto_id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+ALTER TABLE pedidos
+  MODIFY COLUMN usuario_id bigint(20) UNSIGNED DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS cliente_invitado_nombre varchar(160) DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS cliente_invitado_correo varchar(160) DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS cliente_invitado_telefono varchar(30) DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS token_acceso_publico char(64) DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS direccion_entrega_snapshot longtext DEFAULT NULL;
+
+CREATE TABLE IF NOT EXISTS perfil_campos (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, codigo varchar(80) NOT NULL, etiqueta varchar(120) NOT NULL,
+  tipo varchar(30) NOT NULL DEFAULT 'text', opciones longtext DEFAULT NULL, orden int(10) UNSIGNED NOT NULL DEFAULT 0,
+  activo tinyint(1) NOT NULL DEFAULT 1, creado_en datetime NOT NULL DEFAULT current_timestamp(),
+  actualizado_en datetime NOT NULL DEFAULT current_timestamp(), PRIMARY KEY (id), UNIQUE KEY un_perfil_campos_codigo (codigo),
+  KEY ix_perfil_campos_estado (activo, orden)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS roles_perfil_campos (
+  rol_id bigint(20) UNSIGNED NOT NULL, perfil_campo_id bigint(20) UNSIGNED NOT NULL,
+  visible tinyint(1) NOT NULL DEFAULT 1, editable tinyint(1) NOT NULL DEFAULT 0, requerido tinyint(1) NOT NULL DEFAULT 0,
+  creado_en datetime NOT NULL DEFAULT current_timestamp(), actualizado_en datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (rol_id, perfil_campo_id), KEY ix_roles_perfil_campos_campo (perfil_campo_id, visible),
+  CONSTRAINT cf_roles_perfil_campos_rol FOREIGN KEY (rol_id) REFERENCES roles (id) ON DELETE CASCADE,
+  CONSTRAINT cf_roles_perfil_campos_campo FOREIGN KEY (perfil_campo_id) REFERENCES perfil_campos (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS usuarios_perfil_campos (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, usuario_id bigint(20) UNSIGNED NOT NULL,
+  perfil_campo_id bigint(20) UNSIGNED NOT NULL, valor text DEFAULT NULL,
+  creado_en datetime NOT NULL DEFAULT current_timestamp(), actualizado_en datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (id), UNIQUE KEY un_usuarios_perfil_campos_usuario_campo (usuario_id, perfil_campo_id),
+  CONSTRAINT cf_usuarios_perfil_campos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE,
+  CONSTRAINT cf_usuarios_perfil_campos_campo FOREIGN KEY (perfil_campo_id) REFERENCES perfil_campos (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `categoria_atributo` (
-  `categoria_id` int(10) UNSIGNED NOT NULL,
-  `atributo_id` bigint(20) UNSIGNED NOT NULL,
-  `activo` tinyint(1) NOT NULL DEFAULT 1,
-  `orden` int(10) UNSIGNED NOT NULL DEFAULT 0,
-  PRIMARY KEY (`categoria_id`,`atributo_id`),
-  KEY `ix_categoria_atributo_estado` (`categoria_id`,`activo`,`orden`),
-  CONSTRAINT `cf_categoria_atributo_categoria` FOREIGN KEY (`categoria_id`) REFERENCES `categorias` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `cf_categoria_atributo_atributo` FOREIGN KEY (`atributo_id`) REFERENCES `atributos` (`id`) ON DELETE CASCADE
+CREATE TABLE IF NOT EXISTS atributos (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre varchar(120) NOT NULL,
+  tipo_dato varchar(20) NOT NULL DEFAULT 'texto', unidad_medida varchar(30) DEFAULT NULL,
+  activo tinyint(1) NOT NULL DEFAULT 1, visible tinyint(1) NOT NULL DEFAULT 1,
+  filtrable tinyint(1) NOT NULL DEFAULT 1, orden int(10) UNSIGNED NOT NULL DEFAULT 0,
+  tipo_control varchar(20) NOT NULL DEFAULT 'checkbox', dependencia_atributo_id bigint(20) UNSIGNED DEFAULT NULL,
+  empresa_id bigint(20) UNSIGNED DEFAULT NULL, creado_en timestamp(6) NULL DEFAULT NULL,
+  actualizado_en timestamp(6) NULL DEFAULT NULL, PRIMARY KEY (id),
+  UNIQUE KEY un_atributos_empresa_nombre (empresa_id, nombre), KEY ix_atributos_estado (activo, visible, filtrable, orden),
+  KEY ix_atributos_dependencia (dependencia_atributo_id), KEY ix_atributos_empresa (empresa_id),
+  CONSTRAINT cf_atributos_dependencia FOREIGN KEY (dependencia_atributo_id) REFERENCES atributos (id) ON DELETE SET NULL,
+  CONSTRAINT cf_atributos_empresa FOREIGN KEY (empresa_id) REFERENCES empresas (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `producto_atributo_valor` (
-  `producto_id` int(10) UNSIGNED NOT NULL,
-  `atributo_valor_id` bigint(20) UNSIGNED NOT NULL,
-  PRIMARY KEY (`producto_id`,`atributo_valor_id`),
-  KEY `ix_producto_atributo_valor_valor` (`atributo_valor_id`,`producto_id`),
-  CONSTRAINT `cf_producto_atributo_valor_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `cf_producto_atributo_valor_valor` FOREIGN KEY (`atributo_valor_id`) REFERENCES `atributo_valores` (`id`) ON DELETE CASCADE
+CREATE TABLE IF NOT EXISTS atributo_valores (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, atributo_id bigint(20) UNSIGNED NOT NULL,
+  valor varchar(160) NOT NULL, valor_normalizado varchar(160) NOT NULL, activo tinyint(1) NOT NULL DEFAULT 1,
+  orden int(10) UNSIGNED NOT NULL DEFAULT 0, creado_en timestamp(6) NULL DEFAULT NULL,
+  actualizado_en timestamp(6) NULL DEFAULT NULL, PRIMARY KEY (id),
+  UNIQUE KEY un_atributo_valor_normalizado (atributo_id, valor_normalizado), KEY ix_atributo_valores_estado (atributo_id, activo, orden),
+  CONSTRAINT cf_atributo_valores_atributo FOREIGN KEY (atributo_id) REFERENCES atributos (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `configuraciones_sistema` (
-  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `empresa_id` bigint(20) UNSIGNED NOT NULL,
-  `sede_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `sede_unicidad` bigint(20) UNSIGNED GENERATED ALWAYS AS (coalesce(`sede_id`,0)) STORED,
-  `grupo` varchar(60) NOT NULL,
-  `clave` varchar(100) NOT NULL,
-  `valor_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`valor_json`)),
-  `actualizado_por_usuario_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `creado_en` datetime NOT NULL DEFAULT current_timestamp(),
-  `actualizado_en` datetime NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `configuraciones_sistema_scope_unique` (`empresa_id`,`sede_unicidad`,`grupo`,`clave`),
-  KEY `ix_configuraciones_empresa_grupo_sede` (`empresa_id`,`grupo`,`sede_id`),
-  KEY `ix_configuraciones_grupo_clave` (`grupo`,`clave`),
-  CONSTRAINT `cf_configuraciones_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `cf_configuraciones_sede` FOREIGN KEY (`sede_id`) REFERENCES `sedes` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `cf_configuraciones_usuario` FOREIGN KEY (`actualizado_por_usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL
+CREATE TABLE IF NOT EXISTS categoria_atributo (
+  categoria_id int(10) UNSIGNED NOT NULL, atributo_id bigint(20) UNSIGNED NOT NULL,
+  activo tinyint(1) NOT NULL DEFAULT 1, orden int(10) UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (categoria_id, atributo_id), KEY ix_categoria_atributo_estado (categoria_id, activo, orden),
+  CONSTRAINT cf_categoria_atributo_categoria FOREIGN KEY (categoria_id) REFERENCES categorias (id) ON DELETE CASCADE,
+  CONSTRAINT cf_categoria_atributo_atributo FOREIGN KEY (atributo_id) REFERENCES atributos (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `productos_favoritos` (
-  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `producto_id` int(10) UNSIGNED NOT NULL,
-  `usuario_id` bigint(20) UNSIGNED NOT NULL,
-  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `un_productos_favoritos_producto_usuario` (`producto_id`,`usuario_id`),
-  KEY `ix_productos_favoritos_usuario` (`usuario_id`),
-  CONSTRAINT `cf_productos_favoritos_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `cf_productos_favoritos_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE
+CREATE TABLE IF NOT EXISTS producto_atributo_valor (
+  producto_id int(10) UNSIGNED NOT NULL, atributo_valor_id bigint(20) UNSIGNED NOT NULL,
+  PRIMARY KEY (producto_id, atributo_valor_id), KEY ix_producto_atributo_valor_valor (atributo_valor_id, producto_id),
+  CONSTRAINT cf_producto_atributo_valor_producto FOREIGN KEY (producto_id) REFERENCES productos (id) ON DELETE CASCADE,
+  CONSTRAINT cf_producto_atributo_valor_valor FOREIGN KEY (atributo_valor_id) REFERENCES atributo_valores (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `productos_resenas` (
-  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `producto_id` int(10) UNSIGNED NOT NULL,
-  `usuario_id` bigint(20) UNSIGNED NOT NULL,
-  `valoracion` tinyint(3) UNSIGNED NOT NULL,
-  `comentario` text DEFAULT NULL,
-  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
-  `actualizado_en` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `un_productos_resenas_producto_usuario` (`producto_id`,`usuario_id`),
-  KEY `ix_productos_resenas_usuario` (`usuario_id`),
-  CONSTRAINT `cf_productos_resenas_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `cf_productos_resenas_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `productos_resenas_valoracion_rango` CHECK (`valoracion` BETWEEN 1 AND 5)
+CREATE TABLE IF NOT EXISTS configuraciones_sistema (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, empresa_id bigint(20) UNSIGNED NOT NULL,
+  sede_id bigint(20) UNSIGNED DEFAULT NULL,
+  sede_unicidad bigint(20) UNSIGNED GENERATED ALWAYS AS (coalesce(sede_id, 0)) STORED,
+  grupo varchar(60) NOT NULL, clave varchar(100) NOT NULL,
+  valor_json longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(valor_json)),
+  actualizado_por_usuario_id bigint(20) UNSIGNED DEFAULT NULL, creado_en datetime NOT NULL DEFAULT current_timestamp(),
+  actualizado_en datetime NOT NULL DEFAULT current_timestamp(), PRIMARY KEY (id),
+  UNIQUE KEY configuraciones_sistema_scope_unique (empresa_id, sede_unicidad, grupo, clave),
+  KEY ix_configuraciones_empresa_grupo_sede (empresa_id, grupo, sede_id), KEY ix_configuraciones_grupo_clave (grupo, clave),
+  CONSTRAINT cf_configuraciones_empresa FOREIGN KEY (empresa_id) REFERENCES empresas (id) ON DELETE CASCADE,
+  CONSTRAINT cf_configuraciones_sede FOREIGN KEY (sede_id) REFERENCES sedes (id) ON DELETE CASCADE,
+  CONSTRAINT cf_configuraciones_usuario FOREIGN KEY (actualizado_por_usuario_id) REFERENCES usuarios (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `password_reset_tokens` (
-  `email` varchar(160) NOT NULL,
-  `token` varchar(255) NOT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`email`)
+CREATE TABLE IF NOT EXISTS productos_favoritos (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, producto_id int(10) UNSIGNED NOT NULL,
+  usuario_id bigint(20) UNSIGNED NOT NULL, creado_en timestamp NOT NULL DEFAULT current_timestamp(), PRIMARY KEY (id),
+  UNIQUE KEY un_productos_favoritos_producto_usuario (producto_id, usuario_id), KEY ix_productos_favoritos_usuario (usuario_id),
+  CONSTRAINT cf_productos_favoritos_producto FOREIGN KEY (producto_id) REFERENCES productos (id) ON DELETE CASCADE,
+  CONSTRAINT cf_productos_favoritos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Conserva la migración de características heredadas sin duplicar relaciones.
-INSERT IGNORE INTO `atributos` (`nombre`,`tipo_dato`,`activo`,`visible`,`filtrable`,`orden`,`tipo_control`,`creado_en`,`actualizado_en`)
-SELECT DISTINCT TRIM(`nombre`),'texto',1,1,1,0,'checkbox',CURRENT_TIMESTAMP(6),CURRENT_TIMESTAMP(6)
-FROM `caracteristicas_productos` WHERE TRIM(`nombre`) <> '';
-INSERT IGNORE INTO `atributo_valores` (`atributo_id`,`valor`,`valor_normalizado`,`activo`,`orden`,`creado_en`,`actualizado_en`)
-SELECT a.`id`,TRIM(c.`valor`),LOWER(TRIM(c.`valor`)),1,0,CURRENT_TIMESTAMP(6),CURRENT_TIMESTAMP(6)
-FROM `caracteristicas_productos` c JOIN `atributos` a ON a.`empresa_id` IS NULL AND a.`nombre`=TRIM(c.`nombre`)
-WHERE TRIM(c.`nombre`) <> '' AND TRIM(c.`valor`) <> '';
-INSERT IGNORE INTO `producto_atributo_valor` (`producto_id`,`atributo_valor_id`)
-SELECT c.`producto_id`,v.`id` FROM `caracteristicas_productos` c
-JOIN `atributos` a ON a.`empresa_id` IS NULL AND a.`nombre`=TRIM(c.`nombre`)
-JOIN `atributo_valores` v ON v.`atributo_id`=a.`id` AND v.`valor_normalizado`=LOWER(TRIM(c.`valor`));
+CREATE TABLE IF NOT EXISTS productos_resenas (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, producto_id int(10) UNSIGNED NOT NULL,
+  usuario_id bigint(20) UNSIGNED NOT NULL, valoracion tinyint(3) UNSIGNED NOT NULL,
+  comentario text DEFAULT NULL, creado_en timestamp NOT NULL DEFAULT current_timestamp(),
+  actualizado_en timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(), PRIMARY KEY (id),
+  UNIQUE KEY un_productos_resenas_producto_usuario (producto_id, usuario_id), KEY ix_productos_resenas_usuario (usuario_id),
+  CONSTRAINT cf_productos_resenas_producto FOREIGN KEY (producto_id) REFERENCES productos (id) ON DELETE CASCADE,
+  CONSTRAINT cf_productos_resenas_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE,
+  CONSTRAINT productos_resenas_valoracion_rango CHECK (valoracion BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  email varchar(160) NOT NULL, token varchar(255) NOT NULL, created_at timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE configuraciones_sistema
+  ADD COLUMN IF NOT EXISTS sede_unicidad bigint(20) UNSIGNED GENERATED ALWAYS AS (coalesce(sede_id, 0)) STORED;
+
+ALTER TABLE productos_resenas
+  ADD CONSTRAINT productos_resenas_valoracion_rango CHECK (valoracion BETWEEN 1 AND 5);
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

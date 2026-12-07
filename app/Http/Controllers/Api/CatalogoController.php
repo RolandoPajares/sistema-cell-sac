@@ -82,7 +82,7 @@ class CatalogoController extends ApiController
     public function show(Request $request, Producto $product, ServicioCatalogo $catalogService): RecursoDetalleProducto
     {
         // El detalle público solo está disponible para productos activos.
-        abort_unless($product->activo, 404);
+        abort_unless(Producto::query()->active()->whereKey($product->getKey())->exists(), 404);
 
         return new RecursoDetalleProducto($catalogService->detalle($product, $request->user()));
     }

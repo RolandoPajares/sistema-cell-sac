@@ -8,6 +8,7 @@ param(
     [int] $Samples = 20,
     [int[]] $Stages = @(1, 2, 4),
     [string] $RequestPath = '/api/v1/catalogo?per_page=20',
+    [string] $ScenarioFile,
     [string] $BackupFile,
     [string] $ExpectedSha256,
     [string] $SourceRoot,
@@ -29,7 +30,16 @@ switch ($Action) {
         }
     }
     'Concurrency' {
-        throw 'The repository integration suite is sequential. No simultaneous MariaDB test runner is wired to this action.'
+        if (-not $Execute -or -not $BaseUrl -or -not $ScenarioFile) {
+            throw 'Specify -Execute, -BaseUrl, and -ScenarioFile for an independently provisioned synthetic HTTP instance.'
+        }
+        if (-not (Test-Path -LiteralPath $ScenarioFile -PathType Leaf)) {
+            throw 'ScenarioFile must be an existing synthetic QA scenario file.'
+        }
+        & node (Join-Path $PSScriptRoot 'Measure-QaHttp.mjs') $BaseUrl $RequestPath $Samples ($Stages -join ',') $ScenarioFile
+        if ($LASTEXITCODE -ne 0) {
+            throw "Concurrent HTTP measurement failed ($LASTEXITCODE)."
+        }
     }
     'Recovery' {
         if (-not $Execute) {
