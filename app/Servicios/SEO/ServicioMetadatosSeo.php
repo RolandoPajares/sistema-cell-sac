@@ -2,6 +2,7 @@
 
 namespace App\Servicios\SEO;
 
+use App\Models\Catalogo\Categoria;
 use App\Models\Catalogo\Producto;
 use Illuminate\Support\Str;
 
@@ -111,6 +112,25 @@ final class ServicioMetadatosSeo
         }
 
         return $data;
+    }
+
+    /** @return array<string, mixed> */
+    public function datosEstructuradosCategoria(Categoria $categoria, string $canonical): array
+    {
+        return [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                $this->organizacion(),
+                ['@type' => 'CollectionPage', '@id' => $canonical.'#webpage', 'url' => $canonical, 'name' => $categoria->nombre,
+                    'description' => Str::limit(trim((string) $categoria->descripcion), 300, ''),
+                    'isPartOf' => ['@id' => url('/').'#organization']],
+                ['@type' => 'BreadcrumbList', 'itemListElement' => [
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Inicio', 'item' => route('home')],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Catálogo', 'item' => route('catalog.index')],
+                    ['@type' => 'ListItem', 'position' => 3, 'name' => $categoria->nombre, 'item' => $canonical],
+                ]],
+            ],
+        ];
     }
 
     /**

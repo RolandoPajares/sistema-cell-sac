@@ -91,9 +91,13 @@ use Illuminate\Support\Facades\Route;
 // [GET /] Muestra la página de inicio de la tienda. Controlador: InicioController::__invoke(). Nombre: home.
 Route::get('/', InicioController::class)->name('home');
 Route::get('/sitemap.xml', [PaginaController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [PaginaController::class, 'robots'])->name('seo.robots');
 // [GET /catalogo] Abre el catálogo de productos. Controlador: CatalogoController::index(). Nombre: catalog.index.
 // El GET inicial entrega el shell Blade; JavaScript solicita luego los productos a la API.
 Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalog.index');
+Route::get('/categorias/{category}/{slug}', [CatalogoController::class, 'category'])
+    ->whereNumber('category')->name('catalog.category');
+Route::get('/google/merchant-feed.xml', [PaginaController::class, 'merchantFeed'])->name('seo.merchant-feed');
 Route::get('/catalogo/menu', [CatalogoController::class, 'menu'])->name('catalog.menu');
 // [GET /catalogo/{product}] Muestra el detalle de un producto del catálogo. Controlador: CatalogoController::show(). Nombre: catalog.show. Parámetro(s) numérico(s).
 // El detalle inicial entrega la estructura Blade; sus datos se cargan desde el endpoint JSON.

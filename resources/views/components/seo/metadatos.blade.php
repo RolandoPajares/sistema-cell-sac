@@ -1,7 +1,7 @@
-@props(['metadata', 'indexable' => true])
+@props(['metadata', 'indexable' => true, 'follow' => false])
 
 <meta name="description" content="{{ $metadata['description'] }}">
-<meta name="robots" content="{{ $indexable ? 'index,follow' : 'noindex,nofollow' }}">
+<meta name="robots" content="{{ $indexable ? 'index,follow' : ($follow ? 'noindex,follow' : 'noindex,nofollow') }}">
 <link rel="canonical" href="{{ $metadata['canonical'] }}">
 <meta property="og:type" content="{{ $metadata['type'] }}">
 <meta property="og:title" content="{{ $metadata['title'] }}">

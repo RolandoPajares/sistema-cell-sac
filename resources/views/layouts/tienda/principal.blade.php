@@ -6,11 +6,11 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         @if(isset($metadata))
-            <x-seo.metadatos :metadata="$metadata" :indexable="true" />
+            <x-seo.metadatos :metadata="$metadata" :indexable="$seoIndexable ?? request()->routeIs('home', 'pages.about', 'pages.contact', 'pages.claims', 'pages.privacy', 'pages.terms', 'pages.faq', 'catalog.show') || (request()->routeIs('catalog.index') && request()->query->all() === [])" :follow="request()->routeIs('catalog.index') && array_diff(array_keys(request()->query->all()), ['page']) === []" />
         @else
             <meta name="description" content="@yield('meta_description', 'Celulares y accesorios originales de MD Technology Digital Cell.')">
             @if(request()->routeIs('home', 'catalog.*', 'pages.*'))
-                <meta name="robots" content="index,follow">
+                <meta name="robots" content="{{ request()->routeIs('home', 'catalog.index', 'pages.about', 'pages.contact', 'pages.claims', 'pages.privacy', 'pages.terms', 'pages.faq') && request()->query->all() === [] ? 'index,follow' : 'noindex,follow' }}">
                 <link rel="canonical" href="{{ url()->current() }}">
             @endif
         @endif

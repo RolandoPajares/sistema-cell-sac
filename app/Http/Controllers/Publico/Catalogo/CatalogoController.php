@@ -7,6 +7,7 @@ use App\Http\Requests\Compartidos\Catalogo\FiltroCatalogoRequest;
 use App\Http\Requests\Publico\Catalogo\GuardarFavoritoProductoRequest;
 use App\Http\Requests\Publico\Catalogo\GuardarResenaProductoRequest;
 use App\Http\Requests\Publico\Catalogo\MenuCatalogoRequest;
+use App\Models\Catalogo\Categoria;
 use App\Models\Catalogo\Producto;
 use App\Models\User;
 use App\Servicios\Compartidos\Catalogo\ServicioCatalogo;
@@ -15,8 +16,11 @@ use App\Servicios\Compartidos\Catalogo\ServicioNavegacionCatalogo;
 use App\Servicios\Compartidos\Catalogo\ServicioResenasCatalogo;
 use App\Servicios\SEO\ServicioMetadatosSeo;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -47,6 +51,7 @@ class CatalogoController extends Controller
         $facets = $catalogService->facets($filters, $options);
         $options = $catalogService->contextualizarOpciones($options, $facets, $filters);
         $selectedCategory = $filters['categoria'] ?? null;
+        $seoCategory = $request->attributes->get('seo_category');
         $selectedBrand = $filters['marca'] ?? null;
         $selectedOrder = $filters['orden'] ?? 'nuevo';
         $baseFilters = collect($filters)->except('page')->all();
@@ -68,17 +73,38 @@ class CatalogoController extends Controller
         return view('publico.catalogo.index', [
             ...$viewData,
             'metadata' => $seo->paraPagina(
-                'Catálogo | Technology Cell',
-                'Explora celulares y accesorios disponibles en Technology Cell.',
-                route('catalog.index'),
+                $seoCategory instanceof Categoria ? $seoCategory->nombre.' | Technology Cell' : 'Catálogo | Technology Cell',
+                $seoCategory instanceof Categoria && trim((string) $seoCategory->descripcion) !== '' ? $seoCategory->descripcion : 'Explora celulares y accesorios disponibles en Technology Cell.',
+                $seoCategory instanceof Categoria ? route('catalog.category', [$seoCategory->id, Str::slug($seoCategory->nombre)]) : route('catalog.index'),
             ),
-            'structuredData' => $seo->datosEstructuradosPagina(route('catalog.index'), 'Catálogo', 'CollectionPage'),
+            'structuredData' => $seoCategory instanceof Categoria
+                ? $seo->datosEstructuradosCategoria($seoCategory, route('catalog.category', [$seoCategory->id, Str::slug($seoCategory->nombre)]))
+                : $seo->datosEstructuradosPagina(route('catalog.index'), 'Catálogo', 'CollectionPage'),
+            'seoIndexable' => $seoCategory instanceof Categoria
+                ? array_diff(array_keys($request->query->all()), ['page', 'categoria']) === []
+                : $request->query->all() === [],
             'categories' => $options['categories'],
             'brands' => $options['brands'],
             'attributes' => $options['attributes'],
             'facetCounts' => ['brands' => $facets['brands'], 'attributes' => $facets['attributes']],
             'products' => $products,
         ]);
+    }
+
+    public function category(FiltroCatalogoRequest $request, Categoria $category, string $slug, ServicioCatalogo $catalogService, ServicioMetadatosSeo $seo): View|RedirectResponse
+    {
+        abort_unless($category->activo && trim((string) $category->descripcion) !== '', 404);
+        abort_unless($category->empresa_id === null || DB::table('empresas')->where('id', $category->empresa_id)->where('activo', true)->exists(), 404);
+        abort_unless($category->products()->active()->exists(), 404);
+
+        $canonicalSlug = Str::slug($category->nombre);
+        if ($slug !== $canonicalSlug) {
+            return redirect()->route('catalog.category', [$category->id, $canonicalSlug], 301);
+        }
+
+        $request->attributes->set('seo_category', $category);
+
+        return $this->index($request, $catalogService, $seo);
     }
 
     /**

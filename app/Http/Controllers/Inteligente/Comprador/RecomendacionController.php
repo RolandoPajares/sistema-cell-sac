@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Inteligente\Comprador\RecomendacionRequest;
 use App\Models\Catalogo\Producto;
 use App\Servicios\Inteligente\Comprador\ServicioRecomendaciones;
+use App\Servicios\SEO\ServicioMetadatosSeo;
 use Illuminate\View\View;
 
 /**
@@ -29,7 +30,7 @@ class RecomendacionController extends Controller
      * @param  mixed  $request  Parámetro recibido por la operación.
      * @return View Resultado de la operación.
      */
-    public function index(RecomendacionRequest $request): View
+    public function index(RecomendacionRequest $request, ServicioMetadatosSeo $seo): View
     {
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $products = $this->servicioRecomendaciones->recomendar($request->validated());
@@ -42,8 +43,17 @@ class RecomendacionController extends Controller
         });
 
         // Devuelve la vista 'inteligente.comprador.recomendaciones' con los datos preparados por este controlador.
+        $canonical = route('recommendations');
+
         return view('inteligente.comprador.recomendaciones', [
             'products' => $products,
+            'metadata' => $seo->paraPagina(
+                'Recomendaciones de productos | Technology Cell',
+                'Explora recomendaciones de productos disponibles en Technology Cell.',
+                $canonical,
+            ),
+            'structuredData' => $seo->datosEstructuradosPagina($canonical, 'Recomendaciones de productos', 'CollectionPage'),
+            'seoIndexable' => false,
         ]);
     }
 }
