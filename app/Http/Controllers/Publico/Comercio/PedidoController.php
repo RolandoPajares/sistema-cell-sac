@@ -11,12 +11,15 @@ use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Comercio\ServicioPedidos;
 use App\Servicios\Compartidos\Exportacion\ExportadorTabular;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Publico\Comercio\ServicioMercadoPago;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -135,8 +138,6 @@ class PedidoController extends Controller
         $todayOrders = $this->pedidosEnAlcance($request)->whereDate('creado_en', today())->count();
         // Guarda en $yesterdayOrders el resultado necesario para continuar esta operacion.
         $yesterdayOrders = $this->pedidosEnAlcance($request)->whereDate('creado_en', today()->subDay())->count();
-        // Guarda en $paidOrders el resultado necesario para continuar esta operacion.
-        $paidOrders = null;
         // Guarda en $pendingOrders el resultado necesario para continuar esta operacion.
         $pendingOrders = $this->contarEstados($statusCounts, ['Pendiente']);
         // Guarda en $shippingOrders el resultado necesario para continuar esta operacion.
@@ -161,11 +162,26 @@ class PedidoController extends Controller
             ->latest('id')
             ->limit(5)
             ->get();
-        // Guarda en $presentationOrders el resultado necesario para continuar esta operacion.
-        $presentationOrders = $orders->getCollection()
-            ->concat($recentOrders)
-            ->unique('id')
-            ->mapWithKeys(fn (Pedido $order): array => [$order->id => $this->presentacionPedido($order)])
+        $pedidosVisibles = $orders->getCollection()->concat($recentOrders)->unique('id');
+        $paidOrders = null;
+        $estadosPago = collect();
+        if (Schema::hasTable('intentos_pago')) {
+            $intentos = DB::table('intentos_pago')
+                ->join('pedidos', fn (JoinClause $join): JoinClause => $join
+                    ->on('pedidos.id', '=', 'intentos_pago.pedido_id')
+                    ->on('pedidos.empresa_id', '=', 'intentos_pago.empresa_id'))
+                ->where('intentos_pago.proveedor', ServicioMercadoPago::CODIGO);
+            $resumenPagos = (clone $intentos)
+                ->whereIn('pedidos.id', $this->pedidosEnAlcance($request)->select('pedidos.id'))
+                ->selectRaw('COUNT(*) as intentos, COUNT(DISTINCT CASE WHEN intentos_pago.estado = ? THEN pedidos.id END) as aprobados', ['aprobado'])
+                ->first();
+            $paidOrders = $resumenPagos->intentos > 0 ? (int) $resumenPagos->aprobados : null;
+            $estadosPago = $intentos->whereIn('pedidos.id', $pedidosVisibles->pluck('id'))
+                ->orderBy('intentos_pago.id')->pluck('intentos_pago.estado', 'pedidos.id');
+        }
+
+        $presentationOrders = $pedidosVisibles
+            ->mapWithKeys(fn (Pedido $order): array => [$order->id => $this->presentacionPedido($order, $estadosPago->get($order->id))])
             ->all();
 
         // Devuelve la vista 'gestion.comercial.pedidos.listar' con los datos preparados por este controlador.
@@ -196,7 +212,7 @@ class PedidoController extends Controller
     }
 
     /** @return array{status:array{label:string,class:string},shipping:array{label:string,class:string},payment:array{label:string,class:string},initials:string,image:?string,date:string,time:string,datetime:string,activity_icon:string} */
-    private function presentacionPedido(Pedido $order): array
+    private function presentacionPedido(Pedido $order, ?string $estadoPago = null): array
     {
         // Guarda en $status el resultado necesario para continuar esta operacion.
         $status = $this->estadoPresentacion((string) $order->estado);
@@ -208,7 +224,12 @@ class PedidoController extends Controller
         return [
             'status' => $status,
             'shipping' => $this->envioPara((string) $order->estado),
-            'payment' => ['label' => 'No verificado', 'class' => 'muted'],
+            'payment' => match ($estadoPago) {
+                'aprobado' => ['label' => 'Pagado', 'class' => 'delivered'],
+                'iniciado', 'pendiente' => ['label' => 'Pendiente de pago', 'class' => 'pending'],
+                'rechazado' => ['label' => 'Intento cerrado', 'class' => 'cancelled'],
+                default => ['label' => 'No verificado', 'class' => 'muted'],
+            },
             'initials' => $this->inicialesPara($order->user?->nombre ?: $order->cliente_invitado_nombre),
             'image' => $this->imagenProducto($product?->url_imagen),
             'date' => $this->fechaPedido($order->creado_en),
