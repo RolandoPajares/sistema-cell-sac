@@ -4,7 +4,6 @@ use App\Models\Comercio\Pedido;
 use App\Models\User;
 use Database\Seeders\RbacInicialSeeder;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -13,7 +12,6 @@ use Illuminate\Support\Str;
 beforeEach(function (): void {
     config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:', 'database.connections.sqlite.url' => null]);
     DB::purge('sqlite');
-    RefreshDatabaseState::$migrated = true;
     Schema::create('usuarios', function (Blueprint $table): void {
         $table->id();
         $table->string('nombre');
@@ -194,10 +192,6 @@ beforeEach(function (): void {
     DB::table('sedes')->insert(['id' => 1, 'empresa_id' => 1, 'codigo' => 'PRINCIPAL', 'nombre' => 'Sede sintética']);
     DB::table('almacenes')->insert(['id' => 1, 'sede_id' => 1, 'codigo' => 'PRINCIPAL', 'nombre' => 'Almacén sintético']);
     app(RbacInicialSeeder::class)->run();
-});
-
-afterEach(function (): void {
-    RefreshDatabaseState::$migrated = false;
 });
 
 /**

@@ -19,24 +19,44 @@
     display: inline-flex;
     align-items: center;
     gap: 11px;
+    width: 58px;
     min-height: 58px;
-    padding: 9px 18px 9px 10px;
+    padding: 9px;
     border: 1px solid rgba(255,255,255,.42);
-    border-radius: 18px;
+    border-radius: 50%;
     color: #fff;
     background: linear-gradient(135deg, #0a75ed, #079ff4);
     box-shadow: 0 12px 30px rgba(0, 91, 201, .28);
     cursor: grab;
+    justify-content: center;
     text-align: left;
     touch-action: none;
+    transition: width .2s ease, border-radius .2s ease, padding .2s ease, transform .2s ease;
 }
-.assistant-float-launcher:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0, 91, 201, .34); }
 /* Aplica estos estilos al bloque '.assistant-float-launcher-icon, .assistant-float-avatar'. */
 .assistant-float-launcher-icon, .assistant-float-avatar {
     display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px;
     border-radius: 13px; color: #0876f9; background: #e4f2ff; font-size: 1.2rem;
 }
+.assistant-float-icon-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+}
 /* Aplica estos estilos al bloque '.assistant-float-launcher strong, .assistant-float-launcher small, .assistant-float-title strong, .assistant-float-title small'. */
+.assistant-float-launcher-label { display: none; min-width: 0; }
+.assistant-float-launcher:hover,
+.assistant-float-launcher:focus-visible {
+    width: auto;
+    padding: 9px 18px 9px 10px;
+    border-radius: 18px;
+    justify-content: flex-start;
+    transform: translateY(-2px);
+}
+.assistant-float-launcher:hover .assistant-float-launcher-label,
+.assistant-float-launcher:focus-visible .assistant-float-launcher-label { display: block; }
 .assistant-float-launcher strong, .assistant-float-launcher small, .assistant-float-title strong, .assistant-float-title small { display: block; }
 /* Aplica estos estilos al bloque '.assistant-float-launcher strong'. */
 .assistant-float-launcher strong { font-size: .9rem; }
@@ -155,6 +175,15 @@
         justify-content: center;
     }
     .assistant-float-launcher-label { display: none; }
+    .assistant-float-launcher:hover,
+    .assistant-float-launcher:focus-visible {
+        width: 52px;
+        padding: 0;
+        border-radius: 50%;
+        justify-content: center;
+    }
+    .assistant-float-launcher:hover .assistant-float-launcher-label,
+    .assistant-float-launcher:focus-visible .assistant-float-launcher-label { display: none; }
 /* Aplica estos estilos al bloque '.assistant-float-panel'. */
     .assistant-float-panel { width: 100%; min-width: 0; max-height: min(620px, calc(100vh - 24px)); resize: none; }
 /* Aplica estos estilos al bloque '.assistant-float-messages'. */

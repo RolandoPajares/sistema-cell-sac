@@ -168,7 +168,7 @@ class CuentaAdministracionController extends Controller
     public function revokeSession(Request $request, int $sessionId, RegistradorAuditoria $audit): RedirectResponse
     {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless(Schema::hasTable('sesiones_usuarios'), 503, 'La auditoría de sesiones requiere la migración de seguridad.');
+        abort_unless(Schema::hasTable('sesiones_usuarios'), 503, 'La auditoría de sesiones requiere la actualizacion SQL de seguridad.');
         // Prepara en $session la consulta que obtiene o modifica los registros necesarios.
         $session = DB::table('sesiones_usuarios')->where('id', $sessionId)->where('usuario_id', $request->user()->getKey())->first();
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
@@ -225,7 +225,7 @@ class CuentaAdministracionController extends Controller
     public function updatePreferences(ActualizarPreferenciasRequest $request, RegistradorAuditoria $audit): RedirectResponse
     {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless(Schema::hasColumn('usuarios', 'preferencias'), 503, 'Las preferencias requieren la migración de seguridad de cuenta.');
+        abort_unless(Schema::hasColumn('usuarios', 'preferencias'), 503, 'Las preferencias requieren la actualizacion SQL de seguridad de cuenta.');
         // Obtiene en $user la informacion de la solicitud o del usuario actual.
         $user = $request->user();
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
@@ -251,7 +251,7 @@ class CuentaAdministracionController extends Controller
     public function updateAvatar(ActualizarAvatarRequest $request, RegistradorAuditoria $audit): RedirectResponse
     {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless(Schema::hasColumn('usuarios', 'foto_perfil'), 503, 'La fotografía de perfil requiere la migración de seguridad de cuenta.');
+        abort_unless(Schema::hasColumn('usuarios', 'foto_perfil'), 503, 'La fotografía de perfil requiere la actualizacion SQL de seguridad de cuenta.');
         // Obtiene en $user la informacion de la solicitud o del usuario actual.
         $user = $request->user();
         // Guarda en $previousPath el resultado necesario para continuar esta operacion.
@@ -289,7 +289,7 @@ class CuentaAdministracionController extends Controller
     public function deleteAvatar(Request $request, RegistradorAuditoria $audit): RedirectResponse
     {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless(Schema::hasColumn('usuarios', 'foto_perfil'), 503, 'La fotografia de perfil requiere la migracion de seguridad de cuenta.');
+        abort_unless(Schema::hasColumn('usuarios', 'foto_perfil'), 503, 'La fotografia de perfil requiere el SQL actualizado de seguridad de cuenta.');
         // Obtiene en $user la informacion de la solicitud o del usuario actual.
         $user = $request->user();
         // Guarda en $previousPath el resultado necesario para continuar esta operacion.

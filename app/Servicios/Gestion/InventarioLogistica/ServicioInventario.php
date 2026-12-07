@@ -7,6 +7,7 @@ use App\Models\Inventario\MovimientoInventario;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Gestion\Configuracion\ServicioConfiguracionSistema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -279,10 +280,11 @@ class ServicioInventario
 
     /**
      * @param  array{empresa_id:int,sede_id:?int}  $alcance
-     * @return array{productos_activos:int,productos_con_existencias:int,productos_sin_existencias:int,valor_inventario:float,productos_en_oferta:int}
+     * @return array{productos_activos:int,productos_con_existencias:int,productos_sin_existencias:int,productos_bajo_stock_minimo:int,valor_inventario:float,productos_en_oferta:int}
      */
     public function resumenProductos(array $alcance): array
     {
+        $stockMinimo = $this->stockMinimoAlerta($alcance);
         // Prepara en $saldos la consulta que obtiene o modifica los datos necesarios.
         $saldos = DB::table('existencias_almacen')->select('producto_id')
             ->selectRaw('SUM(cantidad_fisica) AS unidades')
@@ -297,6 +299,7 @@ class ServicioInventario
             ->selectRaw('COUNT(CASE WHEN productos.activo = 1 THEN 1 END) AS productos_activos')
             ->selectRaw('COUNT(CASE WHEN productos.activo = 1 AND COALESCE(saldos.unidades, 0) > 0 THEN 1 END) AS productos_con_existencias')
             ->selectRaw('COUNT(CASE WHEN productos.activo = 1 AND COALESCE(saldos.unidades, 0) <= 0 THEN 1 END) AS productos_sin_existencias')
+            ->selectRaw('COUNT(CASE WHEN productos.activo = 1 AND COALESCE(saldos.unidades, 0) <= ? THEN 1 END) AS productos_bajo_stock_minimo', [$stockMinimo])
             ->selectRaw('COALESCE(SUM(CASE WHEN productos.activo = 1 THEN COALESCE(saldos.unidades, 0) * COALESCE(productos.precio_oferta, productos.precio) ELSE 0 END), 0) AS valor_inventario')
             ->selectRaw('COUNT(CASE WHEN productos.activo = 1 AND productos.precio_oferta IS NOT NULL AND productos.precio_oferta < productos.precio THEN 1 END) AS productos_en_oferta')
             ->first();
@@ -305,6 +308,7 @@ class ServicioInventario
             'productos_activos' => (int) $resumen->productos_activos,
             'productos_con_existencias' => (int) $resumen->productos_con_existencias,
             'productos_sin_existencias' => (int) $resumen->productos_sin_existencias,
+            'productos_bajo_stock_minimo' => (int) $resumen->productos_bajo_stock_minimo,
             'valor_inventario' => (float) $resumen->valor_inventario,
             'productos_en_oferta' => (int) $resumen->productos_en_oferta,
         ];
@@ -338,10 +342,11 @@ class ServicioInventario
 
     /**
      * @param  array{empresa_id:int,sede_id:?int}  $alcance
-     * @return array{productos:int,sin_existencias:int,valor_catalogo:float}
+     * @return array{productos:int,sin_existencias:int,bajo_stock_minimo:int,valor_catalogo:float}
      */
     public function resumenConsulta(array $alcance): array
     {
+        $stockMinimo = $this->stockMinimoAlerta($alcance);
         // Prepara en $saldos la consulta que obtiene o modifica los datos necesarios.
         $saldos = DB::table('existencias_almacen')->select('producto_id')
             ->selectRaw('SUM(cantidad_fisica) AS unidades')
@@ -355,14 +360,25 @@ class ServicioInventario
             ->where('productos.activo', true)
             ->selectRaw('COUNT(CASE WHEN COALESCE(saldos.unidades, 0) > 0 THEN 1 END) AS productos')
             ->selectRaw('COUNT(CASE WHEN COALESCE(saldos.unidades, 0) <= 0 THEN 1 END) AS sin_existencias')
+            ->selectRaw('COUNT(CASE WHEN COALESCE(saldos.unidades, 0) <= ? THEN 1 END) AS bajo_stock_minimo', [$stockMinimo])
             ->selectRaw('COALESCE(SUM(COALESCE(saldos.unidades, 0) * productos.precio), 0) AS valor_catalogo')
             ->first();
 
         return [
             'productos' => (int) $resumen->productos,
             'sin_existencias' => (int) $resumen->sin_existencias,
+            'bajo_stock_minimo' => (int) $resumen->bajo_stock_minimo,
             'valor_catalogo' => (float) $resumen->valor_catalogo,
         ];
+    }
+
+    /** @param array{empresa_id:int,sede_id:?int} $alcance */
+    private function stockMinimoAlerta(array $alcance): int
+    {
+        $valor = app(ServicioConfiguracionSistema::class)
+            ->consultarConfiguracion('inventario', $alcance['empresa_id'], $alcance['sede_id'])['stock_minimo_alerta'] ?? 5;
+
+        return is_numeric($valor) ? max(0, (int) $valor) : 5;
     }
 
     /**

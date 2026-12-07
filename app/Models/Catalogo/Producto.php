@@ -70,7 +70,17 @@ class Producto extends Model
     public function scopeActive(Builder $query): Builder
     {
         // Garantiza que el catálogo público solo consulte productos activos.
-        return $query->where('productos.activo', true);
+        return $query
+            ->where('productos.activo', true)
+            ->where(function (Builder $companyQuery): void {
+                $companyQuery->whereNull('productos.empresa_id')
+                    ->orWhereExists(function ($activeCompanyQuery): void {
+                        $activeCompanyQuery->selectRaw('1')
+                            ->from('empresas as catalogo_empresas')
+                            ->whereColumn('catalogo_empresas.id', 'productos.empresa_id')
+                            ->where('catalogo_empresas.activo', true);
+                    });
+            });
     }
 
     /**

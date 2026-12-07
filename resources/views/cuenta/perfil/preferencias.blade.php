@@ -13,7 +13,7 @@
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
         @unless ($preferencesAvailable)
             {{-- Aviso mostrado si la columna de preferencias no está disponible. --}}
-            <div class="admin-alert admin-alert--error" role="status">Las preferencias quedan pendientes hasta aplicar la migración de seguridad de cuenta.</div>
+            <div class="admin-alert admin-alert--error" role="status">Las preferencias quedan pendientes hasta aplicar la actualizacion SQL de seguridad de cuenta.</div>
 {{-- alternativa del condicional cuando la condicion anterior no se cumple. --}}
         @else
             {{-- Formulario para guardar las preferencias de visualización. --}}

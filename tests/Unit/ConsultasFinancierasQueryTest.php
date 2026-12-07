@@ -475,13 +475,27 @@ test('mantiene una transferencia bancaria declarada pendiente y exige cuenta y r
 
 test('impide confirmar efectivo distinto o en una caja cerrada', function (): void {
     [$service, $actor] = prepareFinancialOperations();
+    Schema::create('configuraciones_sistema', function (Blueprint $table): void {
+        $table->id();
+        $table->unsignedBigInteger('empresa_id');
+        $table->unsignedBigInteger('sede_id')->nullable();
+        $table->string('grupo');
+        $table->string('clave');
+        $table->json('valor_json');
+    });
+    DB::table('configuraciones_sistema')->insert([
+        'empresa_id' => 1, 'sede_id' => null, 'grupo' => 'finanzas',
+        'clave' => 'tolerancia_pago', 'valor_json' => json_encode(['valor' => '0.05']),
+    ]);
     $payment = $service->registrarPago([
         'token' => 'a3333333-3333-4333-8333-333333333333',
         'origen' => 'pedido:1', 'medio_pago_id' => 3,
         'sesion_caja_id' => 1, 'importe' => '15.00',
     ], $actor, null);
-    expect(fn () => $service->confirmarPagoEfectivo($payment, '14.00', 'Conteo incompleto.', $actor, null))
-        ->toThrow(HttpException::class);
+    expect(fn () => $service->confirmarPagoEfectivo($payment, '14.98', 'Conteo incompleto.', $actor, null))
+        ->toThrow(HttpException::class, 'dentro_tolerancia');
+    expect(DB::table('pagos')->where('id', $payment->id)->value('estado'))->toBe('pendiente')
+        ->and(DB::table('movimientos_caja')->count())->toBe(0);
     DB::table('sesiones_caja')->where('id', 1)->update(['estado' => 'cerrada']);
     expect(fn () => $service->confirmarPagoEfectivo($payment, '15.00', 'Efectivo contado.', $actor, null))
         ->toThrow(HttpException::class);

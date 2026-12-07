@@ -33,8 +33,10 @@ final class ServicioAutorizacion
         'menus' => 'seguridad', 'modules' => 'seguridad', 'security_sessions' => 'seguridad',
         'payments' => 'pagos', 'billing' => 'facturacion', 'refunds' => 'reembolsos',
         'notifications' => 'notificaciones', 'integrations' => 'integraciones',
-        'backups' => 'respaldos', 'company_settings' => 'organizacion',
+        'backups' => 'respaldos', 'configuration' => 'configuracion', 'company_settings' => 'organizacion',
         'commercial_settings' => 'configuracion', 'security_settings' => 'configuracion',
+        'commercial_parameters' => 'configuracion', 'inventory_settings' => 'configuracion',
+        'finance_settings' => 'configuracion',
         'general_settings' => 'configuracion', 'financial_reports' => 'reportes',
         'customer_analytics' => 'analitica', 'marketing_metrics' => 'analitica',
     ];

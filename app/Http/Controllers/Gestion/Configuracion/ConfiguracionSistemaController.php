@@ -336,6 +336,7 @@ final class ConfiguracionSistemaController extends Controller
      */
     public function respaldos(Request $request, ServicioAutorizacion $autorizacion, ServicioRespaldos $respaldos): View
     {
+        abort_unless($autorizacion->allowsGlobal($request->user(), 'gestion.respaldos.consultar'), 403);
         $autorizacion->operationSite($request->user());
 
         return $this->pagina('respaldos', [
@@ -352,8 +353,9 @@ final class ConfiguracionSistemaController extends Controller
      * @param  mixed  $auditoria  Parámetro recibido por la operación.
      * @return RedirectResponse Resultado de la operación.
      */
-    public function crearRespaldo(Request $request, ServicioRespaldos $respaldos, RegistradorAuditoria $auditoria): RedirectResponse
+    public function crearRespaldo(Request $request, ServicioAutorizacion $autorizacion, ServicioRespaldos $respaldos, RegistradorAuditoria $auditoria): RedirectResponse
     {
+        abort_unless($autorizacion->allowsGlobal($request->user(), 'gestion.respaldos.crear'), 403);
         // Ejecuta la operacion dentro de un bloque controlado para atender posibles excepciones.
         try {
             // Obtiene en $respaldo la informacion de la solicitud o del usuario actual.
@@ -374,8 +376,10 @@ final class ConfiguracionSistemaController extends Controller
      * @param  mixed  $respaldos  Parámetro recibido por la operación.
      * @return mixed Resultado de la operación.
      */
-    public function descargarRespaldo(string $archivo, ServicioRespaldos $respaldos)
+    public function descargarRespaldo(Request $request, string $archivo, ServicioAutorizacion $autorizacion, ServicioRespaldos $respaldos)
     {
+        abort_unless($autorizacion->allowsGlobal($request->user(), 'gestion.respaldos.consultar'), 403);
+
         // Devuelve al navegador el resultado HTTP producido por la instruccion siguiente.
         return response()->download($respaldos->rutaSegura($archivo), $archivo, [
             'Content-Type' => 'application/sql',

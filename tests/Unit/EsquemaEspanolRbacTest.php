@@ -951,6 +951,20 @@ it('reads only authorized site balances and never substitutes the legacy product
         ['empresa_id' => 1, 'sede_id' => 2, 'almacen_id' => 2, 'producto_id' => 3, 'cantidad_fisica' => 8],
         ['empresa_id' => 2, 'sede_id' => 3, 'almacen_id' => 3, 'producto_id' => 4, 'cantidad_fisica' => 9],
     ]);
+    if (! Schema::hasTable('configuraciones_sistema')) {
+        Schema::create('configuraciones_sistema', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('empresa_id');
+            $table->unsignedBigInteger('sede_id')->nullable();
+            $table->string('grupo');
+            $table->string('clave');
+            $table->json('valor_json');
+        });
+    }
+    DB::table('configuraciones_sistema')->insert([
+        'empresa_id' => 1, 'sede_id' => 1, 'grupo' => 'inventario', 'clave' => 'stock_minimo_alerta',
+        'valor_json' => json_encode(['valor' => 10]),
+    ]);
 
     $inventario = app(ServicioInventario::class);
     $alcance = $inventario->alcanceConsulta($usuario);
@@ -960,7 +974,9 @@ it('reads only authorized site balances and never substitutes the legacy product
         ->and($productos->pluck('id')->all())->toBe([1, 2])
         ->and((int) $productos[0]->existencias_alcance)->toBe(3)
         ->and((int) $productos[1]->existencias_alcance)->toBe(0)
-        ->and($inventario->resumenConsulta($alcance))->toBe(['productos' => 1, 'sin_existencias' => 3, 'valor_catalogo' => 30.0])
+        ->and($inventario->resumenConsulta($alcance))->toBe([
+            'productos' => 1, 'sin_existencias' => 3, 'bajo_stock_minimo' => 4, 'valor_catalogo' => 30.0,
+        ])
         ->and($inventario->productosParaConsulta($alcance, ['estado' => 'sin_existencias'])->count())->toBe(1)
         ->and($inventario->productosParaConsulta($alcance, ['estado' => 'con_existencias'])->count())->toBe(1)
         ->and($inventario->productosParaConsulta($alcance, ['estado' => 'sin_existencias'], true)->count())->toBe(3)
@@ -968,6 +984,7 @@ it('reads only authorized site balances and never substitutes the legacy product
             'productos_activos' => 4,
             'productos_con_existencias' => 1,
             'productos_sin_existencias' => 3,
+            'productos_bajo_stock_minimo' => 4,
             'valor_inventario' => 24.0,
             'productos_en_oferta' => 2,
         ]);

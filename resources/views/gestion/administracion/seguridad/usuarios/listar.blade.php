@@ -29,10 +29,10 @@
             <div><small>Total de usuarios</small><strong>{{ number_format($totalUsers) }}</strong><span><i class="bi bi-arrow-up" aria-hidden="true"></i> +{{ number_format($currentMonthUsers) }} este mes</span></div>
         </article>
         <article class="usuarios-kpi usuarios-kpi--green"><span class="usuarios-kpi-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
-            <div><small>Usuarios activos</small><strong>{{ $accountStatusAvailable ? number_format($activeUsers) : '—' }}</strong><span>{{ $accountStatusAvailable && $totalUsers > 0 ? number_format(($activeUsers / $totalUsers) * 100, 0).'%' : 'Control de estado pendiente de migración' }}</span></div>
+            <div><small>Usuarios activos</small><strong>{{ $accountStatusAvailable ? number_format($activeUsers) : '—' }}</strong><span>{{ $accountStatusAvailable && $totalUsers > 0 ? number_format(($activeUsers / $totalUsers) * 100, 0).'%' : 'Control de estado pendiente de actualizacion SQL' }}</span></div>
         </article>
         <article class="usuarios-kpi usuarios-kpi--purple"><span class="usuarios-kpi-icon"><i class="bi bi-person-lock" aria-hidden="true"></i></span>
-            <div><small>Usuarios inactivos</small><strong>{{ $accountStatusAvailable ? number_format($inactiveUsers) : '—' }}</strong><span>{{ $accountStatusAvailable && $totalUsers > 0 ? number_format(($inactiveUsers / $totalUsers) * 100, 0).'%' : 'Control de estado pendiente de migración' }}</span></div>
+            <div><small>Usuarios inactivos</small><strong>{{ $accountStatusAvailable ? number_format($inactiveUsers) : '—' }}</strong><span>{{ $accountStatusAvailable && $totalUsers > 0 ? number_format(($inactiveUsers / $totalUsers) * 100, 0).'%' : 'Control de estado pendiente de actualizacion SQL' }}</span></div>
         </article>
         <article class="usuarios-kpi usuarios-kpi--cyan"><span class="usuarios-kpi-icon"><i class="bi bi-people-fill" aria-hidden="true"></i></span>
             <div><small>Roles configurados</small><strong>{{ number_format($rolesConfigured) }}</strong><span>Roles configurables activos</span></div>

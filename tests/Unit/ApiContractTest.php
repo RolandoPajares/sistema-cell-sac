@@ -34,7 +34,7 @@ test('el controlador de catálogo API devuelve recursos JSON y valida el product
         ->toContain('class CatalogoController extends ApiController')
         ->toContain('return $this->paginated($products, RecursoProducto::class')
         ->toContain('return new RecursoDetalleProducto($catalogService->detalle($product, $request->user()));')
-        ->toContain('abort_unless($product->activo, 404)')
+        ->toContain('Producto::query()->active()->whereKey($product->getKey())->exists()')
         ->toContain('FiltroCatalogoRequest');
 });
 

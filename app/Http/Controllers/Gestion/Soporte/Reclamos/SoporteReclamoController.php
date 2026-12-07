@@ -85,6 +85,13 @@ class SoporteReclamoController extends Controller
         $module['kpis'][1]['value'] = (string) (clone $all)->where('estado', 'en_proceso')->count();
         $module['kpis'][2]['value'] = (string) (clone $all)->whereIn('estado', ['resuelto', 'cerrado'])->count();
         $module['kpis'][3]['value'] = (string) (clone $all)->whereIn('prioridad', ['alta', 'urgente'])->count();
+        $module['reportes'] = [
+            'total' => (clone $all)->count(),
+            'abiertos' => (clone $all)->where('estado', 'abierto')->count(),
+            'en_proceso' => (clone $all)->where('estado', 'en_proceso')->count(),
+            'resueltos' => (clone $all)->whereIn('estado', ['resuelto', 'cerrado'])->count(),
+            'alta_prioridad' => (clone $all)->whereIn('prioridad', ['alta', 'urgente'])->count(),
+        ];
 
         // Devuelve la vista 'gestion.soporte.reclamos.listar' con los datos preparados por este controlador.
         return view('gestion.soporte.reclamos.listar', compact('module'));
