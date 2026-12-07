@@ -75,6 +75,7 @@ use App\Http\Controllers\Publico\Catalogo\CatalogoController;
 use App\Http\Controllers\Publico\Comercio\CampaniaPublicaController;
 use App\Http\Controllers\Publico\Comercio\CarritoController;
 use App\Http\Controllers\Publico\Comercio\FinalizarCompraController;
+use App\Http\Controllers\Publico\Comercio\MercadoPagoController;
 use App\Http\Controllers\Publico\Comercio\PedidoController;
 use App\Http\Controllers\Publico\Comercio\SeguimientoPedidoController;
 use App\Http\Controllers\Publico\Inicio\InicioController;
@@ -242,6 +243,11 @@ Route::middleware(['carrito.ecommerce'])->group(function (): void {
     // [POST /checkout] Envía la compra al procesamiento de checkout. Controlador: FinalizarCompraController::store(). Nombre: checkout. Límite de solicitudes (throttle).
     Route::post('/checkout', [FinalizarCompraController::class, 'store'])->middleware('throttle:checkout')->name('checkout');
 });
+
+Route::get('/checkout/mercado-pago/{order}', [MercadoPagoController::class, 'estado'])
+    ->whereNumber('order')->middleware('throttle:20,1,mercado-pago-estado')->name('checkout.mercado-pago.estado');
+Route::post('/checkout/mercado-pago/{order}/continuar', [MercadoPagoController::class, 'continuar'])
+    ->whereNumber('order')->middleware('throttle:checkout')->name('checkout.mercado-pago.continuar');
 
 // @MODULO 09 | SEGUIMIENTO DE PEDIDOS
 // La ruta aquí no declara auth: revisar el controlador para conocer validaciones de acceso.

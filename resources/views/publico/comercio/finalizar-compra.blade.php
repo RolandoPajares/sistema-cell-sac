@@ -76,13 +76,21 @@
                                 <legend>3. Pago</legend>
                                 <p class="checkout-payment-help">Selecciona el medio con el que deseas pagar este pedido.</p>
                                 @if ($paymentMethods->isNotEmpty())
+                                    @php
+                                        $mercadoPago = $paymentMethods->firstWhere('codigo', \App\Servicios\Publico\Comercio\ServicioMercadoPago::CODIGO);
+                                        $requiereMedio = $paymentMethods->contains(fn ($medio) => $medio->codigo !== \App\Servicios\Publico\Comercio\ServicioMercadoPago::CODIGO);
+                                        $medioSeleccionado = old('medio_pago_id', $mercadoPago?->id);
+                                    @endphp
                                     <label class="checkout-payment-label" for="medio_pago_id">Medio de pago</label>
-                                    <select id="medio_pago_id" name="medio_pago_id" required data-checkout-payment>
-                                        <option value="">Selecciona un medio de pago</option>
+                                    <select id="medio_pago_id" name="medio_pago_id" @required($requiereMedio) data-checkout-payment>
+                                        <option value="">{{ $requiereMedio ? 'Selecciona un medio de pago' : 'Coordinar pago con la tienda' }}</option>
                                         @foreach ($paymentMethods as $paymentMethod)
-                                            <option value="{{ $paymentMethod->id }}" @selected(old('medio_pago_id') == $paymentMethod->id)>{{ $paymentMethod->nombre }}</option>
+                                            <option value="{{ $paymentMethod->id }}" @selected($medioSeleccionado == $paymentMethod->id)>{{ $paymentMethod->id === $mercadoPago?->id ? 'Mercado Pago' : $paymentMethod->nombre }}</option>
                                         @endforeach
                                     </select>
+                                    @if ($mercadoPago)
+                                        <small class="checkout-payment-help">Para la demostración, abre la tienda desde el inicio en incógnito y usa la tarjeta de prueba.</small>
+                                    @endif
                                 @else
                                     <p class="checkout-payment-empty">No hay medios de pago activos configurados. El pedido quedará pendiente de coordinación.</p>
                                 @endif

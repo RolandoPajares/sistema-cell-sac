@@ -11,6 +11,7 @@ use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use App\Servicios\Gestion\InventarioLogistica\ServicioInventario;
 use App\Servicios\Publico\Comercio\ServicioCarrito;
+use App\Servicios\Publico\Comercio\ServicioMercadoPago;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -308,7 +309,18 @@ class ServicioPedidos
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
                 abort_if(in_array($before, ['Enviado', 'Entregado'], true), 409, 'El pedido ya fue enviado o entregado y requiere un proceso de devolución.');
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-                abort_if(Schema::hasTable('pagos') && DB::table('pagos')->where('pedido_id', $lockedOrder->id)->exists(), 409, 'El pedido tiene registros de pago que requieren conciliación.');
+                if (Schema::hasTable('pagos')) {
+                    $pagos = DB::table('pagos')->where('pedido_id', $lockedOrder->id);
+                    if (Schema::hasTable('intentos_pago')) {
+                        $pagos->where(function ($query): void {
+                            $query->where('estado', '!=', 'rechazado')->orWhereNotExists(
+                                DB::table('intentos_pago')->select('id')->whereColumn('pago_id', 'pagos.id')
+                                    ->where('proveedor', ServicioMercadoPago::CODIGO)->where('estado', 'rechazado'),
+                            );
+                        });
+                    }
+                    abort_if($pagos->exists(), 409, 'El pedido tiene registros de pago que requieren conciliación.');
+                }
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
                 abort_if(Schema::hasTable('ventas') && DB::table('ventas')->where('pedido_id', $lockedOrder->id)->exists(), 409, 'El pedido está vinculado a una venta.');
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
@@ -347,7 +359,7 @@ class ServicioPedidos
         }, 3);
     }
 
-    public function registrarPagoPendiente(Pedido $order, ?int $paymentMethodId, ?int $userId): void
+    public function registrarPagoPendiente(Pedido $order, ?int $paymentMethodId, ?int $userId, bool $esMercadoPago = false): void
     {
         // Registra el pago pendiente asociado al pedido y medio seleccionado.
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
@@ -355,7 +367,7 @@ class ServicioPedidos
             return;
         }
 
-        DB::transaction(function () use ($order, $paymentMethodId, $userId): void {
+        DB::transaction(function () use ($order, $paymentMethodId, $userId, $esMercadoPago): void {
             $order = Pedido::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
 
             // Prepara en $exists la consulta que obtiene o modifica los datos necesarios.
@@ -367,7 +379,10 @@ class ServicioPedidos
             }
 
             // Prepara en $methodExists la consulta que obtiene o modifica los datos necesarios.
-            $methodExists = DB::table('medios_pago')->where('id', $paymentMethodId)->where('activo', true)->exists();
+            $method = DB::table('medios_pago')->where('id', $paymentMethodId);
+            $methodExists = $esMercadoPago
+                ? $method->where('codigo', ServicioMercadoPago::CODIGO)->exists()
+                : $method->where('activo', true)->where('codigo', '!=', ServicioMercadoPago::CODIGO)->exists();
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
             abort_unless($methodExists, 422, 'El medio de pago no está disponible.');
             DB::table('pagos')->insert([
