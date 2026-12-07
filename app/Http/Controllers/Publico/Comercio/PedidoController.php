@@ -400,9 +400,14 @@ class PedidoController extends Controller
             || $this->authorization->allowsGlobal($request->user(), 'gestion.ventas.consultar')
             || $this->authorization->allowsGlobal($request->user(), 'gestion.cotizaciones.consultar');
 
+        $order->load('details.product', 'payments.medioPago');
+        if (Schema::hasTable('envios_pedidos')) {
+            $order->load('shipment');
+        }
+
         // Devuelve la vista 'publico.comercio.confirmacion' con los datos preparados por este controlador.
         return view('publico.comercio.confirmacion', [
-            'order' => $order->load('details.product', 'user', 'payments.medioPago'),
+            'order' => $order,
             'isPanel' => $isPanel,
             'statusOptions' => ['Pendiente', 'En proceso', 'Enviado', 'Entregado', 'Cancelado'],
         ]);
@@ -417,13 +422,10 @@ class PedidoController extends Controller
      */
     public function pdf(Request $request, Pedido $order): Response|StreamedResponse
     {
-        if ($request->user() !== null) {
+        if (! $order->permiteSeguimientoInvitado($request->query('token'))) {
+            abort_if($request->user() === null, 404);
             $order->loadMissing('user');
             $this->authorize('view', $order);
-        } else {
-            $token = $request->string('token')->toString();
-            abort_unless(preg_match('/^[a-f0-9]{64}$/', $token) === 1, 404);
-            abort_unless($order->usuario_id === null && hash_equals((string) $order->token_acceso_publico, hash('sha256', 'guest:'.$token)), 404);
         }
 
         $order->load('details.product');
@@ -433,7 +435,6 @@ class PedidoController extends Controller
         $address = $order->direccion_entrega_snapshot ?? [];
         $customer = $order->user?->nombre ?: ($order->cliente_invitado_nombre ?: 'Cliente invitado');
         $email = $order->user?->correo ?: ($order->cliente_invitado_correo ?: 'Sin correo');
-        $trackingCode = $shipping?->codigo ?: 'CELL-'.str_pad((string) $order->getKey(), 6, '0', STR_PAD_LEFT);
         $rows = $order->details->map(fn ($line): array => [
             $line->product?->nombre ?: 'Producto no disponible',
             (int) $line->cantidad,
@@ -441,18 +442,21 @@ class PedidoController extends Controller
             'S/ '.number_format((float) $line->precio_unitario * (int) $line->cantidad, 2),
         ])->all();
 
-        return $this->exporter->download('pdf', 'pedido-'.$order->id, ['Producto', 'Cantidad', 'Precio unitario', 'Subtotal'], $rows, [
+        $response = $this->exporter->download('pdf', 'pedido-'.$order->id, ['Producto', 'Cantidad', 'Precio unitario', 'Subtotal'], $rows, [
             'brand' => 'TECHNOLOGY CELL',
             'company' => 'CELL SAC — Technology CELL',
-            'title' => 'DETALLE DEL PEDIDO #'.$order->id,
-            'subtitle' => 'Comprobante de compra y seguimiento.',
+            'title' => 'DETALLE DEL PEDIDO '.$order->numeroPublico(),
+            'subtitle' => 'Resumen de compra y datos para el seguimiento.',
             'module' => 'Comercio',
             'report_name' => 'Detalle del pedido',
             'generated_by' => $customer,
             'scope' => 'Correo: '.$email,
             'observations' => [
                 'Fecha: '.($order->creado_en?->format('d/m/Y H:i') ?? 'No disponible'),
-                'Código de seguimiento: '.$trackingCode,
+                'Número para rastrear el pedido: '.$order->numeroPublico(),
+                'Correo para rastrear el pedido: '.$email,
+                'Código interno de envío: '.($shipping?->codigo ?: 'Por asignar'),
+                'Guía del transportista: '.($shipping?->numero_seguimiento ?: 'Por asignar'),
                 'Dirección de entrega: '.($address['direccion'] ?? 'Por coordinar'),
                 'Referencia: '.($address['referencia'] ?? 'Sin referencia'),
                 'Estado: '.$order->estado,
@@ -460,6 +464,9 @@ class PedidoController extends Controller
             'summary_row' => ['TOTAL', '', '', 'S/ '.number_format((float) $order->total, 2)],
             'orientation' => 'portrait',
         ]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     /**
