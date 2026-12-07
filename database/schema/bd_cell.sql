@@ -1944,7 +1944,6 @@ CREATE TABLE `versiones_inicializacion_control_acceso` (
 --
 -- --------------------------------------------------------
 
-CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `vista_kardex_existencias`  AS SELECT `movimientos_inventario`.`empresa_id` AS `empresa_id`, `movimientos_inventario`.`sede_id` AS `sede_id`, `movimientos_inventario`.`almacen_id` AS `almacen_id`, `movimientos_inventario`.`variante_id` AS `variante_id`, `movimientos_inventario`.`producto_id` AS `producto_id`, sum(case when `movimientos_inventario`.`tipo_movimiento` = 'entrada' and `movimientos_inventario`.`cantidad` >= 0 then `movimientos_inventario`.`cantidad` when `movimientos_inventario`.`tipo_movimiento` = 'salida' and `movimientos_inventario`.`cantidad` >= 0 then -`movimientos_inventario`.`cantidad` when `movimientos_inventario`.`tipo_movimiento` = 'ajuste' then `movimientos_inventario`.`cantidad` else 0 end) AS `cantidad_kardex`, sum(case when `movimientos_inventario`.`tipo_movimiento` not in ('entrada','salida','ajuste') or `movimientos_inventario`.`tipo_movimiento` in ('entrada','salida') and `movimientos_inventario`.`cantidad` < 0 then 1 else 0 end) AS `movimientos_sin_interpretar` FROM `movimientos_inventario` WHERE `movimientos_inventario`.`almacen_id` is not null GROUP BY `movimientos_inventario`.`empresa_id`, `movimientos_inventario`.`sede_id`, `movimientos_inventario`.`almacen_id`, `movimientos_inventario`.`variante_id`, `movimientos_inventario`.`producto_id` ;
 --
 -- Estructura para la vista `vista_kardex_existencias`
 --

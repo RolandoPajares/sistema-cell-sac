@@ -63,17 +63,16 @@ it('verifica tipos, preservacion y reentrada del SQL de actualizacion en MariaDB
         ->where(function ($query): void {
             $query->whereIn('COLUMN_NAME', ['canal', 'observaciones', 'cantidad_devuelta', 'cantidad_conciliada', 'vence_en']);
         })->get(['TABLE_NAME', 'COLUMN_NAME', 'COLUMN_TYPE', 'IS_NULLABLE', 'COLUMN_DEFAULT'])
-        ->keyBy('COLUMN_NAME');
-    expect($columns['canal']->COLUMN_TYPE)->toBe('varchar(30)')
-        ->and($columns['canal']->IS_NULLABLE)->toBe('YES')
-        ->and($columns['observaciones']->COLUMN_TYPE)->toBe('varchar(500)')
-        ->and($columns['observaciones']->IS_NULLABLE)->toBe('YES')
-        ->and($columns['vence_en']->TABLE_NAME)->toBe('cotizaciones')
-        ->and($columns['vence_en']->COLUMN_TYPE)->toBe('date')
-        ->and($columns['cantidad_devuelta']->COLUMN_TYPE)->toBe('decimal(18,6)')
-        ->and($columns['cantidad_devuelta']->IS_NULLABLE)->toBe('NO')
-        ->and($columns['cantidad_conciliada']->COLUMN_TYPE)->toBe('decimal(18,6)')
-        ->and($columns['cantidad_conciliada']->IS_NULLABLE)->toBe('NO')
+        ->groupBy('TABLE_NAME');
+    expect($columns['ventas']->firstWhere('COLUMN_NAME', 'canal')->COLUMN_TYPE)->toBe('varchar(30)')
+        ->and($columns['ventas']->firstWhere('COLUMN_NAME', 'canal')->IS_NULLABLE)->toBe('YES')
+        ->and($columns['ventas']->firstWhere('COLUMN_NAME', 'observaciones')->COLUMN_TYPE)->toBe('varchar(500)')
+        ->and($columns['ventas']->firstWhere('COLUMN_NAME', 'observaciones')->IS_NULLABLE)->toBe('YES')
+        ->and($columns['cotizaciones']->firstWhere('COLUMN_NAME', 'vence_en')->COLUMN_TYPE)->toBe('date')
+        ->and($columns['detalles_transferencias_existencias']->firstWhere('COLUMN_NAME', 'cantidad_devuelta')->COLUMN_TYPE)->toBe('decimal(18,6)')
+        ->and($columns['detalles_transferencias_existencias']->firstWhere('COLUMN_NAME', 'cantidad_devuelta')->IS_NULLABLE)->toBe('NO')
+        ->and($columns['detalles_transferencias_existencias']->firstWhere('COLUMN_NAME', 'cantidad_conciliada')->COLUMN_TYPE)->toBe('decimal(18,6)')
+        ->and($columns['detalles_transferencias_existencias']->firstWhere('COLUMN_NAME', 'cantidad_conciliada')->IS_NULLABLE)->toBe('NO')
         ->and(DB::table('information_schema.STATISTICS')->where('TABLE_SCHEMA', $database)
             ->where('INDEX_NAME', 'un_productos_favoritos_producto_usuario')->exists())->toBeTrue()
         ->and(DB::table('information_schema.STATISTICS')->where('TABLE_SCHEMA', $database)
