@@ -66,6 +66,7 @@ use App\Http\Controllers\Gestion\InventarioLogistica\Marcas\MarcaController;
 use App\Http\Controllers\Gestion\InventarioLogistica\Productos\GestionProductosController;
 use App\Http\Controllers\Gestion\InventarioLogistica\Series\DispositivosController;
 use App\Http\Controllers\Gestion\InventarioLogistica\Transferencias\TransferenciaExistenciaController;
+use App\Http\Controllers\Gestion\Soporte\Reclamos\LibroReclamacionesController;
 use App\Http\Controllers\Gestion\Soporte\Reclamos\SoporteReclamoController;
 use App\Http\Controllers\Inteligente\Asistente\AsistenteController;
 use App\Http\Controllers\Inteligente\Comprador\RecomendacionController;
@@ -135,6 +136,8 @@ Route::get('/contacto', [PaginaController::class, 'contact'])->name('pages.conta
 Route::post('/contacto', [PaginaController::class, 'sendContact'])->middleware('throttle:contact')->name('pages.contact.store');
 // [GET /libro-de-reclamaciones] Muestra el libro de reclamaciones. Controlador: PaginaController::claimsBook(). Nombre: pages.claims.
 Route::get('/libro-de-reclamaciones', [PaginaController::class, 'claimsBook'])->name('pages.claims');
+Route::post('/libro-de-reclamaciones', [PaginaController::class, 'storeClaim'])->middleware('throttle:contact')->name('pages.claims.store');
+Route::get('/libro-de-reclamaciones/constancia/{codigo}/{token}', [PaginaController::class, 'claimReceipt'])->where('codigo', 'LR-[0-9]{4}-[0-9]{6}')->where('token', '[a-f0-9]{64}')->name('pages.claims.receipt');
 // [GET /politicas-privacidad] Muestra la política de privacidad. Controlador: PaginaController::privacyPolicy(). Nombre: pages.privacy.
 Route::get('/politicas-privacidad', [PaginaController::class, 'privacyPolicy'])->name('pages.privacy');
 // [GET /terminos-condiciones] Muestra los términos y condiciones. Controlador: PaginaController::terms(). Nombre: pages.terms.
@@ -557,6 +560,10 @@ Route::prefix('gestion')->middleware(['auth', 'cuenta.activa', 'sesion.usuario',
     // [GET /gestion/soporte-reclamos/exportar/{format?}] Solicita exportar datos de los casos de soporte. Controlador: SoporteReclamoController::export(). Nombre: management.support.export.
     Route::get('/soporte-reclamos/exportar/{format?}', [SoporteReclamoController::class, 'export'])
         ->whereIn('format', ['pdf', 'excel', 'csv'])->name('support.export');
+
+    Route::get('/reclamaciones', [LibroReclamacionesController::class, 'index'])->withoutMiddleware('permiso:ruta')->middleware('permiso:gestion.soporte.consultar')->name('claims');
+    Route::get('/reclamaciones/{reclamacion}', [LibroReclamacionesController::class, 'show'])->withoutMiddleware('permiso:ruta')->middleware('permiso:gestion.soporte.consultar')->where('reclamacion', 'LR-[0-9]{4}-[0-9]{6}')->name('claims.show');
+    Route::post('/reclamaciones/{reclamacion}/respuesta', [LibroReclamacionesController::class, 'respond'])->withoutMiddleware('permiso:ruta')->middleware('permiso:gestion.soporte.actualizar')->where('reclamacion', 'LR-[0-9]{4}-[0-9]{6}')->name('claims.respond');
 });
 
 // @MODULO 24 | CUENTA PRIVADA: PERFIL, SEGURIDAD Y SESIONES

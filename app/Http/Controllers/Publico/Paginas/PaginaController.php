@@ -4,12 +4,17 @@ namespace App\Http\Controllers\Publico\Paginas;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Publico\Paginas\GuardarMensajeContactoRequest;
+use App\Http\Requests\Publico\Paginas\GuardarReclamacionRequest;
+use App\Mail\ConfirmacionReclamacion;
 use App\Models\Catalogo\Producto;
+use App\Models\Comercio\Reclamacion;
 use App\Servicios\Publico\Paginas\ServicioContacto;
+use App\Servicios\Publico\Paginas\ServicioLibroReclamaciones;
 use App\Servicios\SEO\ServicioMetadatosSeo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 
 /**
@@ -27,6 +32,7 @@ class PaginaController extends Controller
      */
     public function __construct(
         private readonly ServicioContacto $servicioContacto,
+        private readonly ServicioLibroReclamaciones $servicioLibroReclamaciones,
         private readonly ServicioMetadatosSeo $seo,
     ) {}
 
@@ -64,10 +70,49 @@ class PaginaController extends Controller
     /**
      * Muestra el libro de reclamaciones informativo de la tienda.
      */
-    public function claimsBook(): View
+    public function claimsBook(Request $request): View
     {
-        // Devuelve la vista 'publico.paginas.libro-reclamaciones' con los datos preparados por este controlador.
-        return $this->paginaInformativa('publico.paginas.libro-reclamaciones', 'Libro de reclamaciones | Technology Cell', 'Consulta el libro de reclamaciones de Technology Cell.', 'Libro de reclamaciones');
+        $user = $request->user();
+        $customer = $user?->customer;
+
+        return view('publico.paginas.libro-reclamaciones', [
+            'claimsDefaults' => [
+                'nombre' => $user?->nombre,
+                'documento' => $customer?->documento,
+                'domicilio' => null,
+                'telefono' => $customer?->telefono,
+                'correo' => $user?->correo ?? $customer?->correo,
+            ],
+            'claimConfirmation' => $request->session()->get('reclamacion_constancia'),
+            ...$this->metadatosPagina('Libro de reclamaciones | Technology Cell', 'Registra una queja o reclamo y recibe una constancia imprimible.', 'Libro de reclamaciones'),
+        ]);
+    }
+
+    public function storeClaim(GuardarReclamacionRequest $request): RedirectResponse
+    {
+        $reclamacion = $this->servicioLibroReclamaciones->registrar($request->validated(), $request->user()?->customer?->id);
+        if ($reclamacion->correo_confirmacion_solicitado) {
+            try {
+                Mail::to($reclamacion->correo_electronico)->send(new ConfirmacionReclamacion($reclamacion));
+                $reclamacion->update(['correo_confirmacion_enviado' => true]);
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return redirect()->route('pages.claims')->with('reclamacion_constancia', [
+            'numero' => $reclamacion->codigo,
+            'fecha' => $reclamacion->registrado_en?->format('d/m/Y H:i'),
+            'vence' => $reclamacion->fecha_limite_respuesta?->format('d/m/Y'),
+            'token' => $reclamacion->token_acceso_publico,
+        ]);
+    }
+
+    public function claimReceipt(string $codigo, string $token): View
+    {
+        $reclamacion = Reclamacion::query()->where('codigo', $codigo)->where('token_acceso_publico', $token)->firstOrFail();
+
+        return view('publico.paginas.reclamacion-constancia', compact('reclamacion'));
     }
 
     /**

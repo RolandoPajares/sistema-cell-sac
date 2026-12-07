@@ -1,0 +1,3 @@
+@extends('layouts.tienda.principal')
+@section('title','Constancia '.$reclamacion->codigo)
+@section('content')<main class="container py-5"><article class="card p-4 mx-auto" style="max-width:760px"><h1 class="h3">Constancia de reclamación</h1><p><strong>Código:</strong> {{ $reclamacion->codigo }}</p><p><strong>Consumidor:</strong> {{ $reclamacion->nombres_apellidos }}</p><p><strong>Registro:</strong> {{ $reclamacion->registrado_en?->format('d/m/Y H:i') }}</p><p><strong>Plazo máximo:</strong> {{ $reclamacion->fecha_limite_respuesta?->format('d/m/Y') }}</p><hr><p><strong>Detalle:</strong><br>{{ $reclamacion->detalle }}</p><button class="btn btn-primary" onclick="window.print()">Imprimir</button></article></main>@endsection
