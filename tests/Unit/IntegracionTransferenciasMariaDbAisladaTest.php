@@ -4,11 +4,12 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Tests\IsolatedMariaDatabase;
 use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('checks MariaDB nullable-variant uniqueness and transfer reconciliation migration on an isolated MariaDB 10.4.32', function (): void {
+it('checks MariaDB nullable-variant uniqueness and SQL transfer reconciliation on isolated MariaDB 10.4.32', function (): void {
     $pipe = getenv('TECHNOLOGY_CELL_QA_PIPE');
     $root = getenv('TECHNOLOGY_CELL_QA_ROOT');
     $database = getenv('TECHNOLOGY_CELL_QA_DATABASE');
@@ -35,9 +36,7 @@ it('checks MariaDB nullable-variant uniqueness and transfer reconciliation migra
     config(['database.default' => 'mysql', 'database.connections.mysql.database' => $database, 'database.connections.mysql.url' => null]);
     DB::purge('mysql');
     DB::connection('mysql')->setPdo($pdo)->setReadPdo($pdo);
-    $migration = require database_path('migrations/2026_11_03_220504_add_cantidad_devuelta_to_detalles_transferencias_existencias.php');
-    $migration->up();
-    $migration->up();
+    IsolatedMariaDatabase::applySql($pdo, $resolvedRoot, $pipe, $database, base_path('database/schema/actualizar_bd_cell.sql'));
     expect(Schema::connection('mysql')->hasColumn('detalles_transferencias_existencias', 'cantidad_devuelta'))->toBeTrue()
         ->and(Schema::connection('mysql')->hasColumn('detalles_transferencias_existencias', 'cantidad_conciliada'))->toBeTrue();
 

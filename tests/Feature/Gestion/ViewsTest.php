@@ -7,6 +7,7 @@ use App\Models\Comercio\Cotizacion;
 use App\Models\Comercio\Venta;
 use App\Models\Compras\Compra;
 use App\Models\Compras\Proveedor;
+use App\Models\ConfiguracionSistema;
 use Illuminate\Support\Facades\DB;
 use Tests\SpanishAccessFixture;
 
@@ -123,6 +124,50 @@ it('rejects a quotation that mixes a customer company with another company produ
         ->assertUnprocessable();
 
     expect(DB::table('cotizaciones')->where('cliente_id', $customer->id)->count())->toBe(0);
+});
+
+it('persists quotation expiry from the active site configuration and rejects approval after expiry', function (): void {
+    $admin = SpanishAccessFixture::user('administrador');
+    $scope = SpanishAccessFixture::organization();
+    DB::table('configuraciones_sistema')->insert([
+        'empresa_id' => $scope['empresa_id'], 'sede_id' => null,
+        'grupo' => 'parametros-comerciales', 'clave' => 'vigencia_cotizacion',
+        'valor_json' => json_encode(['valor' => 2]),
+    ]);
+    $customer = Cliente::create([
+        'tipo' => 'mayorista', 'documento' => 'RUC-900098', 'nombre_contacto' => 'Cliente vencimiento',
+        'correo' => 'vencimiento@example.test', 'activo' => true, 'creado_en' => now(),
+        'empresa_id' => $scope['empresa_id'],
+    ]);
+    $product = Producto::factory()->create(['empresa_id' => $scope['empresa_id']]);
+
+    $this->actingAs($admin)->post(route('quotations.store'), [
+        'cliente_id' => $customer->id,
+        'items' => [['producto_id' => $product->id, 'cantidad' => 1]],
+    ])->assertRedirect();
+
+    $quotation = Cotizacion::query()->where('cliente_id', $customer->id)->sole();
+    expect($quotation->vence_en->toDateString())->toBe(today()->addDays(2)->toDateString());
+    $quotation->update(['estado' => 'Pendiente', 'vence_en' => today()->subDay()->toDateString()]);
+
+    $this->actingAs($admin)->post(route('management.quotations.approve', $quotation))->assertStatus(409);
+    expect($quotation->fresh()->estado)->toBe('Pendiente');
+});
+
+it('uses the configured stock minimum in the existing low-stock report', function (): void {
+    $administrator = SpanishAccessFixture::user('administrador');
+    $organization = SpanishAccessFixture::organization();
+    ConfiguracionSistema::query()->create([
+        'empresa_id' => $organization['empresa_id'], 'sede_id' => null,
+        'grupo' => 'inventario', 'clave' => 'stock_minimo_alerta', 'valor_json' => ['valor' => 30],
+    ]);
+    Producto::factory()->create(['empresa_id' => $organization['empresa_id'], 'existencias' => 25]);
+
+    $this->actingAs($administrator)
+        ->get(route('management.reports'))
+        ->assertOk()
+        ->assertViewHas('lowStock', 1)
+        ->assertViewHas('inventoryReport', fn (array $report): bool => $report['lowStock']->count() === 1);
 });
 
 it('approves a pending quotation within RBAC scope and records the audit event', function () {

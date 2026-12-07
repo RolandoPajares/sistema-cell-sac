@@ -449,7 +449,7 @@ class VentaController extends Controller
     public function store(GuardarVentaRequest $request): RedirectResponse
     {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless(Schema::hasColumns('ventas', ['canal', 'observaciones']), 503, 'La migración de canal y observaciones está pendiente de autorización y aplicación.');
+        abort_unless(Schema::hasColumns('ventas', ['canal', 'observaciones']), 503, 'La actualizacion SQL de canal y observaciones está pendiente de autorización y aplicación.');
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $datos = $request->validated();
         // Obtiene en $venta la informacion de la solicitud o del usuario actual.

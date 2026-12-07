@@ -97,7 +97,7 @@ final class AsignacionRolesController extends Controller
             abort_unless(! $role->es_sistema || $autorizacion->allowsGlobal($request->user(), 'gestion.seguridad.consultar'), 403);
         } else {
             // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-            abort_unless(Schema::hasTable('usuarios_sedes_roles'), 503, 'La asignación por sede requiere la migración RBAC.');
+            abort_unless(Schema::hasTable('usuarios_sedes_roles'), 503, 'La asignación por sede requiere la actualizacion SQL RBAC.');
             // Obtiene en $siteId la informacion de la solicitud o del usuario actual.
             $siteId = app(ServicioAutorizacion::class)->operationSite($request->user())['sede_id'];
             // Detiene la solicitud si se cumple la validacion de seguridad indicada.
@@ -203,7 +203,7 @@ final class AsignacionRolesController extends Controller
             // Comprueba la condicion $selectedRoles->contains(fn (Rol $role): bool => $role->alcance_permitido === 'sede') antes de ejecutar este bloque.
             if ($selectedRoles->contains(fn (Rol $role): bool => $role->alcance_permitido === 'sede')) {
                 // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-                abort_unless(Schema::hasTable('usuarios_sedes_roles'), 503, 'La asignación por sede requiere la migración RBAC.');
+                abort_unless(Schema::hasTable('usuarios_sedes_roles'), 503, 'La asignación por sede requiere la actualizacion SQL RBAC.');
                 // Obtiene en $siteId la informacion de la solicitud o del usuario actual.
                 $siteId = app(ServicioAutorizacion::class)->operationSite($request->user())['sede_id'];
                 // Detiene la solicitud si se cumple la validacion de seguridad indicada.

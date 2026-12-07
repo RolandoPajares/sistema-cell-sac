@@ -19,9 +19,9 @@
             <input type="hidden" name="grupo" value="inventario">
             <label class="tc-cs__field">Alcance<select name="alcance"><option value="global">Global</option><option value="sede">Sede específica</option></select></label>
             <label class="tc-cs__field">Sede<select name="sede_id"><option value="">Seleccionar sede</option>@foreach ($sedes as $sede)<option value="{{ $sede->id }}" @selected((string) $sedeId === (string) $sede->id)>{{ $sede->nombre }}</option>@endforeach</select></label>
-            <label class="tc-cs__field">Alerta de stock mínimo<input type="number" name="configuracion[stock_minimo_alerta]" value="{{ old('configuracion.stock_minimo_alerta', $configuracion['stock_minimo_alerta'] ?? 0) }}" min="0" required></label>
-            <label class="tc-cs__field">Permitir stock negativo<select name="configuracion[permitir_stock_negativo]"><option value="0">No</option><option value="1" @selected((bool) ($configuracion['permitir_stock_negativo'] ?? false))>Sí</option></select></label>
-            <label class="tc-cs__field">Exigir aprobación para ajustes<select name="configuracion[requiere_aprobacion_ajuste]"><option value="1">Sí</option><option value="0" @selected(isset($configuracion['requiere_aprobacion_ajuste']) && ! $configuracion['requiere_aprobacion_ajuste'])>No</option></select></label>
+            <label class="tc-cs__field">Alerta de stock mínimo<input type="number" name="configuracion[stock_minimo_alerta]" value="{{ old('configuracion.stock_minimo_alerta', $configuracion['stock_minimo_alerta'] ?? 5) }}" min="0" required></label>
+            <label class="tc-cs__field">Permitir stock negativo<select disabled><option value="0" selected>No</option></select></label>
+            <label class="tc-cs__field">Exigir aprobación para ajustes<select disabled><option value="1" selected>Sí</option></select></label>
             <button type="submit" class="tc-cs__button tc-cs__button--primary">Guardar configuración de inventario</button>
         </form>
 {{-- alternativa del condicional cuando la condicion anterior no se cumple. --}}

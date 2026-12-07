@@ -7,12 +7,12 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('verifica tipos preservacion y reentrada de ambas migraciones solo en MariaDB aislado', function (): void {
+it('verifica tipos, preservacion y reentrada del SQL de actualizacion en MariaDB aislado', function (): void {
     $pipe = getenv('TECHNOLOGY_CELL_QA_PIPE');
     $root = getenv('TECHNOLOGY_CELL_QA_ROOT');
     $database = getenv('TECHNOLOGY_CELL_QA_DATABASE');
     if (! is_string($pipe) || ! is_string($root) || ! is_string($database)) {
-        $this->markTestSkipped('Requiere la copia MariaDB descartable con migraciones de prueba aplicadas.');
+        $this->markTestSkipped('Requiere una instancia MariaDB descartable para validar el SQL de actualizacion.');
     }
 
     $temp = realpath(sys_get_temp_dir());
@@ -50,30 +50,39 @@ it('verifica tipos preservacion y reentrada de ambas migraciones solo en MariaDB
     $saleBefore = (array) DB::table('ventas')->where('codigo', 'ANTERIOR')->sole();
     $historyBefore = DB::table('migraciones_laravel')->count();
 
-    $salesMigration = require database_path('migrations/2026_11_03_192348_agregar_canal_y_observaciones_a_ventas.php');
-    $transferMigration = require database_path('migrations/2026_11_03_220504_add_cantidad_devuelta_to_detalles_transferencias_existencias.php');
-    $salesMigration->up();
+    IsolatedMariaDatabase::applySql($pdo, $resolvedRoot, $pipe, $database, base_path('database/schema/actualizar_bd_cell.sql'));
     $saleAfter = (array) DB::table('ventas')->where('codigo', 'ANTERIOR')->sole();
     expect(array_intersect_key($saleAfter, $saleBefore))->toBe($saleBefore)
         ->and($saleAfter['canal'])->toBeNull()
         ->and($saleAfter['observaciones'])->toBeNull();
-    $salesMigration->up();
-    $transferMigration->up();
-    $transferMigration->up();
+    IsolatedMariaDatabase::applySql($pdo, $resolvedRoot, $pipe, $database, base_path('database/schema/actualizar_bd_cell.sql'));
 
     expect((array) DB::table('ventas')->where('codigo', 'ANTERIOR')->sole())->toBe($saleAfter)
         ->and(DB::table('migraciones_laravel')->count())->toBe($historyBefore);
     $columns = DB::table('information_schema.COLUMNS')->where('TABLE_SCHEMA', $database)
         ->where(function ($query): void {
-            $query->whereIn('COLUMN_NAME', ['canal', 'observaciones', 'cantidad_devuelta', 'cantidad_conciliada']);
+            $query->whereIn('COLUMN_NAME', ['canal', 'observaciones', 'cantidad_devuelta', 'cantidad_conciliada', 'vence_en']);
         })->get(['TABLE_NAME', 'COLUMN_NAME', 'COLUMN_TYPE', 'IS_NULLABLE', 'COLUMN_DEFAULT'])
         ->keyBy('COLUMN_NAME');
     expect($columns['canal']->COLUMN_TYPE)->toBe('varchar(30)')
         ->and($columns['canal']->IS_NULLABLE)->toBe('YES')
         ->and($columns['observaciones']->COLUMN_TYPE)->toBe('varchar(500)')
         ->and($columns['observaciones']->IS_NULLABLE)->toBe('YES')
+        ->and($columns['vence_en']->TABLE_NAME)->toBe('cotizaciones')
+        ->and($columns['vence_en']->COLUMN_TYPE)->toBe('date')
         ->and($columns['cantidad_devuelta']->COLUMN_TYPE)->toBe('decimal(18,6)')
         ->and($columns['cantidad_devuelta']->IS_NULLABLE)->toBe('NO')
         ->and($columns['cantidad_conciliada']->COLUMN_TYPE)->toBe('decimal(18,6)')
-        ->and($columns['cantidad_conciliada']->IS_NULLABLE)->toBe('NO');
+        ->and($columns['cantidad_conciliada']->IS_NULLABLE)->toBe('NO')
+        ->and(DB::table('information_schema.STATISTICS')->where('TABLE_SCHEMA', $database)
+            ->where('INDEX_NAME', 'un_productos_favoritos_producto_usuario')->exists())->toBeTrue()
+        ->and(DB::table('information_schema.STATISTICS')->where('TABLE_SCHEMA', $database)
+            ->where('INDEX_NAME', 'un_productos_resenas_producto_usuario')->exists())->toBeTrue()
+        ->and(DB::table('information_schema.KEY_COLUMN_USAGE')->where('CONSTRAINT_SCHEMA', $database)
+            ->whereIn('CONSTRAINT_NAME', [
+                'cf_productos_favoritos_producto', 'cf_productos_favoritos_usuario',
+                'cf_productos_resenas_producto', 'cf_productos_resenas_usuario',
+            ])->distinct('CONSTRAINT_NAME')->count('CONSTRAINT_NAME'))->toBe(4)
+        ->and(DB::table('information_schema.STATISTICS')->where('TABLE_SCHEMA', $database)
+            ->where('INDEX_NAME', 'configuraciones_sistema_scope_unique')->exists())->toBeTrue();
 });

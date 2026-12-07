@@ -22,36 +22,42 @@ final class ServicioConfiguracionSistema
     /** @var array<string, list<string>> */
     private const CLAVES_CONFIGURABLES = [
         'general' => ['nombre_sistema', 'nombre_corto', 'idioma', 'zona_horaria', 'formato_fecha', 'formato_hora', 'separador_decimal', 'registros_por_pagina', 'moneda'],
-        'parametros-comerciales' => ['vigencia_cotizacion', 'descuento_maximo', 'plazo_pedido'],
-        'inventario' => ['stock_minimo_alerta', 'permitir_stock_negativo', 'requiere_aprobacion_ajuste'],
+        'parametros-comerciales' => ['vigencia_cotizacion'],
+        'inventario' => ['stock_minimo_alerta'],
         'finanzas' => ['moneda', 'redondeo_monetario', 'tolerancia_arqueo', 'tolerancia_pago'],
     ];
 
     /** @return array<string, mixed> */
     public function consultarConfiguracion(string $grupo, int $empresaId, ?int $sedeId = null): array
     {
-        // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
+        return $this->valoresOperativos($grupo, $empresaId, $sedeId);
+    }
+
+    /** @return array<string, mixed> */
+    public function valoresOperativos(string $grupo, int $empresaId, ?int $sedeId = null): array
+    {
         if (! Schema::hasTable('configuraciones_sistema')) {
             return [];
         }
 
-        // Devuelve el resultado obtenido mediante el modelo correspondiente.
-        // ORM: este servicio aplica ORM para consultar o modificar datos en la base de datos.
-        return ConfiguracionSistema::query()
+        $registros = ConfiguracionSistema::query()
             ->where('empresa_id', $empresaId)
             ->where('grupo', $grupo)
             ->where(function ($consulta) use ($sedeId): void {
                 $consulta->whereNull('sede_id');
-                // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
                 if ($sedeId !== null) {
                     $consulta->orWhere('sede_id', $sedeId);
                 }
             })
-            ->orderByRaw('sede_id IS NULL ASC')
-            ->get(['sede_id', 'clave', 'valor_json'])
-            ->unique('clave')
-            ->mapWithKeys(static fn (ConfiguracionSistema $registro): array => [$registro->clave => $registro->valor_json['valor'] ?? null])
-            ->all();
+            ->orderByRaw('sede_id IS NULL DESC')
+            ->get(['sede_id', 'clave', 'valor_json']);
+
+        $valores = [];
+        foreach ($registros as $registro) {
+            $valores[$registro->clave] = $registro->valor_json['valor'] ?? null;
+        }
+
+        return $valores;
     }
 
     public function sedesConfigurables(int $empresaId): Collection
@@ -72,7 +78,7 @@ final class ServicioConfiguracionSistema
     {
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
         abort_unless(Schema::hasTable('configuraciones_sistema'), 503,
-            'La persistencia de configuración requiere aplicar la migración aprobada.');
+            'La persistencia de configuración requiere aplicar la actualizacion SQL aprobada.');
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
         abort_unless(isset(self::CLAVES_CONFIGURABLES[$grupo]), 422, 'El grupo de configuración no es válido.');
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
@@ -88,8 +94,20 @@ final class ServicioConfiguracionSistema
 
         // Guarda en $permitidas el resultado necesario para continuar la operacion.
         $permitidas = array_flip(self::CLAVES_CONFIGURABLES[$grupo]);
+        $clavesInformativas = match ($grupo) {
+            'parametros-comerciales' => ['descuento_maximo', 'plazo_pedido'],
+            'inventario' => ['permitir_stock_negativo', 'requiere_aprobacion_ajuste'],
+            default => [],
+        };
+        abort_if(array_intersect($clavesInformativas, array_keys($datos)) !== [], 422,
+            'Una o más opciones son informativas y no se pueden modificar sin una regla operativa definida.');
         // Guarda en $configuracion el resultado necesario para continuar la operacion.
         $configuracion = array_intersect_key($datos, $permitidas);
+        if ($grupo === 'finanzas' && array_key_exists('redondeo_monetario', $configuracion)) {
+            abort_unless((int) $configuracion['redondeo_monetario'] === 2
+                && (string) $configuracion['redondeo_monetario'] === '2',
+                422, 'La aplicación opera con importes de dos decimales.');
+        }
 
         // Ejecuta los cambios dentro de una transaccion para evitar datos incompletos.
         DB::transaction(function () use ($grupo, $sedeId, $configuracion, $usuario, $ubicacion, $ip): void {

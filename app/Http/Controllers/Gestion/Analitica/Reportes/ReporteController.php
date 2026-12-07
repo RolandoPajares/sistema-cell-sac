@@ -11,12 +11,16 @@ use App\Models\Comercio\DetallePedido;
 use App\Models\Comercio\Pedido;
 use App\Models\Inventario\MovimientoInventario;
 use App\Models\Marketing\Campania;
+use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Exportacion\ExportadorTabular;
+use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Gestion\Configuracion\ServicioConfiguracionSistema;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -35,6 +39,7 @@ class ReporteController extends Controller
      */
     public function index(FiltroReporteRequest $request): View
     {
+        $stockMinimum = $this->stockMinimumFor($request->user());
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $filters = $this->filtrosReporte($request->validated());
         // Guarda en $period el resultado necesario para continuar esta operacion.
@@ -72,7 +77,7 @@ class ReporteController extends Controller
         // Guarda en $customerReport el resultado necesario para continuar esta operacion.
         $customerReport = $this->reporteClientes($filters);
         // Guarda en $inventoryReport el resultado necesario para continuar esta operacion.
-        $inventoryReport = $this->reporteInventario();
+        $inventoryReport = $this->reporteInventario($stockMinimum);
         // Guarda en $campaignReport el resultado necesario para continuar esta operacion.
         $campaignReport = $this->reporteCampanias($period['from'], $period['to']);
         // Guarda en $categorySales el resultado necesario para continuar esta operacion.
@@ -128,7 +133,7 @@ class ReporteController extends Controller
             'sales' => (float) ($summary?->total_sales ?? 0),
             'orders' => (int) ($summary?->total_orders ?? 0),
             'productsSold' => (int) $details->sum(static fn (DetallePedido $detail): int => (int) $detail->cantidad),
-            'lowStock' => Producto::query()->where('activo', true)->where('existencias', '<=', 5)->count(),
+            'lowStock' => Producto::query()->where('activo', true)->where('existencias', '<=', $stockMinimum)->count(),
             'activeProducts' => $activeProducts,
             'campaignMetrics' => [
                 'views' => (int) ($campaignMetrics?->views ?? 0),
@@ -620,7 +625,7 @@ class ReporteController extends Controller
     /**
      * @return array{value:float,movements:int,lowStock:Collection<int,Producto>,recentMovements:Collection<int,MovimientoInventario>}
      */
-    private function reporteInventario(): array
+    private function reporteInventario(int $stockMinimum): array
     {
         return [
             'value' => (float) Producto::query()
@@ -630,7 +635,7 @@ class ReporteController extends Controller
             'movements' => MovimientoInventario::query()->count(),
             'lowStock' => Producto::query()
                 ->where('activo', true)
-                ->where('existencias', '<=', 5)
+                ->where('existencias', '<=', $stockMinimum)
                 ->with('category:id,nombre')
                 ->orderBy('existencias')
                 ->orderBy('nombre')
@@ -642,6 +647,25 @@ class ReporteController extends Controller
                 ->limit(8)
                 ->get(),
         ];
+    }
+
+    private function stockMinimumFor(User $user): int
+    {
+        $authorization = app(ServicioAutorizacion::class);
+        $siteId = $authorization->activeSiteIdFor($user);
+        $companyId = $siteId === null
+            ? $authorization->activeCompanyId()
+            : DB::table('sedes')->where('id', $siteId)->value('empresa_id');
+
+        if ($companyId === null) {
+            return 5;
+        }
+
+        $configuration = app(ServicioConfiguracionSistema::class)
+            ->consultarConfiguracion('inventario', (int) $companyId, $siteId);
+        $value = $configuration['stock_minimo_alerta'] ?? 5;
+
+        return is_numeric($value) ? max(0, (int) $value) : 5;
     }
 
     /**

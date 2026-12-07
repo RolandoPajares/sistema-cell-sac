@@ -54,11 +54,11 @@ final class GuardarConfiguracionSistemaRequest extends FormRequest
             // Valida el campo 'configuracion.stock_minimo_alerta' con las reglas definidas en la instruccion siguiente.
             'configuracion.stock_minimo_alerta' => ['nullable', 'integer', 'min:0'],
             // Valida el campo 'configuracion.permitir_stock_negativo' con las reglas definidas en la instruccion siguiente.
-            'configuracion.permitir_stock_negativo' => ['nullable', 'boolean'],
+            'configuracion.permitir_stock_negativo' => ['prohibited'],
             // Valida el campo 'configuracion.requiere_aprobacion_ajuste' con las reglas definidas en la instruccion siguiente.
-            'configuracion.requiere_aprobacion_ajuste' => ['nullable', 'boolean'],
+            'configuracion.requiere_aprobacion_ajuste' => ['prohibited'],
             // Valida el campo 'configuracion.redondeo_monetario' con las reglas definidas en la instruccion siguiente.
-            'configuracion.redondeo_monetario' => ['nullable', 'integer', 'min:0', 'max:4'],
+            'configuracion.redondeo_monetario' => ['nullable', 'integer', 'in:2'],
             // Valida el campo 'configuracion.tolerancia_arqueo' con las reglas definidas en la instruccion siguiente.
             'configuracion.tolerancia_arqueo' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             // Valida el campo 'configuracion.tolerancia_pago' con las reglas definidas en la instruccion siguiente.

@@ -335,7 +335,7 @@ class RolesPermisosController extends Controller
     public function store(GuardarRolRequest $request, RegistradorAuditoria $auditoria): RedirectResponse
     {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless(Schema::hasTable('roles'), 503, 'La migración RBAC todavía no está aplicada.');
+        abort_unless(Schema::hasTable('roles'), 503, 'La actualizacion SQL RBAC todavía no está aplicada.');
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $data = $request->validated();
 

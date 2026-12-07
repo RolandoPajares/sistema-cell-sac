@@ -11,11 +11,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\IsolatedMariaDatabase;
 use Tests\TestCase;
 
 uses(TestCase::class);
 
-it('comprueba checkout cancelacion y transferencia parcial en MariaDB aislado', function (): void {
+it('comprueba checkout, cancelacion y transferencia parcial con esquema SQL en MariaDB aislado', function (): void {
     $pipe = getenv('TECHNOLOGY_CELL_QA_PIPE');
     $root = getenv('TECHNOLOGY_CELL_QA_ROOT');
     $database = getenv('TECHNOLOGY_CELL_QA_DATABASE');
@@ -43,8 +44,7 @@ it('comprueba checkout cancelacion y transferencia parcial en MariaDB aislado', 
     DB::purge('mysql');
     DB::connection('mysql')->setPdo($pdo)->setReadPdo($pdo);
 
-    $migration = require database_path('migrations/2026_11_03_220504_add_cantidad_devuelta_to_detalles_transferencias_existencias.php');
-    $migration->up();
+    IsolatedMariaDatabase::applySql($pdo, $resolvedRoot, $pipe, $database, base_path('database/schema/actualizar_bd_cell.sql'));
     expect(Schema::hasColumn('detalles_transferencias_existencias', 'cantidad_devuelta'))->toBeTrue();
 
     $countsBefore = [DB::table('productos')->count(), DB::table('pedidos')->count(),
