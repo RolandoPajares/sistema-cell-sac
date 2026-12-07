@@ -17,8 +17,10 @@ use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use App\Servicios\Gestion\Configuracion\ServicioConfiguracionSistema;
+use App\Servicios\Publico\Comercio\ServicioMercadoPago;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -334,6 +336,9 @@ class ServicioOperacionesFinancieras
             }
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
             abort_unless($locked->estado === 'pendiente', 409, 'Solo se pueden anular solicitudes pendientes.');
+            abort_if(Schema::hasTable('intentos_pago') && DB::table('intentos_pago')
+                ->where('pago_id', $locked->id)->where('proveedor', ServicioMercadoPago::CODIGO)->exists(),
+                409, 'El pago iniciado en Mercado Pago debe conciliarse con el proveedor.');
             $locked->update(['estado' => 'anulado']);
             $this->audit->record((int) $actor->getKey(), 'pago.anulado', 'pagos', (int) $locked->getKey(),
                 ['estado' => 'pendiente'], ['estado' => 'anulado'], $ip, observations: $reason,
@@ -504,7 +509,7 @@ class ServicioOperacionesFinancieras
     private function verificarOrigenReembolso(Pago $payment, DevolucionGarantia $return): void
     {
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_unless($payment->tipo === 'cobro' && ! in_array($payment->estado, ['pendiente', 'anulado'], true),
+        abort_unless($payment->tipo === 'cobro' && ! in_array($payment->estado, ['pendiente', 'anulado', 'rechazado'], true),
             409, 'El pago original no es un cobro registrado.');
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
         abort_unless($return->activo && $return->tipo === 'Devolución' && $return->estado === 'Resuelta'
