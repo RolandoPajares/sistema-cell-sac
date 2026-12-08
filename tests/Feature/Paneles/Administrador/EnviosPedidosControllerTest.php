@@ -2,6 +2,7 @@
 
 use App\Models\Comercio\EnvioPedido;
 use App\Models\Comercio\Pedido;
+use App\Servicios\Compartidos\Comercio\ServicioPedidos;
 use App\Servicios\Gestion\InventarioLogistica\EnviosEntregas\ServicioEnviosPedidos;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Arr;
@@ -175,9 +176,13 @@ it('detiene los despachos sin destino confirmado y exige constancia para cerrar 
         'transportista' => 'Reparto local', 'numero_seguimiento' => null,
     ])->assertUnprocessable()->assertJsonValidationErrors('numero_seguimiento');
     $this->patchJson($revision, ['revision_direccion' => 'por_corregir'])->assertUnprocessable()->assertJsonValidationErrors('direccion');
+    $this->patchJson($movimiento, ['estado' => 'incidencia'])->assertUnprocessable()->assertJsonValidationErrors('descripcion');
     $this->patch($movimiento, ['estado' => 'incidencia', 'descripcion' => 'El transportista reprogramó la visita.'])->assertRedirect();
     $this->get(route('management.orders'))->assertOk()->assertSee('Incidencia de envío');
-    $this->post(route('orders.tracking.search'), $rastreo)->assertOk()->assertSee('El transportista reprogramó la visita.');
+    $this->get($detalle)->assertOk()->assertSee('El transportista reprogramó la visita.');
+    $this->post(route('orders.tracking.search'), $rastreo)->assertOk()
+        ->assertSee('La tienda está revisando una incidencia con el envío.')
+        ->assertDontSee('El transportista reprogramó la visita.');
     $this->patch($movimiento, ['estado' => 'en_transito'])->assertRedirect();
     $this->get(route('management.orders'))->assertOk()->assertSee('En tránsito');
     $this->patchJson($movimiento, ['estado' => 'entregado'])->assertUnprocessable()->assertJsonValidationErrors('constancia_entrega');
@@ -189,13 +194,55 @@ it('detiene los despachos sin destino confirmado y exige constancia para cerrar 
         ->assertDontSee('POD-QA-135')->assertDontSee('Av. Corregida 135')->assertDontSee('987654321');
 });
 
+it('espera a que se acredite Mercado Pago antes del primer despacho', function (): void {
+    prepararEsquemaEnviosParaPrueba();
+    $organizacion = SpanishAccessFixture::organization();
+    $admin = SpanishAccessFixture::user('administrador');
+    $pedido = Pedido::query()->create([...$organizacion, 'canal' => 'ecommerce', 'estado' => 'Pendiente', 'total' => 50]);
+    $envio = crearEnvioParaPrueba($organizacion, 'ENV-MP-001', seguimiento: 'GUIA-QA-001', pedidoId: $pedido->id);
+    EnvioPedido::findOrFail($envio)->update(['destino_historico' => ['revision_direccion' => 'confirmada']]);
+    $medioPago = DB::table('medios_pago')->insertGetId(['codigo' => 'mercado_pago', 'nombre' => 'Mercado Pago', 'activo' => true]);
+    app(ServicioPedidos::class)->registrarPagoPendiente($pedido, $medioPago, $admin->id, true);
+    $ruta = route('management.orders.shipment.status.update', $envio);
+
+    $this->actingAs($admin)->patchJson($ruta, ['estado' => 'despachado'])
+        ->assertUnprocessable()->assertJsonValidationErrors('estado')
+        ->assertJsonPath('errors.estado.0', 'Espera la confirmación del pago en línea antes de despachar el pedido.');
+    $this->assertDatabaseHas('envios_pedidos', ['id' => $envio, 'estado' => 'pendiente', 'despachado_en' => null]);
+    $this->assertDatabaseCount('eventos_envios_pedidos', 0);
+
+    DB::table('pagos')->where('pedido_id', $pedido->id)->update(['estado' => 'registrado']);
+    $this->patch($ruta, ['estado' => 'despachado'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('envios_pedidos', ['id' => $envio, 'estado' => 'despachado']);
+    $this->assertDatabaseHas('pedidos', ['id' => $pedido->id, 'estado' => 'Enviado']);
+});
+
+it('rechaza fechas de movimiento futuras y anteriores a la creación del envío', function (): void {
+    $this->freezeTime();
+    prepararEsquemaEnviosParaPrueba();
+    $organizacion = SpanishAccessFixture::organization();
+    $admin = SpanishAccessFixture::user('administrador');
+    $envio = crearEnvioParaPrueba($organizacion, 'ENV-FECHAS');
+    $ruta = route('management.orders.shipment.status.update', $envio);
+
+    foreach ([now()->subDay(), now()->addDay()] as $fecha) {
+        $this->actingAs($admin)->patchJson($ruta, ['estado' => 'preparando', 'ocurrido_en' => $fecha->toDateTimeString()])
+            ->assertUnprocessable()->assertJsonValidationErrors('ocurrido_en');
+    }
+
+    $this->assertDatabaseHas('envios_pedidos', ['id' => $envio, 'estado' => 'pendiente']);
+    $this->assertDatabaseCount('eventos_envios_pedidos', 0);
+});
+
 it('muestra cero y un estado vacío cuando no hay envíos para la sede', function (): void {
     prepararEsquemaEnviosParaPrueba();
     SpanishAccessFixture::organization();
     $administrador = SpanishAccessFixture::user('administrador');
     SpanishAccessFixture::grantScreenReadPermission($administrador, 'admin.shipments', 'management.inventory.preview.shipments');
 
-    $respuesta = $this->withoutVite()->actingAs($administrador)->get(route('management.inventory.preview.shipments'));
+    $respuesta = $this->withoutVite()->actingAs($administrador)->get(route('management.inventory.preview.shipments', [
+        'estado' => 'en_transito', 'modalidad' => 'domicilio',
+    ]));
 
     $respuesta->assertOk()
         ->assertViewHas('resumen', fn (array $resumen): bool => $resumen['total'] === 0 && $resumen['con_seguimiento'] === 0)
@@ -244,12 +291,19 @@ it('filtra envíos reales por texto estado y modalidad', function (): void {
         ->assertDontSee('ENV-REAL-002');
 });
 
-it('limita los envíos a las sedes autorizadas de la sesión', function (): void {
+it('permite a logística operar envíos de su sede y deniega otras sedes, precios, pagos y permisos', function (): void {
     prepararEsquemaEnviosParaPrueba();
     $organizacion = SpanishAccessFixture::organization();
     $administrador = SpanishAccessFixture::user('administrador');
+    $operador = SpanishAccessFixture::user('compras_logistica');
     SpanishAccessFixture::grantScreenReadPermission($administrador, 'admin.shipments', 'management.inventory.preview.shipments');
-    crearEnvioParaPrueba($organizacion, 'ENV-SEDE-PRINCIPAL');
+    DB::table('roles_permisos')->insert([
+        'rol_id' => DB::table('roles')->where('codigo', 'compras_logistica')->value('id'),
+        'permiso_id' => DB::table('permisos')->where('codigo', 'pantalla.admin.shipments.consultar')->value('id'),
+        'alcance' => 'sede',
+        'creado_en' => now(),
+    ]);
+    $envioPropio = crearEnvioParaPrueba($organizacion, 'ENV-SEDE-PRINCIPAL');
 
     $sedeAlternaId = DB::table('sedes')->insertGetId([
         'empresa_id' => $organizacion['empresa_id'],
@@ -269,14 +323,14 @@ it('limita los envíos a las sedes autorizadas de la sesión', function (): void
         'creado_en' => now(),
         'actualizado_en' => now(),
     ]);
-    crearEnvioParaPrueba([
+    $envioAjeno = crearEnvioParaPrueba([
         ...$organizacion,
         'sede_id' => $sedeAlternaId,
         'almacen_id' => $almacenAlternoId,
     ], 'ENV-SEDE-ALTERNATIVA');
 
     $respuesta = $this->withoutVite()
-        ->actingAs($administrador)
+        ->actingAs($operador)
         ->withSession(['sede_actual_id' => $organizacion['sede_id']])
         ->get(route('management.inventory.preview.shipments'));
 
@@ -284,6 +338,15 @@ it('limita los envíos a las sedes autorizadas de la sesión', function (): void
         ->assertViewHas('envios', fn ($envios): bool => $envios->total() === 1)
         ->assertSee('ENV-SEDE-PRINCIPAL')
         ->assertDontSee('ENV-SEDE-ALTERNATIVA');
+    $this->get(route('management.inventory.preview.shipments.show', $envioAjeno))->assertNotFound();
+    $this->patchJson(route('management.inventory.shipments.status.update', $envioAjeno), ['estado' => 'preparando'])->assertForbidden();
+    $this->patch(route('management.inventory.shipments.status.update', $envioPropio), ['estado' => 'preparando'])
+        ->assertRedirect()->assertSessionHasNoErrors();
+    $this->postJson(route('management.products.store'))->assertForbidden();
+    $this->postJson(route('management.payments.store'))->assertForbidden();
+    $this->get(route('management.roles_permissions'))->assertForbidden();
+    $this->assertDatabaseHas('envios_pedidos', ['id' => $envioPropio, 'estado' => 'preparando']);
+    $this->assertDatabaseHas('envios_pedidos', ['id' => $envioAjeno, 'estado' => 'pendiente']);
 });
 
 it('pagina los envíos consultados y deniega a roles sin acceso administrativo', function (): void {
@@ -327,6 +390,10 @@ it('actualiza el estado, registra el evento y respeta la idempotencia externa', 
         'descripcion' => 'No debe duplicarse',
         'identificador_externo' => 'evento-001',
     ], $administrador, '127.0.0.1');
+
+    $this->actingAs($administrador)
+        ->patchJson(route('management.orders.shipment.status.update', $envioId), ['estado' => 'en_transito', 'identificador_externo' => 'evento-001'])
+        ->assertUnprocessable()->assertJsonValidationErrors('identificador_externo');
 
     expect($repeat->getKey())->toBe($event->getKey())
         ->and(DB::table('envios_pedidos')->where('id', $envioId)->value('estado'))->toBe('despachado')

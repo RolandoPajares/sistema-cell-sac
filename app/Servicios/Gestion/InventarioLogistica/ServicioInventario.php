@@ -19,6 +19,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 class ServicioInventario
 {
+    public const MAX_EXISTENCIAS_PRODUCTO = 4294967295;
+
     /**
      * Inicializa la instancia con las dependencias y el estado requeridos.
      *
@@ -690,7 +692,7 @@ class ServicioInventario
             default => throw new \InvalidArgumentException('Tipo de movimiento inválido.'),
         };
 
-        // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
+        abort_if($nextStock > self::MAX_EXISTENCIAS_PRODUCTO, 422, 'La cantidad supera el máximo de existencias permitido.');
         abort_if($nextStock < 0, 422, 'La salida supera el stock disponible.');
 
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
@@ -706,14 +708,14 @@ class ServicioInventario
         // Guarda en $total el resultado necesario para continuar la operacion.
         $total = (float) DB::table('existencias_almacen')->where('producto_id', $product->id)->where('empresa_id', $location['empresa_id'])->sum('cantidad_fisica');
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_if($total !== floor($total) || $total > 4294967295, 422, 'No es posible actualizar la proyección heredada de existencias.');
+        abort_if($total !== floor($total) || $total > self::MAX_EXISTENCIAS_PRODUCTO, 422, 'No es posible actualizar la proyección heredada de existencias.');
         $product->update(['existencias' => (int) $total]);
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if ($variantId !== null) {
             // Guarda en $variantTotal el resultado necesario para continuar la operacion.
             $variantTotal = (float) DB::table('existencias_almacen')->where('variante_id', $variantId)->sum('cantidad_fisica');
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-            abort_if($variantTotal !== floor($variantTotal) || $variantTotal > 4294967295, 422, 'No es posible actualizar la proyección heredada de la variante.');
+            abort_if($variantTotal !== floor($variantTotal) || $variantTotal > self::MAX_EXISTENCIAS_PRODUCTO, 422, 'No es posible actualizar la proyección heredada de la variante.');
             DB::table('variantes_productos')->where('id', $variantId)->update(['existencias' => (int) $variantTotal]);
         }
 
@@ -833,7 +835,7 @@ class ServicioInventario
             'ajuste' => $quantity,
             default => throw new \InvalidArgumentException('Tipo de movimiento invalido.'),
         };
-        // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
+        abort_if($nextStock > self::MAX_EXISTENCIAS_PRODUCTO, 422, 'La cantidad supera el máximo de existencias permitido.');
         abort_if($nextStock < 0, 422, 'La salida supera el stock disponible.');
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
         abort_if((float) $balance->cantidad_reservada > $nextStock, 422, 'El movimiento dejaria reservas sin respaldo.');
@@ -846,14 +848,14 @@ class ServicioInventario
         // Guarda en $total el resultado necesario para continuar la operacion.
         $total = (float) DB::table('existencias_almacen')->where('producto_id', $product->id)->where('empresa_id', $companyId)->sum('cantidad_fisica');
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_if($total !== floor($total) || $total > 4294967295, 422, 'No es posible actualizar la proyeccion heredada de existencias.');
+        abort_if($total !== floor($total) || $total > self::MAX_EXISTENCIAS_PRODUCTO, 422, 'No es posible actualizar la proyeccion heredada de existencias.');
         $product->update(['existencias' => (int) $total]);
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if ($variantId !== null) {
             // Guarda en $variantTotal el resultado necesario para continuar la operacion.
             $variantTotal = (float) DB::table('existencias_almacen')->where('variante_id', $variantId)->sum('cantidad_fisica');
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-            abort_if($variantTotal !== floor($variantTotal) || $variantTotal > 4294967295, 422, 'No es posible actualizar la proyeccion heredada de la variante.');
+            abort_if($variantTotal !== floor($variantTotal) || $variantTotal > self::MAX_EXISTENCIAS_PRODUCTO, 422, 'No es posible actualizar la proyeccion heredada de la variante.');
             DB::table('variantes_productos')->where('id', $variantId)->update(['existencias' => (int) $variantTotal]);
         }
 

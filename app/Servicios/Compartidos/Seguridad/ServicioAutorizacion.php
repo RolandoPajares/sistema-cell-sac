@@ -733,6 +733,10 @@ final class ServicioAutorizacion
 
         // Guarda en $action el resultado necesario para continuar la operacion.
         $action = $transferActions[$routeName] ?? $action;
+        if (($request->routeIs('legacy.admin.inventory.store') && $request->isMethod('POST'))
+            || ($request->routeIs('management.inventory.shipments.status.update') && $request->isMethod('PATCH'))) {
+            $action = 'ajustar';
+        }
 
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if ($routeName === 'purchases.receive_partial') {

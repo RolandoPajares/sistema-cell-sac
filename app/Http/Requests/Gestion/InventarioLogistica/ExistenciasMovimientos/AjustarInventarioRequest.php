@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Gestion\InventarioLogistica\ExistenciasMovimientos;
 
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Gestion\InventarioLogistica\ServicioInventario;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,17 +35,26 @@ class AjustarInventarioRequest extends FormRequest
     {
         return [
             // Valida el campo 'producto_id' con las reglas definidas en la instruccion siguiente.
-            'producto_id' => ['sometimes', 'integer', 'exists:productos,id'],
+            'producto_id' => [Rule::requiredIf($this->routeIs('legacy.admin.inventory.store')), 'integer', 'exists:productos,id'],
             // Valida el campo 'almacen_id' con las reglas definidas en la instruccion siguiente.
-            'almacen_id' => ['sometimes', 'required', 'integer', 'exists:almacenes,id'],
+            'almacen_id' => [Rule::requiredIf($this->filled('variante_id') || $this->has('almacen_id')), 'integer', 'exists:almacenes,id'],
             // Valida el campo 'variante_id' con las reglas definidas en la instruccion siguiente.
             'variante_id' => ['nullable', 'integer', 'exists:variantes_productos,id'],
             // Valida el campo 'tipo_movimiento' con las reglas definidas en la instruccion siguiente.
             'tipo_movimiento' => ['required', Rule::in(['entrada', 'salida', 'ajuste'])],
             // Valida el campo 'cantidad' con las reglas definidas en la instruccion siguiente.
-            'cantidad' => ['required', 'integer', $this->input('tipo_movimiento') === 'ajuste' ? 'min:0' : 'min:1'],
+            'cantidad' => ['required', 'integer', $this->input('tipo_movimiento') === 'ajuste' ? 'min:0' : 'min:1', 'max:'.ServicioInventario::MAX_EXISTENCIAS_PRODUCTO],
             // Valida el campo 'notas' con las reglas definidas en la instruccion siguiente.
             'notas' => ['required', 'string', 'max:500'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'producto_id.required' => 'Selecciona el producto del movimiento.',
+            'almacen_id.required' => 'Selecciona el almacén donde se registrará el movimiento.',
+            'cantidad.max' => 'La cantidad supera el máximo de existencias permitido.',
         ];
     }
 }

@@ -98,15 +98,16 @@
                 <div class="tc-il__form-grid">
                     @foreach (['direccion' => ['Dirección', 255], 'departamento' => ['Departamento', 100],
                         'provincia' => ['Provincia', 100], 'distrito' => ['Distrito o localidad', 100],
-                        'telefono' => ['Teléfono de entrega', 30], 'referencia' => ['Referencia', 500]] as $campo => [$etiqueta, $maximo])
+                        'telefono' => ['Celular de entrega', 21], 'referencia' => ['Referencia', 500]] as $campo => [$etiqueta, $maximo])
                         <label>{{ $etiqueta }}
-                            <input type="{{ $campo === 'telefono' ? 'tel' : 'text' }}" name="{{ $campo }}" value="{{ old($campo, $direccion[$campo] ?? '') }}" maxlength="{{ $maximo }}" class="form-control">
+                            <input type="{{ $campo === 'telefono' ? 'tel' : 'text' }}" name="{{ $campo }}" value="{{ is_string(old($campo, $direccion[$campo] ?? '')) ? old($campo, $direccion[$campo] ?? '') : '' }}" maxlength="{{ $maximo }}" class="form-control" @if ($campo === 'telefono') inputmode="tel" pattern="{{ \App\Rules\CelularPeruano::PATRON }}" title="{{ \App\Rules\CelularPeruano::MENSAJE }}" @endif @error($campo) aria-invalid="true" aria-describedby="destino-error-{{ $campo }}" @enderror>
+                            @error($campo) <small id="destino-error-{{ $campo }}" class="text-danger">{{ $message }}</small> @enderror
                         </label>
                     @endforeach
                 </div>
                 <div class="tc-il__envio-acciones">
                     <button class="tc-il__button tc-il__button--primary" name="revision_direccion" value="confirmada" type="submit">Confirmar dirección</button>
-                    <button class="tc-il__button" name="revision_direccion" value="por_corregir" type="submit">Marcar dirección por corregir</button>
+                    <button class="tc-il__button" name="revision_direccion" value="por_corregir" type="submit" formnovalidate>Marcar dirección por corregir</button>
                 </div>
             </form>
         @else
@@ -130,20 +131,24 @@
                 @method('PATCH')
                 <div class="tc-il__form-grid">
                     <label>Estado
-                        <select name="estado" class="form-select" required>
+                        <select name="estado" class="form-select" required @error('estado') aria-invalid="true" aria-describedby="movimiento-error-estado" @enderror>
                             <option value="">Selecciona un movimiento</option>
                             @foreach (array_intersect_key($etiquetasEstado, array_flip($estadosOperativos)) as $valor => $etiqueta)
                                 <option value="{{ $valor }}" @selected(old('estado') === $valor)>{{ $etiqueta }}</option>
                             @endforeach
                         </select>
+                        @error('estado') <small id="movimiento-error-estado" class="text-danger">{{ $message }}</small> @enderror
                     </label>
                     @if (in_array('entregado', $estadosOperativos, true))
                         <label>Constancia de entrega
-                            <input name="constancia_entrega" value="{{ old('constancia_entrega') }}" maxlength="160" class="form-control" placeholder="Referencia del comprobante del transportista">
+                            <input name="constancia_entrega" value="{{ old('constancia_entrega') }}" minlength="5" maxlength="160" class="form-control" placeholder="Referencia del comprobante del transportista" @error('constancia_entrega') aria-invalid="true" aria-describedby="movimiento-error-constancia" @enderror>
+                            @error('constancia_entrega') <small id="movimiento-error-constancia" class="text-danger">{{ $message }}</small> @enderror
                         </label>
                     @endif
-                    <label class="tc-il__form-full">Nota visible en el rastreo
-                        <textarea name="descripcion" maxlength="500" class="form-control" rows="2" placeholder="Ej. El transportista reprogramó la visita">{{ old('descripcion') }}</textarea>
+                    <label class="tc-il__form-full">Nota interna
+                        <textarea name="descripcion" maxlength="500" class="form-control" rows="2" placeholder="Ej. El transportista reprogramó la visita" aria-describedby="nota-movimiento-ayuda @error('descripcion') movimiento-error-descripcion @enderror" @error('descripcion') aria-invalid="true" @enderror>{{ old('descripcion') }}</textarea>
+                        <small id="nota-movimiento-ayuda">Completa la nota si registras una incidencia.</small>
+                        @error('descripcion') <small id="movimiento-error-descripcion" class="text-danger">{{ $message }}</small> @enderror
                     </label>
                 </div>
                 <div class="tc-il__envio-acciones">
