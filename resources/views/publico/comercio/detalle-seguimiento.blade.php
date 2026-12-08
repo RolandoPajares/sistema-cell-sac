@@ -103,7 +103,7 @@
         <h3>Historial de envío</h3>
         @forelse ($eventos as $evento)
             <p @class(['is-current' => $loop->first])>
-                <strong>{{ $evento->descripcion ?: ucfirst(str_replace('_', ' ', $evento->estado)) }}</strong>
+                <strong>{{ $evento->descripcionPublica() }}</strong>
                 @if ($evento->ocurrido_en)
                     <br><time datetime="{{ $evento->ocurrido_en->toAtomString() }}">{{ $evento->ocurrido_en->format('d/m/Y H:i') }}</time>
                 @endif

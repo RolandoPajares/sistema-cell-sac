@@ -168,6 +168,7 @@ it('permite reintentar el pago de un invitado sin duplicar el pedido, el pago ni
         ->post(route('checkout'), [
             'checkout_token' => $this->tokenCompra, 'medio_pago_id' => $this->medioMercado,
             'nombre' => 'Cliente de prueba', 'correo' => 'prueba@example.test', 'direccion' => 'Calle de prueba 123',
+            'telefono' => '987654321', 'departamento' => 'Amazonas', 'provincia' => 'Bagua', 'distrito' => 'Bagua',
         ])->assertRedirect();
 
     $pedido = Pedido::sole();
@@ -226,6 +227,7 @@ it('abre el detalle de la compra acreditada y permite rastrearla por el número 
         ->post(route('checkout'), [
             'checkout_token' => $this->tokenCompra, 'medio_pago_id' => $this->medioMercado,
             'nombre' => 'Cliente de seguimiento', 'correo' => $correo, 'direccion' => 'Av. de prueba 123',
+            'telefono' => '987654321', 'departamento' => 'Amazonas', 'provincia' => 'Bagua', 'distrito' => 'Bagua',
         ])->assertRedirect(route('checkout.mercado-pago.estado', Pedido::sole()));
 
     $pedido = Pedido::sole();
@@ -235,19 +237,22 @@ it('abre el detalle de la compra acreditada y permite rastrearla por el número 
     $this->get(route('checkout.mercado-pago.estado', [$pedido, 'status' => 'approved']))->assertOk()
         ->assertSee($enlace)->assertSee('Mercado Pago confirmó el pago.');
 
-    $this->get($enlace)->assertOk()->assertSee($numero)->assertSee($correo)->assertSee('Pago confirmado')
+    $this->get($enlace)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertSee($numero)->assertSee($correo)->assertSee('Pago confirmado')
         ->assertSee('Av. de prueba 123')->assertSee($this->producto->nombre)->assertSee('Por asignar');
 
     $envio = $pedido->shipment;
     $envio->update(['transportista' => 'Transportista QA', 'numero_seguimiento' => 'GUIA-QA-16', 'estado' => 'despachado']);
     $envio->eventos()->create(['estado' => 'despachado', 'descripcion' => 'El envío salió del almacén', 'ocurrido_en' => now()]);
     $this->post(route('orders.tracking.search'), ['numero_pedido' => $numero, 'correo' => $correo])
-        ->assertOk()->assertSee('Pago confirmado')->assertSee('GUIA-QA-16')->assertSee('El envío salió del almacén')
+        ->assertOk()->assertSee('Pago confirmado')->assertSee('GUIA-QA-16')->assertSee('La tienda despachó el pedido.')
+        ->assertDontSee('El envío salió del almacén')
         ->assertDontSee('Av. de prueba 123');
     $this->post(route('orders.tracking.search'), ['numero_pedido' => $numero, 'correo' => 'otro@example.test'])
         ->assertRedirect(route('orders.tracking.index'))->assertSessionHasErrors('numero_pedido');
     $this->get(route('orders.tracking', [$pedido, 'token' => str_repeat('a', 64)]))->assertNotFound();
-    $this->get(route('orders.pdf', [$pedido, 'token' => $this->tokenCompra]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $this->get(route('orders.pdf', [$pedido, 'token' => $this->tokenCompra]))->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf')->assertHeader('Referrer-Policy', 'no-referrer');
 });
 
 it('comprueba firma, importe y moneda y registra una sola vez una orden acreditada', function (): void {
@@ -407,6 +412,39 @@ it('confirma el pago que ya fue acreditado cuando se pide otro enlace', function
     Http::assertNotSent(fn (ClientRequest $peticion): bool => str_ends_with($peticion->url(), '/cancel'));
 });
 
+it('oculta Mercado Pago si el cupón cubre el total y evita crear un cobro de cero soles', function (): void {
+    $cliente = SpanishAccessFixture::user('cliente_minorista');
+    DB::table('cupones')->insert([
+        'empresa_id' => $this->producto->empresa_id,
+        'codigo' => 'PRUEBATOTAL',
+        'tipo_descuento' => 'porcentaje',
+        'valor' => 100,
+        'minimo_compra' => 0,
+        'limite_usos' => 1,
+        'usos' => 0,
+        'activo' => true,
+        'inicia_en' => now()->subHour(),
+        'finaliza_en' => now()->addDay(),
+    ]);
+
+    $this->actingAs($cliente)->withSession([
+        'cart' => [$this->producto->id => 1],
+        'checkout_token' => $this->tokenCompra,
+        'coupon_code' => 'PRUEBATOTAL',
+    ])->get(route('checkout.form'))->assertOk()
+        ->assertSee('El total es S/ 0.00.')
+        ->assertDontSee('>Mercado Pago</option>', false);
+
+    $this->postJson(route('checkout'), [
+        'checkout_token' => $this->tokenCompra,
+        'medio_pago_id' => $this->medioMercado,
+    ])->assertUnprocessable()->assertJsonValidationErrors('medio_pago_id');
+
+    $this->assertDatabaseCount('pedidos', 0)->assertDatabaseCount('intentos_pago', 0)->assertDatabaseCount('pagos', 0);
+    $this->assertDatabaseHas('cupones', ['codigo' => 'PRUEBATOTAL', 'usos' => 0]);
+    Http::assertNothingSent();
+});
+
 it('mantiene el pedido por coordinar si Mercado Pago es el único medio configurado', function (): void {
     $cliente = SpanishAccessFixture::user('cliente_minorista');
     $this->actingAs($cliente)->withSession(['cart' => [$this->producto->id => 1], 'checkout_token' => $this->tokenCompra])
@@ -426,7 +464,15 @@ it('conserva el checkout manual y rechaza el medio automático cuando la integra
         ->get(route('checkout.form'))->assertOk()->assertSee('Efectivo')
         ->assertDontSee('>Mercado Pago</option>', false);
     $this->postJson(route('checkout'), ['checkout_token' => $this->tokenCompra, 'medio_pago_id' => $this->medioMercado])
-        ->assertUnprocessable();
+        ->assertUnprocessable()->assertJsonValidationErrors('medio_pago_id');
+    $invalid = $this->from(route('checkout.form'))->post(route('checkout'), ['checkout_token' => $this->tokenCompra])
+        ->assertRedirect(route('checkout.form'))->assertSessionHasErrors('medio_pago_id');
+    $cookie = $invalid->getCookie(config('session.cookie'), decrypt: false);
+    $vista = $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue())->get(route('checkout.form'))->assertOk();
+    preg_match('/data-checkout-initial-step="([^"]+)"/', $vista->getContent(), $paso);
+    expect($paso[1] ?? null)->toBe('2');
+    $vista->assertSee('aria-describedby="checkout-error-pago"', false);
+    $this->assertDatabaseCount('pedidos', 0)->assertDatabaseCount('pagos', 0);
 
     $this->post(route('checkout'), ['checkout_token' => $this->tokenCompra, 'medio_pago_id' => $medioManual])
         ->assertRedirect(route('orders.show', Pedido::sole()));

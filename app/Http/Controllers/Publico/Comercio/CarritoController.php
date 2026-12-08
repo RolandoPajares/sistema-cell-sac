@@ -7,14 +7,13 @@ use App\Http\Requests\Publico\Comercio\ActualizarCarritoRequest;
 use App\Http\Requests\Publico\Comercio\AgregarCarritoRequest;
 use App\Http\Requests\Publico\Comercio\AplicarCuponRequest;
 use App\Models\Catalogo\Producto;
-use App\Models\Comercio\Cupon;
-use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Compartidos\Comercio\ServicioPedidos;
 use App\Servicios\Gestion\InventarioLogistica\ServicioInventario;
 use App\Servicios\Publico\Comercio\ServicioCarrito;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -32,7 +31,7 @@ class CarritoController extends Controller
      */
     public function __construct(
         private readonly ServicioInventario $inventario,
-        private readonly ServicioAutorizacion $autorizacion,
+        private readonly ServicioPedidos $pedidos,
         private readonly ServicioCarrito $carritoService,
     ) {}
 
@@ -70,8 +69,13 @@ class CarritoController extends Controller
             ] : null;
         })->filter()->values();
 
-        // Devuelve la vista 'publico.comercio.carrito' con los datos preparados por este controlador.
-        return view('publico.comercio.carrito', ['lines' => $lines, 'total' => $lines->sum('subtotal')]);
+        $subtotal = $lines->sum('subtotal');
+
+        return view('publico.comercio.carrito', [
+            'lines' => $lines,
+            'subtotal' => $subtotal,
+            ...$this->pedidos->resumenDescuento($request->session()->get('coupon_code'), $subtotal, $request->user()),
+        ]);
     }
 
     /**
@@ -90,7 +94,7 @@ class CarritoController extends Controller
     public function add(AgregarCarritoRequest $request, Producto $product): RedirectResponse|JsonResponse
     {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless($product->activo, 404);
+        abort_unless(Producto::query()->active()->whereKey($product->getKey())->exists(), 404);
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $quantity = (int) ($request->validated('cantidad') ?? 1);
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
@@ -120,7 +124,7 @@ class CarritoController extends Controller
             ? $existente['cantidad'] + $quantity
             : $quantity;
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_if($nuevaCantidad > $disponible, 422, 'La cantidad supera el stock disponible.');
+        abort_if($nuevaCantidad > min(ServicioCarrito::MAX_CANTIDAD, $disponible), 422, 'La cantidad supera el máximo permitido o el stock disponible.');
         $cart[$product->id] = ['cantidad' => $nuevaCantidad, 'variante_id' => $variantId];
         $request->session()->put('cart', $cart);
 
@@ -135,16 +139,13 @@ class CarritoController extends Controller
             $variant = $variantId === null
                 ? null
                 : $product->variants()->whereKey($variantId)->first();
-            $cartProducts = Producto::query()->active()->whereIn('id', array_keys($cart))->get();
 
             return response()->json([
                 'message' => 'Producto agregado al carrito.',
                 'cart_item_count' => collect($cart)->sum(
                     fn (mixed $line): int => is_array($line) ? (int) ($line['cantidad'] ?? 0) : (int) $line,
                 ),
-                'cart_total' => $cartProducts->sum(function (Producto $cartProduct) use ($cart): float {
-                    return (float) $cartProduct->effective_price * (int) ($cart[$cartProduct->getKey()]['cantidad'] ?? 0);
-                }),
+                ...$this->totales($request, $cart),
                 'product' => [
                     'name' => $product->nombre,
                     'brand' => $product->marca,
@@ -207,7 +208,6 @@ class CarritoController extends Controller
 
         if ($request->expectsJson()) {
             $line = $cart[$product->getKey()] ?? null;
-            $cartProducts = Producto::query()->active()->whereIn('id', array_keys($cart))->get();
 
             return response()->json([
                 'message' => $quantity === 0 ? 'Producto retirado del carrito.' : 'Cantidad actualizada.',
@@ -215,7 +215,7 @@ class CarritoController extends Controller
                 'quantity' => $line['cantidad'] ?? 0,
                 'subtotal' => $quantity === 0 ? 0 : (float) $product->effective_price * $quantity,
                 'cart_item_count' => collect($cart)->sum(fn (array $item): int => $item['cantidad']),
-                'cart_total' => $cartProducts->sum(fn (Producto $cartProduct): float => (float) $cartProduct->effective_price * (int) ($cart[$cartProduct->getKey()]['cantidad'] ?? 0)),
+                ...$this->totales($request, $cart),
             ]);
         }
 
@@ -233,18 +233,17 @@ class CarritoController extends Controller
     public function remove(Request $request, Producto $product): RedirectResponse|JsonResponse
     {
         // Guarda en $cart el resultado necesario para continuar esta operacion.
-        $cart = (array) $request->session()->get('cart', []);
+        $cart = $this->carritoService->normalizar((array) $request->session()->get('cart', []));
         unset($cart[$product->id]);
         $request->session()->put('cart', $cart);
 
         if ($request->expectsJson()) {
-            $cartProducts = Producto::query()->active()->whereIn('id', array_keys($cart))->get();
 
             return response()->json([
                 'message' => 'Producto retirado del carrito.',
                 'removed' => true,
                 'cart_item_count' => collect($cart)->sum(fn (mixed $line): int => is_array($line) ? (int) ($line['cantidad'] ?? 0) : (int) $line),
-                'cart_total' => $cartProducts->sum(fn (Producto $cartProduct): float => (float) $cartProduct->effective_price * (int) ($cart[$cartProduct->getKey()]['cantidad'] ?? 0)),
+                ...$this->totales($request, $cart),
                 'links' => ['cart' => route('cart.index'), 'checkout' => route('checkout.form')],
             ]);
         }
@@ -275,70 +274,65 @@ class CarritoController extends Controller
      */
     public function updateLegacy(Request $request): RedirectResponse
     {
-        // Guarda en $submitted el resultado necesario para continuar esta operacion.
-        $submitted = (array) $request->input('cart', $request->input('items', []));
-        // Guarda en $cart el resultado necesario para continuar esta operacion.
-        $cart = $this->carritoService->normalizar($submitted);
+        $validated = $request->validate([
+            'cart' => ['sometimes', 'array', 'max:100'],
+            'items' => ['sometimes', 'array', 'max:100'],
+        ]);
+        $cart = $this->carritoService->normalizar($validated['cart'] ?? $validated['items'] ?? []);
+        $products = Producto::query()->active()->with('variants')->whereIn('id', array_keys($cart))->get()->keyBy('id');
 
-        // Recorre $cart as $id => $linea y procesa cada elemento de la coleccion.
         foreach ($cart as $id => $linea) {
-            // Guarda en $quantity el resultado necesario para continuar esta operacion.
-            $quantity = $linea['cantidad'];
-            // Prepara en $product la consulta que obtiene o modifica los registros necesarios.
-            $product = Producto::query()->find((int) $id);
+            $product = $products->get($id);
+            $varianteId = $linea['variante_id'];
+            $variant = $varianteId === null ? null : $product?->variants->firstWhere('id', $varianteId);
+            if ($product === null || ($varianteId === null ? $product->variants->isNotEmpty() : $variant?->estado !== 'activo')) {
+                unset($cart[$id]);
 
-            // Comprueba la condicion ! $product || $quantity < 1 antes de ejecutar este bloque.
-            if (! $product || $quantity < 1) {
                 continue;
             }
 
-            // Guarda en $disponible el resultado necesario para continuar esta operacion.
-            $disponible = $this->inventario->disponibilidadPublica($product, $linea['variante_id']);
-            $cart[(int) $id]['cantidad'] = min($quantity, $disponible);
+            $disponible = $this->inventario->disponibilidadPublica($product, $varianteId);
+            $cart[$id]['cantidad'] = min($linea['cantidad'], $disponible, ServicioCarrito::MAX_CANTIDAD);
         }
 
         $request->session()->put('cart', array_filter($cart, fn (array $linea): bool => $linea['cantidad'] > 0));
 
-        // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
         return back()->with('status', 'Carrito actualizado.');
     }
 
-    /**
-     * Realiza la operación específica definida por este método y devuelve su resultado.
-     *
-     * @param  mixed  $request  Parámetro recibido por la operación.
-     * @return RedirectResponse Resultado de la operación.
-     */
     public function applyCoupon(AplicarCuponRequest $request): RedirectResponse
     {
-        // Guarda en $code el resultado necesario para continuar esta operacion.
-        $code = mb_strtoupper($request->string('codigo')->trim()->toString());
-        if (! Schema::hasColumn('cupones', 'empresa_id')) {
-            return back()->withInput()->withErrors(['codigo' => 'Los cupones no están disponibles en este momento.']);
-        }
-        // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless(Schema::hasColumn('cupones', 'empresa_id'), 503,
-            'Los cupones no están disponibles hasta configurar su empresa propietaria.');
-        $ubicacion = $request->user() !== null
-            ? $this->autorizacion->operationLocation($request->user())
-            : ['empresa_id' => $this->autorizacion->activeCompanyId()];
-        if ($ubicacion['empresa_id'] === null) {
-            return back()->withInput()->withErrors(['codigo' => 'No se pudo validar el cupón en este momento.']);
-        }
-        // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless($ubicacion['empresa_id'] !== null, 503, 'No hay una empresa autorizada para validar el cupón.');
-        // Prepara en $coupon la consulta que obtiene o modifica los registros necesarios.
-        $coupon = Cupon::query()->where('empresa_id', $ubicacion['empresa_id'])->where('codigo', $code)->where('activo', true)
-            ->where('inicia_en', '<=', now())->where('finaliza_en', '>=', now())->first();
+        if ($request->validated('accion') === 'quitar') {
+            $request->session()->forget('coupon_code');
 
-        if (! $coupon || ($coupon->limite_usos !== null && $coupon->usos >= $coupon->limite_usos)) {
-            return back()->withInput()->withErrors(['codigo' => 'El cupón no es válido o está agotado.']);
+            return back()->with('status', 'Cupón retirado.');
         }
-        // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless($coupon && ($coupon->limite_usos === null || $coupon->usos < $coupon->limite_usos), 422, 'Cupón no válido o agotado.');
-        $request->session()->put('coupon_code', $coupon->codigo);
 
-        // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
-        return back()->with('status', 'Cupón guardado. El descuento se validará nuevamente al confirmar el pedido.');
+        $cart = $this->carritoService->normalizar((array) $request->session()->get('cart', []));
+        $code = mb_strtoupper($request->validated('codigo'));
+        $totales = $this->totales($request, $cart, $code);
+
+        if ($totales['cart_total'] <= 0 || $totales['cart_coupon_error'] !== null) {
+            throw ValidationException::withMessages(['codigo' => $totales['cart_coupon_error'] ?? 'Agrega un producto al carrito para aplicar el cupón.']);
+        }
+
+        $request->session()->put('coupon_code', $code);
+
+        return back()->with('status', 'Cupón aplicado.');
+    }
+
+    /** @param array<int, array{cantidad:int,variante_id:?int}> $cart */
+    private function totales(Request $request, array $cart, ?string $codigo = null): array
+    {
+        $subtotal = Producto::query()->active()->whereIn('id', array_keys($cart))->get()
+            ->sum(fn (Producto $product): float => (float) $product->effective_price * $cart[$product->getKey()]['cantidad']);
+        $resumen = $this->pedidos->resumenDescuento($codigo ?? $request->session()->get('coupon_code'), $subtotal, $request->user());
+
+        return [
+            'cart_total' => $subtotal,
+            'cart_discount' => $resumen['descuento'],
+            'cart_grand_total' => $resumen['total'],
+            'cart_coupon_error' => $resumen['errorCupon'],
+        ];
     }
 }

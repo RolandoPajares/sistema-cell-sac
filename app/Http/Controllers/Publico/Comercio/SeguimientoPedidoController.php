@@ -24,7 +24,7 @@ class SeguimientoPedidoController extends Controller
     {
         $validated = $request->validate([
             'numero_pedido' => ['required', 'string', 'max:40'],
-            'correo' => ['required', 'email', 'max:160'],
+            'correo' => ['bail', 'required', 'string', 'max:160', 'email:filter'],
         ]);
         $orderNumber = trim($validated['numero_pedido']);
         $orderId = preg_match('/^(?:#\s*)?(?:CELL|PED)\s*-\s*(\d+)$/i', $orderNumber, $matches) === 1
@@ -47,7 +47,8 @@ class SeguimientoPedidoController extends Controller
         $this->cargarDetalle($order);
 
         return response()->view('publico.comercio.seguimiento-publico', compact('order'))
-            ->header('Cache-Control', 'private, no-store');
+            ->header('Cache-Control', 'private, no-store')
+            ->header('Referrer-Policy', 'no-referrer');
     }
 
     public function show(Request $request, Pedido $order, ServicioMercadoPago $mercadoPago): Response
@@ -62,7 +63,8 @@ class SeguimientoPedidoController extends Controller
         }
 
         return response()->view('publico.comercio.seguimiento-invitado', compact('order', 'intentoMercadoPago', 'token'))
-            ->header('Cache-Control', 'private, no-store');
+            ->header('Cache-Control', 'private, no-store')
+            ->header('Referrer-Policy', 'no-referrer');
     }
 
     private function cargarDetalle(Pedido $order): void

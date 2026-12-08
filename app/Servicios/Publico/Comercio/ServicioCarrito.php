@@ -4,6 +4,8 @@ namespace App\Servicios\Publico\Comercio;
 
 final class ServicioCarrito
 {
+    public const MAX_CANTIDAD = 100;
+
     /**
      * Normaliza las líneas del carrito a la estructura que consumen checkout y ventas.
      *

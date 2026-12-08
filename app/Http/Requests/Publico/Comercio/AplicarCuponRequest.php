@@ -30,6 +30,9 @@ class AplicarCuponRequest extends FormRequest
     // Define las reglas que validan todos los campos recibidos por este formulario.
     public function rules(): array
     {
-        return ['codigo' => ['required', 'string', 'max:50']];
+        return [
+            'accion' => ['sometimes', 'string', 'in:quitar'],
+            'codigo' => ['exclude_if:accion,quitar', 'required', 'string', 'max:50'],
+        ];
     }
 }

@@ -2,10 +2,16 @@
 
 namespace App\Http\Requests\Publico\Comercio;
 
+use App\Rules\CelularPeruano;
+use App\Rules\NombreCompleto;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Publico\Comercio\ServicioMercadoPago;
 use Closure;
-use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 /**
  * Define la responsabilidad de la clase FinalizarCompraRequest dentro de su módulo.
@@ -28,18 +34,27 @@ class FinalizarCompraRequest extends FormRequest
             || app(ServicioAutorizacion::class)->allows($this->user(), 'gestion.pedidos.crear');
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
-    // Define las reglas que validan todos los campos recibidos por este formulario.
+    /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
+        $invitado = Rule::requiredIf($this->user() === null);
+        $registrarPago = Schema::hasTable('medios_pago') && Schema::hasTable('pagos');
+        $medioManualDisponible = $registrarPago && DB::table('medios_pago')
+            ->where('activo', true)->where('codigo', '!=', ServicioMercadoPago::CODIGO)->exists();
+        $medioDisponible = $registrarPago
+            ? Rule::exists('medios_pago', 'id')->where(function (Builder $query): void {
+                $query->where(function (Builder $medios): void {
+                    $medios->where('activo', true)->where('codigo', '!=', ServicioMercadoPago::CODIGO);
+                    if (app(ServicioMercadoPago::class)->disponible()) {
+                        $medios->orWhere('codigo', ServicioMercadoPago::CODIGO);
+                    }
+                });
+            })
+            : 'prohibited';
+
         return [
-            // Valida el campo 'checkout_token' con las reglas definidas en la instruccion siguiente.
             'checkout_token' => [
-                'required', 'string', 'size:64', 'regex:/^[a-f0-9]{64}$/',
+                'bail', 'required', 'string', 'size:64', 'regex:/^[a-f0-9]{64}$/D',
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $sessionToken = $this->session()->get('checkout_token');
                     if (! is_string($value) || ! is_string($sessionToken) || ! hash_equals($sessionToken, $value)) {
@@ -47,29 +62,31 @@ class FinalizarCompraRequest extends FormRequest
                     }
                 },
             ],
-            // Valida el campo 'nombre' con las reglas definidas en la instruccion siguiente.
-            'nombre' => ['required_if:user_id,guest', 'nullable', 'string', 'max:160'],
-            // Valida el campo 'correo' con las reglas definidas en la instruccion siguiente.
-            'correo' => ['required_if:user_id,guest', 'nullable', 'email:rfc', 'max:160'],
-            // Valida el campo 'telefono' con las reglas definidas en la instruccion siguiente.
-            'telefono' => ['required_with:departamento,provincia,distrito', 'nullable', 'string', 'regex:/^\+?(?:[ ()-]*[0-9]){7,15}[ ()-]*$/D', 'max:30'],
-            // Valida el campo 'direccion' con las reglas definidas en la instruccion siguiente.
-            'direccion' => ['required_if:user_id,guest', 'required_with:departamento,provincia,distrito', 'nullable', 'string', 'min:8', 'max:255'],
-            'departamento' => ['required_with:provincia,distrito', 'nullable', 'string', 'min:2', 'max:100'],
-            'provincia' => ['required_with:departamento,distrito', 'nullable', 'string', 'min:2', 'max:100'],
-            'distrito' => ['required_with:departamento,provincia', 'nullable', 'string', 'min:2', 'max:100'],
-            // Valida el campo 'referencia' con las reglas definidas en la instruccion siguiente.
+            'nombre' => ['bail', $invitado, 'nullable', 'string', 'max:160', new NombreCompleto],
+            'correo' => ['bail', $invitado, 'nullable', 'string', 'max:160', 'email:filter'],
+            'telefono' => ['bail', $invitado, 'required_with:departamento,provincia,distrito,referencia', 'nullable', 'string', 'max:21', new CelularPeruano],
+            'direccion' => [$invitado, 'required_with:departamento,provincia,distrito,telefono,referencia', 'nullable', 'string', 'min:8', 'max:255'],
+            'departamento' => ['required_with:provincia,distrito,telefono,referencia', 'nullable', 'string', 'min:2', 'max:100'],
+            'provincia' => ['required_with:departamento,distrito,telefono,referencia', 'nullable', 'string', 'min:2', 'max:100'],
+            'distrito' => ['required_with:departamento,provincia,telefono,referencia', 'nullable', 'string', 'min:2', 'max:100'],
             'referencia' => ['nullable', 'string', 'max:500'],
-            // Valida el campo 'medio_pago_id' con las reglas definidas en la instruccion siguiente.
-            'medio_pago_id' => ['nullable', 'integer', 'exists:medios_pago,id'],
+            'medio_pago_id' => ['bail', Rule::requiredIf($medioManualDisponible), 'nullable', 'integer', 'min:1', $medioDisponible],
         ];
     }
 
-    // Ajusta o limpia los datos recibidos antes de aplicar las reglas de validacion.
-    protected function prepareForValidation(): void
+    /** @return array<string, string> */
+    public function messages(): array
     {
-        if ($this->user() === null) {
-            $this->merge(['user_id' => 'guest']);
-        }
+        return [
+            'checkout_token.*' => 'La solicitud de compra ha vencido; vuelve a revisar el carrito.',
+            'nombre.required' => 'Escribe tu nombre y al menos un apellido.',
+            'correo.required' => 'Escribe tu correo electrónico.',
+            'correo.email' => 'Escribe un correo electrónico válido, como nombre@ejemplo.com.',
+            'telefono.required' => 'Escribe el celular de contacto para la entrega.',
+            'telefono.required_with' => 'Escribe el celular de contacto para la entrega.',
+            'medio_pago_id.required' => 'Selecciona un medio de pago.',
+            'medio_pago_id.exists' => 'El medio de pago seleccionado no está disponible.',
+            'medio_pago_id.prohibited' => 'No hay medios de pago disponibles para esta compra.',
+        ];
     }
 }

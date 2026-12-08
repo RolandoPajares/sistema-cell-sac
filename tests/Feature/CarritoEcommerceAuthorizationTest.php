@@ -82,6 +82,24 @@ it('permite carrito invitado y rechaza operadores sin permiso', function (): voi
         ->assertForbidden();
 });
 
+it('aplica las reglas vigentes al actualizar el carrito heredado', function (): void {
+    $product = productoParaCarritoEcommerce();
+    $inactivo = productoParaCarritoEcommerce(['activo' => false]);
+    $employee = SpanishAccessFixture::user('marketing');
+    $customer = SpanishAccessFixture::user('cliente_minorista');
+
+    $this->actingAs($employee)
+        ->postJson(route('legacy.cart.update'), ['cart' => [$product->id => 2]])
+        ->assertForbidden();
+    $this->actingAs($customer)
+        ->postJson(route('legacy.cart.update'), ['cart' => 'invalido'])
+        ->assertUnprocessable()->assertJsonValidationErrors('cart');
+    $this->actingAs($customer)
+        ->post(route('legacy.cart.update'), ['cart' => [$product->id => 25, $inactivo->id => 1]])
+        ->assertRedirect()
+        ->assertSessionHas('cart', [$product->id => ['cantidad' => 4, 'variante_id' => null]]);
+});
+
 it('agrega al carrito por json y devuelve el contador actualizado', function (): void {
     $product = productoParaCarritoEcommerce();
 
@@ -158,9 +176,9 @@ it('completes a guest checkout and exposes only tokenized tracking', function ()
     $response = $this->withSession(['checkout_token' => $token])
         ->post(route('checkout'), [
             'checkout_token' => $token,
-            'nombre' => 'Comprador Invitado',
+            'nombre' => 'María-José D’Ávila',
             'correo' => 'invitado@example.test',
-            'telefono' => '999999999',
+            'telefono' => '+51 987 654 321',
             'direccion' => 'Av. Principal 123',
             'departamento' => 'Amazonas',
             'provincia' => 'Bagua',
@@ -170,6 +188,40 @@ it('completes a guest checkout and exposes only tokenized tracking', function ()
     $response->assertRedirect();
     $order = Pedido::query()->whereNull('usuario_id')->latest('id')->firstOrFail();
     expect($order->direccion_entrega_snapshot['distrito'])->toBe('Bagua');
-    $this->get(route('orders.tracking', [$order, 'token' => $token]))->assertOk()->assertSee('Comprador Invitado');
+    expect($order->cliente_invitado_telefono)->toBe('+51 987 654 321');
+    $this->get(route('orders.tracking', [$order, 'token' => $token]))->assertOk()->assertSee('María-José D’Ávila');
     $this->get(route('orders.tracking', [$order, 'token' => str_repeat('a', 64)]))->assertNotFound();
+});
+
+it('rechaza datos inválidos de identificación y celular antes de crear un pedido invitado', function (): void {
+    $product = productoParaCarritoEcommerce();
+    $token = bin2hex(random_bytes(32));
+
+    $respuesta = $this->withSession(['cart' => [$product->id => 1], 'checkout_token' => $token])
+        ->postJson(route('checkout'), [
+            'checkout_token' => $token, 'nombre' => '3455', 'correo' => 'cliente@ejemplo',
+            'telefono' => '812345678', 'direccion' => 'Av. Principal 123',
+            'departamento' => 'Amazonas', 'provincia' => 'Bagua', 'distrito' => 'Bagua',
+        ]);
+
+    $respuesta->assertUnprocessable()->assertJsonValidationErrors(['nombre', 'correo', 'telefono']);
+    $respuesta->assertJsonPath('errors.nombre.0', 'Escribe tu nombre y al menos un apellido. Puedes usar letras, espacios, guiones y apóstrofos.');
+    $respuesta->assertJsonPath('errors.telefono.0', 'Escribe un celular peruano de 9 dígitos que empiece en 9.');
+    $this->assertDatabaseEmpty('pedidos');
+});
+
+it('vuelve al paso de identificación con los errores sin intentar mostrar arreglos como texto', function (): void {
+    $product = productoParaCarritoEcommerce();
+    $token = bin2hex(random_bytes(32));
+
+    $respuesta = $this->withSession(['cart' => [$product->id => 1], 'checkout_token' => $token])
+        ->from(route('checkout.form'))->followingRedirects()->post(route('checkout'), [
+            'checkout_token' => $token, 'nombre' => ['María Pérez'], 'correo' => 'cliente@example.test', 'telefono' => '   ',
+        ]);
+
+    $respuesta->assertOk()->assertSee('data-checkout-initial-step="0"', false)
+        ->assertSee('id="checkout-error-nombre"', false)
+        ->assertSee('Escribe el celular de contacto para la entrega.')
+        ->assertSee('value="cliente@example.test"', false);
+    $this->assertDatabaseEmpty('pedidos');
 });

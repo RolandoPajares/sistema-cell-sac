@@ -44,7 +44,8 @@ class MercadoPagoController extends Controller
             'urlPago' => $urlPago,
             'renovarIntento' => $this->mercadoPago->puedeRenovar($order, $intentoActual) ? $intentoActual->id : null,
             'enlacePedido' => $enlacePedido,
-        ])->header('Cache-Control', 'private, no-store');
+        ])->header('Cache-Control', 'private, no-store')
+            ->header('Referrer-Policy', 'no-referrer');
 
         return $abrirAutomaticamente && $urlPago !== null
             ? $respuesta->header('Refresh', '0; url='.$urlPago)
