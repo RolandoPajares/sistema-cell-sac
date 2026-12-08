@@ -71,6 +71,9 @@ jobs:
       - name: Check whitespace errors
         run: git diff --check
 
+      - name: Build frontend assets
+        run: npm run build
+
       - name: Run automated tests
         run: php artisan test --compact
 
@@ -85,6 +88,3 @@ jobs:
           name: php-coverage
           path: coverage/clover.xml
           if-no-files-found: error
-
-      - name: Build frontend assets
-        run: npm run build
