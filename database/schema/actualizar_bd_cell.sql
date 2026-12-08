@@ -67,6 +67,29 @@ SET @sql = IF((SELECT COUNT(*) FROM information_schema.STATISTICS
  'ALTER TABLE precios_mayoristas ADD INDEX ind_precios_mayoristas_empresa_producto_vigencia (empresa_id, producto_id, vigente_desde, vigente_hasta)', 'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
+CREATE TABLE IF NOT EXISTS reclamaciones (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, empresa_id bigint(20) UNSIGNED NOT NULL, sede_id bigint(20) UNSIGNED DEFAULT NULL, cliente_id int(10) UNSIGNED DEFAULT NULL,
+  numero_correlativo bigint(20) UNSIGNED NOT NULL, codigo varchar(40) NOT NULL, token_acceso_publico char(64) NOT NULL, nombres_apellidos varchar(180) NOT NULL,
+  tipo_documento varchar(5) NOT NULL, numero_documento varchar(30) NOT NULL, celular varchar(30) NOT NULL, correo_electronico varchar(180) NOT NULL, domicilio varchar(255) NOT NULL,
+  es_menor_edad tinyint(1) NOT NULL DEFAULT 0, representante_nombres varchar(180) DEFAULT NULL, representante_tipo_documento varchar(5) DEFAULT NULL, representante_numero_documento varchar(30) DEFAULT NULL,
+  tipo varchar(20) NOT NULL, bien_tipo varchar(20) NOT NULL, bien_descripcion varchar(255) NOT NULL, monto_reclamado decimal(12,2) DEFAULT NULL, detalle text NOT NULL, solucion_solicitada text NOT NULL,
+  conformidad tinyint(1) NOT NULL DEFAULT 0, conformidad_registrada_en datetime(6) NOT NULL, proveedor_razon_social varchar(180) NOT NULL, proveedor_ruc varchar(20) DEFAULT NULL, proveedor_domicilio varchar(255) DEFAULT NULL,
+  registrado_en datetime(6) NOT NULL DEFAULT current_timestamp(6), fecha_limite_respuesta date NOT NULL, estado varchar(20) NOT NULL DEFAULT 'pendiente', correo_confirmacion_solicitado tinyint(1) NOT NULL DEFAULT 0, correo_confirmacion_enviado tinyint(1) NOT NULL DEFAULT 0,
+  created_at timestamp NULL DEFAULT NULL, updated_at timestamp NULL DEFAULT NULL, PRIMARY KEY (id), UNIQUE KEY un_reclamaciones_empresa_correlativo (empresa_id, numero_correlativo), UNIQUE KEY un_reclamaciones_codigo (codigo), UNIQUE KEY un_reclamaciones_token (token_acceso_publico),
+  KEY ix_reclamaciones_empresa_estado_fecha (empresa_id, estado, registrado_en), KEY ix_reclamaciones_sede_estado (sede_id, estado), CONSTRAINT cf_reclamaciones_empresa FOREIGN KEY (empresa_id) REFERENCES empresas (id),
+  CONSTRAINT cf_reclamaciones_sede FOREIGN KEY (sede_id) REFERENCES sedes (id) ON DELETE SET NULL, CONSTRAINT cf_reclamaciones_cliente FOREIGN KEY (cliente_id) REFERENCES clientes (id) ON DELETE SET NULL,
+  CONSTRAINT ck_reclamaciones_tipo CHECK (tipo IN ('reclamo','queja')), CONSTRAINT ck_reclamaciones_bien CHECK (bien_tipo IN ('producto','servicio')), CONSTRAINT ck_reclamaciones_estado CHECK (estado IN ('pendiente','en_atencion','respondida')),
+  CONSTRAINT ck_reclamaciones_conformidad CHECK (conformidad = 1), CONSTRAINT ck_reclamaciones_menor_representante CHECK (es_menor_edad = 0 OR representante_nombres IS NOT NULL), CONSTRAINT ck_reclamaciones_monto CHECK (monto_reclamado IS NULL OR monto_reclamado >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS reclamacion_respuestas (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, reclamacion_id bigint(20) UNSIGNED NOT NULL, usuario_id bigint(20) UNSIGNED DEFAULT NULL, respuesta text NOT NULL, acciones_adoptadas text NOT NULL, respondida_en datetime(6) NOT NULL, comunicada_en datetime(6) DEFAULT NULL, evidencia_comunicacion varchar(255) DEFAULT NULL,
+  PRIMARY KEY (id), KEY ix_reclamacion_respuestas_reclamacion (reclamacion_id, respondida_en), CONSTRAINT cf_reclamacion_respuestas_reclamacion FOREIGN KEY (reclamacion_id) REFERENCES reclamaciones (id) ON DELETE CASCADE, CONSTRAINT cf_reclamacion_respuestas_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS reclamacion_historial (
+  id bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, reclamacion_id bigint(20) UNSIGNED NOT NULL, usuario_id bigint(20) UNSIGNED DEFAULT NULL, accion varchar(80) NOT NULL, estado_anterior varchar(20) DEFAULT NULL, estado_nuevo varchar(20) DEFAULT NULL, detalle varchar(500) DEFAULT NULL, creado_en datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  PRIMARY KEY (id), KEY ix_reclamacion_historial_reclamacion (reclamacion_id, creado_en), CONSTRAINT cf_reclamacion_historial_reclamacion FOREIGN KEY (reclamacion_id) REFERENCES reclamaciones (id) ON DELETE CASCADE, CONSTRAINT cf_reclamacion_historial_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET @sql = IF((SELECT COUNT(*) FROM information_schema.STATISTICS
  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'precios_mayoristas'
  AND INDEX_NAME = 'ind_precios_mayoristas_variante_vigencia') = 0,
@@ -312,3 +335,4 @@ SET @sql = IF((SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- Reejecución segura: las tablas/columnas/índices se conservan y los INSERT IGNORE no duplican datos.
+

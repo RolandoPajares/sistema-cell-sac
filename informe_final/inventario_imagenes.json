@@ -1,0 +1,3223 @@
+{
+  "sources": [
+    {
+      "path": "E:\\DAW_II\\III. UND\\PROYECTO\\DAW2-UND3 - Guia para elaborar Trabajo final del curso.pdf",
+      "kind": "pdf",
+      "exists": true
+    },
+    {
+      "path": "C:\\Users\\HP\\Downloads\\CELL_SAC_Bloque_3_Informe_Final.docx",
+      "kind": "docx",
+      "exists": true
+    },
+    {
+      "path": "C:\\Users\\HP\\Downloads\\Informe final integrado — Technology CELL SAC _ Desarrollo de Aplicaciones Web II.docx",
+      "kind": "docx",
+      "exists": true
+    },
+    {
+      "path": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "kind": "pdf",
+      "exists": true
+    },
+    {
+      "path": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "kind": "docx",
+      "exists": true
+    },
+    {
+      "path": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "kind": "docx",
+      "exists": true
+    }
+  ],
+  "unique_images": 181,
+  "duplicates_removed": 17,
+  "resized_images": 145,
+  "records": [
+    {
+      "id": 1,
+      "file": "img_001_ea191b0d38_original.jpeg",
+      "original_file": "img_001_ea191b0d38_original.jpeg",
+      "md5": "ea191b0d38c8041d457b2c99a715efc9",
+      "source": "E:\\DAW_II\\III. UND\\PROYECTO\\DAW2-UND3 - Guia para elaborar Trabajo final del curso.pdf",
+      "page": 1,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": false,
+      "dimensions": [
+        270,
+        330
+      ],
+      "context": "Evidencia gráfica, página 1",
+      "nearby_text": "“Año de la Esperanza y el Fortalecimiento de la Democracia” | FACULTAD DE INGENIERÍA DE SISTEMAS Y MECÁNICA ELÉCTRICA | Programa de estudios de Ingeniería de Sistemas | GUÍA PARA LA ELABORACIÓN DEL TRABAJO FINAL DEL CURSO | DESARROLLO DE APLICACIONES WEB II | Docente del curso: | Mg. Eder Nicanor Figueroa Piscoya | 2026"
+    },
+    {
+      "id": 2,
+      "file": "img_002_050ce86694_original.png",
+      "original_file": "img_002_050ce86694_original.png",
+      "md5": "050ce86694faa27a00b160489fcf9a79",
+      "source": "E:\\DAW_II\\III. UND\\PROYECTO\\DAW2-UND3 - Guia para elaborar Trabajo final del curso.pdf",
+      "page": 4,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": false,
+      "dimensions": [
+        2,
+        2
+      ],
+      "context": "Evidencia gráfica, página 4",
+      "nearby_text": "“Año de la Esperanza y el Fortalecimiento de la Democracia” | 3.4. Público objetivo y usuarios del sistema | Descripción: | Identifica a los usuarios principales y secundarios de la aplicación web. | Debe describir sus necesidades, características, roles, forma de | interacción esperada con el sistema y beneficios que obtendrán. Por | ejemplo: | clientes, | administradores, | trabajadores,"
+    },
+    {
+      "id": 3,
+      "file": "img_003_569352f454.png",
+      "original_file": "img_003_569352f454_original.png",
+      "md5": "569352f454130971c4570da17bcdbbbe",
+      "source": "C:\\Users\\HP\\Downloads\\CELL_SAC_Bloque_3_Informe_Final.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image1.png",
+      "resized": true,
+      "dimensions": [
+        1439,
+        483
+      ],
+      "context": "Figura 1 Nota. i) Evidencia del resultado final. Sesión iniciada en /gestion con datos sintéticos.",
+      "nearby_text": "Figura 1 | Acceso al panel con una cuenta administradora de prueba | Nota. i) Evidencia del resultado final. Sesión iniciada en /gestion con datos sintéticos. | j) Prueba funcional. Con una cuenta administradora activa, se visitó /gestion antes de ingresar y después de cerrar sesión. Se esperaba que solo se abriera durante la sesión iniciada. Chrome confirmó el acceso y las dos redirecciones al formulario en el entorno SQLite aislado.",
+      "paragraph_index": 15
+    },
+    {
+      "id": 4,
+      "file": "img_004_63655548ae.png",
+      "original_file": "img_004_63655548ae_original.png",
+      "md5": "63655548ae0b89a72e7385a224f3da04",
+      "source": "C:\\Users\\HP\\Downloads\\CELL_SAC_Bloque_3_Informe_Final.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image2.png",
+      "resized": true,
+      "dimensions": [
+        1433,
+        1026
+      ],
+      "context": "Figura 2 Nota. i) Evidencia del resultado final. Listado y roles de las cuentas sintéticas.",
+      "nearby_text": "Figura 2 | Cuentas de prueba en el módulo de usuarios | Nota. i) Evidencia del resultado final. Listado y roles de las cuentas sintéticas. | j) Prueba funcional. Con datos válidos y un rol de sede, se envió el alta y se consultó la cuenta. Se esperaba un usuario con una asignación vigente. Pest confirmó la redirección, la asignación activa y el registro de auditoría. El operador accedió a Clientes y recibió HTTP 403 en Roles y permisos.",
+      "paragraph_index": 23
+    },
+    {
+      "id": 5,
+      "file": "img_005_1c5d0459ba.png",
+      "original_file": "img_005_1c5d0459ba_original.png",
+      "md5": "1c5d0459ba9456a642406d2b88058098",
+      "source": "C:\\Users\\HP\\Downloads\\CELL_SAC_Bloque_3_Informe_Final.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image3.png",
+      "resized": true,
+      "dimensions": [
+        1437,
+        1085
+      ],
+      "context": "Figura 3 Nota. i) Evidencia del resultado final. Matriz de permisos en el entorno sintético.",
+      "nearby_text": "Figura 3 | Matriz de privilegios con permisos del administrador | Nota. i) Evidencia del resultado final. Matriz de permisos en el entorno sintético. | j) Prueba funcional. Se creó un rol de sede con permiso para consultar clientes. Se probó el acceso antes y después de retirar el permiso. Se esperaba habilitarlo y luego impedirlo. Pest obtuvo HTTP 200 y 403, respectivamente, y confirmó el registro de auditoría.",
+      "paragraph_index": 31
+    },
+    {
+      "id": 6,
+      "file": "img_006_2f5b998e4d.png",
+      "original_file": "img_006_2f5b998e4d_original.png",
+      "md5": "2f5b998e4dbb3f259ca0471a0afae34a",
+      "source": "C:\\Users\\HP\\Downloads\\CELL_SAC_Bloque_3_Informe_Final.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image4.png",
+      "resized": true,
+      "dimensions": [
+        1433,
+        900
+      ],
+      "context": "Figura 4 Nota. i) Evidencia del resultado final. Asignaciones global y por sede de cuentas sintéticas.",
+      "nearby_text": "Figura 4 | Asignaciones de empresa y sede en el entorno de prueba | Nota. i) Evidencia del resultado final. Asignaciones global y por sede de cuentas sintéticas. | j) Prueba funcional. Se asignó el rol Marketing en una sede de prueba y se solicitó su revocación dos veces. Se esperaba cambiar el estado y rechazar la segunda solicitud. Pest confirmó la activación y revocación auditadas y el HTTP 422 al repetir la revocación.",
+      "paragraph_index": 39
+    },
+    {
+      "id": 7,
+      "file": "img_007_c883d09775.png",
+      "original_file": "img_007_c883d09775_original.png",
+      "md5": "c883d09775880451c3d3139694e1276d",
+      "source": "C:\\Users\\HP\\Downloads\\CELL_SAC_Bloque_3_Informe_Final.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image5.png",
+      "resized": true,
+      "dimensions": [
+        1904,
+        742
+      ],
+      "context": "Figura 5 Nota. Búsqueda ejecutada en Chrome. La API devolvió HTTP 200 y 29 coincidencias en la prueba local.",
+      "nearby_text": "Figura 5 | Actualización del catálogo con el término Samsung | Nota. Búsqueda ejecutada en Chrome. La API devolvió HTTP 200 y 29 coincidencias en la prueba local. | En la ficha, resources/js/publico/catalogo/detalle.js usa el mismo cliente HTTP para actualizar el favorito y la reseña de la cuenta autenticada. Los indicadores reflejan el resultado de la solicitud.",
+      "paragraph_index": 59
+    },
+    {
+      "id": 8,
+      "file": "img_008_bb9b65e63b_original.jpeg",
+      "original_file": "img_008_bb9b65e63b_original.jpeg",
+      "md5": "bb9b65e63b7cecaa32e6608707355a2c",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 1,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": false,
+      "dimensions": [
+        270,
+        274
+      ],
+      "context": "Programa de Estudios de Ingeniería de Sistemas",
+      "nearby_text": "FACULTAD DE INGENIERÍA DE SISTEMAS Y MECÁNICA ELÉCTRICA | Programa de Estudios de Ingeniería de Sistemas | CURSO: | DESARROLLO DE APLICACIONES WEB II",
+      "paragraph_index": 4
+    },
+    {
+      "id": 9,
+      "file": "img_009_d95ff2582d.jpeg",
+      "original_file": "img_009_d95ff2582d_original.jpeg",
+      "md5": "d95ff2582d6974a232e291d975d44918",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 11,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1364,
+        767
+      ],
+      "context": "1.5. Mockups propuestos y justificación; Los mockups elaborados durante el avance previo se presentan como referencia de diseño",
+      "nearby_text": "11 | 1.5. Mockups propuestos y justificación | Los mockups elaborados durante el avance previo se presentan como referencia de diseño | para las necesidades de acceso, consulta pública y gestión. En las páginas siguientes se explica | qué necesidad atiende cada propuesta y, en los apartados 5.5 a 5.8, se contrasta con el código y | las pantallas disponibles en la versión revisada. Una maqueta acredita una propuesta visual; por | sí sola no demuestra que el flujo esté conectado a la base de datos. | Figura 1 | Mockup preliminar del inicio de sesión | Nota. Mockup elaborado por el equipo durante"
+    },
+    {
+      "id": 10,
+      "file": "img_010_50edd920b1.jpeg",
+      "original_file": "img_010_50edd920b1_original.jpeg",
+      "md5": "50edd920b1686e72b896532bcfe90070",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 12,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        618
+      ],
+      "context": "Figura 2; Mockup preliminar del catálogo responsivo",
+      "nearby_text": "12 | Figura 2 | Mockup preliminar del catálogo responsivo | Nota. Mockup elaborado por el equipo durante la fase de diseño preliminar. | El catálogo constituye uno de los componentes centrales de la solución porque transforma | la consulta de productos en una actividad disponible desde el navegador. Su diseño responsivo | permite que la oferta comercial sea consultada desde distintos dispositivos y reduce la necesidad | de solicitar información básica al personal."
+    },
+    {
+      "id": 11,
+      "file": "img_011_8f4e68e80e.jpeg",
+      "original_file": "img_011_8f4e68e80e_original.jpeg",
+      "md5": "8f4e68e80ebfb4f2f4336431ec5fe2b0",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 13,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1298,
+        548
+      ],
+      "context": "Figura 3; Mockup preliminar del detalle de producto",
+      "nearby_text": "13 | Figura 3 | Mockup preliminar del detalle de producto | Nota. Mockup elaborado por el equipo durante la fase de diseño preliminar. | La vista de detalle permite concentrar en una sola interfaz la información necesaria para | que el cliente evalúe un producto antes de realizar una solicitud de compra. Su importancia se | relaciona con la necesidad de evitar respuestas incompletas o diferentes para una misma | consulta."
+    },
+    {
+      "id": 12,
+      "file": "img_012_6d7efc9ff5.jpeg",
+      "original_file": "img_012_6d7efc9ff5_original.jpeg",
+      "md5": "6d7efc9ff5eea85fc084654c0847142a",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 14,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1437,
+        809
+      ],
+      "context": "Figura 4; Mockup preliminar de solicitud de cotización mayorista",
+      "nearby_text": "14 | Figura 4 | Mockup preliminar de solicitud de cotización mayorista | Nota. Mockup elaborado por el equipo durante la fase de diseño preliminar. | La cotización mayorista responde a un requerimiento específico del negocio: la empresa | atiende compradores por volumen cuyas necesidades no son idénticas a las de un consumidor | final. El mockup muestra que el diseño contempla un flujo diferenciado para cantidades y | condiciones comerciales."
+    },
+    {
+      "id": 13,
+      "file": "img_013_6130b1d7d0.jpeg",
+      "original_file": "img_013_6130b1d7d0_original.jpeg",
+      "md5": "6130b1d7d0558e70919d158c9f6c9a61",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 15,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        617
+      ],
+      "context": "Figura 5; Mockup preliminar del dashboard administrativo",
+      "nearby_text": "15 | Figura 5 | Mockup preliminar del dashboard administrativo | Nota. Mockup elaborado por el equipo durante la fase de diseño preliminar. | El dashboard administrativo sintetiza el objetivo de integrar información que antes se | encontraba distribuida. Su finalidad es proporcionar al responsable del negocio una vista central | desde la cual pueda supervisar productos, pedidos, clientes y otros componentes de gestión."
+    },
+    {
+      "id": 14,
+      "file": "img_014_6bdd72b3f4.jpeg",
+      "original_file": "img_014_6bdd72b3f4_original.jpeg",
+      "md5": "6bdd72b3f4e95d71f5c7a1533b48a96c",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 16,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1298,
+        618
+      ],
+      "context": "Figura 6; Mockup preliminar del módulo de inventario",
+      "nearby_text": "16 | Figura 6 | Mockup preliminar del módulo de inventario | Nota. Mockup elaborado por el equipo durante la fase de diseño preliminar. | El módulo de inventario es una evidencia directa de la relación entre problema y | solución. La gestión centralizada de existencias permite disminuir el riesgo de inconsistencias y | proporciona una base para registrar movimientos de entrada, salida o ajuste."
+    },
+    {
+      "id": 15,
+      "file": "img_015_c79b9d76d0.jpeg",
+      "original_file": "img_015_c79b9d76d0_original.jpeg",
+      "md5": "c79b9d76d06a347adfd0634e84d478d5",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 17,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        619
+      ],
+      "context": "Figura 7; Mockup preliminar del centro de reportes",
+      "nearby_text": "17 | Figura 7 | Mockup preliminar del centro de reportes | Nota. Mockup elaborado por el equipo durante la fase de diseño preliminar. | El centro de reportes complementa la gestión operativa al transformar los registros del | sistema en información útil para supervisión. Aunque la profundidad de los reportes puede | ampliarse en etapas posteriores, su presencia en el diseño responde a la necesidad de contar con | información resumida para la reposición y seguimiento comercial. | 1.6. Trazabilidad problema → solución → módulo | La trazabilidad permite comprobar que las funciones del sistema no "
+    },
+    {
+      "id": 16,
+      "file": "img_016_792470cc6a.jpeg",
+      "original_file": "img_016_792470cc6a_original.jpeg",
+      "md5": "792470cc6a6c6f34b40fb0c177e85288",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 20,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1463,
+        841
+      ],
+      "context": "Figura 8; Nota. Diagrama elaborado por el equipo a partir de la arquitectura real del proyecto.",
+      "nearby_text": "20 | Figura 8 | Arquitectura general implementada | Nota. Diagrama elaborado por el equipo a partir de la arquitectura real del proyecto. | 2.2. Estructura real de carpetas | La organización física del proyecto evidencia una separación explícita entre código de | aplicación, configuración, rutas, vistas, recursos públicos, persistencia, almacenamiento y | pruebas. La carpeta app concentra las clases del backend; resources/views contiene la | presentación; public funciona como raíz pública; routes agrupa la definición de rutas; config | centraliza parámetros; database conserva el script SQL; st"
+    },
+    {
+      "id": 17,
+      "file": "img_017_57e1686adc_original.png",
+      "original_file": "img_017_57e1686adc_original.png",
+      "md5": "57e1686adc875440a420d668adbe87b7",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 22,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": false,
+      "dimensions": [
+        527,
+        781
+      ],
+      "context": "Figura 9",
+      "nearby_text": "22 | Carpeta | Responsabilidad técnica | tests | Contener pruebas unitarias, funcionales, de integración y | seguridad. | Nota. Elaboración propia a partir de la estructura real extraída del archivo | Sistema_Web_CELL_SAC(1).zip. | Figura 9 | Estructura real de carpetas del proyecto"
+    },
+    {
+      "id": 18,
+      "file": "img_018_f94e3eaa3f_original.png",
+      "original_file": "img_018_f94e3eaa3f_original.png",
+      "md5": "f94e3eaa3fd015c108f16705ead8987d",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 23,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": false,
+      "dimensions": [
+        527,
+        720
+      ],
+      "context": "Evidencia gráfica, página 23",
+      "nearby_text": "23"
+    },
+    {
+      "id": 19,
+      "file": "img_019_82bde679d7_original.png",
+      "original_file": "img_019_82bde679d7_original.png",
+      "md5": "82bde679d7b5a487f1fe55c11bc718e2",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 24,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": false,
+      "dimensions": [
+        525,
+        682
+      ],
+      "context": "Evidencia gráfica, página 24",
+      "nearby_text": "24"
+    },
+    {
+      "id": 20,
+      "file": "img_020_d8e2b55da5_original.png",
+      "original_file": "img_020_d8e2b55da5_original.png",
+      "md5": "d8e2b55da5c52f31f426f2c252d654b9",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 25,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": false,
+      "dimensions": [
+        530,
+        656
+      ],
+      "context": "Evidencia gráfica, página 25",
+      "nearby_text": "25 | Nota. Elaboración propia a partir de la estructura real del proyecto en Visual Studio Code. | 2.3. Organización por capas y responsabilidades | La estructura de carpetas no constituye únicamente una clasificación visual. Cada grupo | de clases cumple una responsabilidad concreta dentro del flujo de ejecución. Los controladores | reciben la solicitud ya enrutada, los validadores comprueban los datos, los servicios coordinan | reglas de aplicación, y los DAO contienen la interacción con la base de datos. Esta división | reduce el acoplamiento porque evita que un cambio en una vista obligue "
+    },
+    {
+      "id": 21,
+      "file": "img_021_84c36ad619.png",
+      "original_file": "img_021_84c36ad619_original.png",
+      "md5": "84c36ad619113c6ecc86666d6aed49f8",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 26,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1471,
+        282
+      ],
+      "context": "Figura 10; Nota. Captura del código fuente del proyecto.",
+      "nearby_text": "26 | El proyecto incorpora además un contenedor de dependencias. En | bootstrap/aplicacion.php se registra, por ejemplo, RepositorioProductoInterfaz con | ProductoDAO, RepositorioUsuarioInterfaz con UsuarioDAO y RepositorioPedidoInterfaz con | PedidoDAO. De esta manera, los servicios pueden depender de contratos y no de | implementaciones concretas. ProductoServicio, por ejemplo, recibe RepositorioProductoInterfaz | en su constructor, mientras ProductoDAO implementa ese contrato y recibe la clase Conexion. | Esta organización permite identificar un flujo limpio: el controlador no necesita cono"
+    },
+    {
+      "id": 22,
+      "file": "img_022_85c9e7749b.png",
+      "original_file": "img_022_85c9e7749b_original.png",
+      "md5": "85c9e7749bfbee3dfc456d68d204bc8e",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 27,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1065,
+        585
+      ],
+      "context": "Figura 11; Nota. Captura del código fuente del proyecto.",
+      "nearby_text": "27 | esperada. La correspondencia entre prefijo, subdirectorios y nombre de archivo es consistente | con una convención similar a PSR-4. | Tabla 8 | Ejemplos de correspondencia entre namespace, clase y ruta física | Clase | Namespace | Ruta física | Conexion | App\\Nucleo\\BaseDatos"
+    },
+    {
+      "id": 23,
+      "file": "img_023_0757f13aed.png",
+      "original_file": "img_023_0757f13aed_original.png",
+      "md5": "0757f13aed5310c01a21c2792279e390",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 29,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1075,
+        410
+      ],
+      "context": "Figura 12; Nota. Captura del código fuente de bootstrap/aplicacion.php.",
+      "nearby_text": "29 | Figura 12 | Implementación del autoloading con spl_autoload_register() | Nota. Captura del código fuente de bootstrap/aplicacion.php. | 2.6. Correspondencia Namespace → ruta física | La estrategia de carga automática funciona porque existe una regla estable entre el | namespace y la ruta del archivo. El prefijo App\\ representa la carpeta app/. El resto del | namespace se convierte directamente en subdirectorios y el nombre de la clase corresponde al | nombre del archivo PHP. Esta convención elimina la necesidad de incluir manualmente cada | archivo desde los controladores o servicios."
+    },
+    {
+      "id": 24,
+      "file": "img_024_da2164a448.png",
+      "original_file": "img_024_da2164a448_original.png",
+      "md5": "da2164a448590a626b2105547668263b",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 30,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1740,
+        933
+      ],
+      "context": "Nota. Captura del código fuente del proyecto.; 2.7. Flujo general de una solicitud y diagrama de arquitectura",
+      "nearby_text": "30 | Clase solicitada | Ruta calculada por el autoloader | App\\Controladores\\Catalogo\\CatalogoContr | oller | app/Controladores/Catalogo/CatalogoController | .php | App\\Servicios\\Autenticacion\\AutenticacionS | ervicio | app/Servicios/Autenticacion/AutenticacionServi"
+    },
+    {
+      "id": 25,
+      "file": "img_025_c229f50a65.jpeg",
+      "original_file": "img_025_c229f50a65_original.jpeg",
+      "md5": "c229f50a6598879ff1f6a7604c612d71",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 32,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1774,
+        711
+      ],
+      "context": "Figura 14; Nota. Diagrama elaborado por el equipo a partir del flujo real de la aplicación.",
+      "nearby_text": "32 | Etapa Componente | Función | 4 | Enrutador | Determina controlador y middleware aplicables. | 5 | Middleware | Aplica seguridad, autenticación, autorización, | CSRF o límites."
+    },
+    {
+      "id": 26,
+      "file": "img_026_70bb871cc8_original.png",
+      "original_file": "img_026_70bb871cc8_original.png",
+      "md5": "70bb871cc831f848c487b22fe6608716",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 53,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": false,
+      "dimensions": [
+        671,
+        436
+      ],
+      "context": "La verificación de persistencia se presenta en la Figura 22. En la base; Las Figuras 15 a 22 respaldan la navegación, la validación, la modificación y la",
+      "nearby_text": "53 | La verificación de persistencia se presenta en la Figura 22. En la base | md_tecnologia_digital_cell, tabla campanas_publicitarias, se observa el registro con id 4, | nombre Prueba, título Oferta de prueba editada y precios 100.00 y 90.00. La coincidencia entre | la interfaz y la tabla respalda que los datos de la campaña fueron almacenados y que la | modificación del título persistió. | Las Figuras 15 a 22 respaldan la navegación, la validación, la modificación y la | persistencia de la campaña. La asociación del método POST con el controlador se verifica en | routes/administrador.php. L"
+    },
+    {
+      "id": 27,
+      "file": "img_027_6b9d1bae62.jpeg",
+      "original_file": "img_027_6b9d1bae62_original.jpeg",
+      "md5": "6b9d1bae6219e00811c8e260bf213196",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 54,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        620
+      ],
+      "context": "Figura 16; Figura 17",
+      "nearby_text": "54 | Figura 16 | Acceso al panel administrativo | Nota. La interfaz identifica al usuario como Administrador Demo. | Figura 17 | Datos ingresados en el formulario de campaña | Nota. Se observan los precios, el destino y las fechas de vigencia."
+    },
+    {
+      "id": 28,
+      "file": "img_028_b5528bb604.png",
+      "original_file": "img_028_b5528bb604_original.png",
+      "md5": "b5528bb6041587d8a0b605ba78bd8d34",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 54,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1299,
+        624
+      ],
+      "context": "Figura 16; Figura 17",
+      "nearby_text": "54 | Figura 16 | Acceso al panel administrativo | Nota. La interfaz identifica al usuario como Administrador Demo. | Figura 17 | Datos ingresados en el formulario de campaña | Nota. Se observan los precios, el destino y las fechas de vigencia."
+    },
+    {
+      "id": 29,
+      "file": "img_029_0880aa8a97.jpeg",
+      "original_file": "img_029_0880aa8a97_original.jpeg",
+      "md5": "0880aa8a97a4ecf0b1ed5dbae7c731dc",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 55,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        663
+      ],
+      "context": "Figura 18; Figura 19",
+      "nearby_text": "55 | Figura 18 | Campaña de prueba visible en el listado | Nota. El registro Prueba aparece con estado Activa. | Figura 19 | Respuesta ante un intervalo de fechas no válido | Nota. La aplicación muestra el mensaje de validación de fechas."
+    },
+    {
+      "id": 30,
+      "file": "img_030_a62a1fb9b8.png",
+      "original_file": "img_030_a62a1fb9b8_original.png",
+      "md5": "a62a1fb9b8c3803ab2f016e0a24a750d",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 55,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1299,
+        665
+      ],
+      "context": "Figura 18; Figura 19",
+      "nearby_text": "55 | Figura 18 | Campaña de prueba visible en el listado | Nota. El registro Prueba aparece con estado Activa. | Figura 19 | Respuesta ante un intervalo de fechas no válido | Nota. La aplicación muestra el mensaje de validación de fechas."
+    },
+    {
+      "id": 31,
+      "file": "img_031_cc5afcc408.jpeg",
+      "original_file": "img_031_cc5afcc408_original.jpeg",
+      "md5": "cc5afcc408f4888da62c1bd1287909e5",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 56,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        629
+      ],
+      "context": "Figura 20; Figura 21",
+      "nearby_text": "56 | Figura 20 | Modificación del título de la campaña | Nota. El formulario contiene el título Oferta de prueba editada. | Figura 21 | Campaña editada y desactivada | Nota. El listado muestra el título actualizado y el estado Inactiva."
+    },
+    {
+      "id": 32,
+      "file": "img_032_a8274ef2f0.png",
+      "original_file": "img_032_a8274ef2f0_original.png",
+      "md5": "a8274ef2f0628062386cb8de478b1a02",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 56,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1299,
+        621
+      ],
+      "context": "Figura 20; Figura 21",
+      "nearby_text": "56 | Figura 20 | Modificación del título de la campaña | Nota. El formulario contiene el título Oferta de prueba editada. | Figura 21 | Campaña editada y desactivada | Nota. El listado muestra el título actualizado y el estado Inactiva."
+    },
+    {
+      "id": 33,
+      "file": "img_033_225fe86294.png",
+      "original_file": "img_033_225fe86294_original.png",
+      "md5": "225fe862947ebcd029f08b6ab6922029",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 57,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        558
+      ],
+      "context": "Figura 22; Nota. El registro tiene id 4. La columna activo no es visible en la captura.",
+      "nearby_text": "57 | Figura 22 | Registro de la campaña en la base de datos | Nota. El registro tiene id 4. La columna activo no es visible en la captura."
+    },
+    {
+      "id": 34,
+      "file": "img_034_6c5d97339c.jpeg",
+      "original_file": "img_034_6c5d97339c_original.jpeg",
+      "md5": "6c5d97339c8553c059b97162c25488ca",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 60,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        420
+      ],
+      "context": "Figura 23; La Figura 23 muestra la misma página de inicio en tres anchos. En escritorio, el texto y la",
+      "nearby_text": "60 | Figura 23 | Página de inicio en escritorio, tablet y celular | La Figura 23 muestra la misma página de inicio en tres anchos. En escritorio, el texto y la | imagen de productos se ubican lado a lado y el menú se muestra completo; en tablet la | composición se ajusta al ancho disponible; y en celular el menú se reemplaza por el botón de tres | líneas y el contenido se apila verticalmente, sin desbordamientos horizontales. | Figura 24 | Panel administrativo y cuenta del cliente en escritorio y celular | La Figura 24 evidencia que los paneles también son responsive: en celular, la barra late"
+    },
+    {
+      "id": 35,
+      "file": "img_035_6593da000f.jpeg",
+      "original_file": "img_035_6593da000f_original.jpeg",
+      "md5": "6593da000f2dde99623c36c897fba54a",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 60,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1299,
+        422
+      ],
+      "context": "Figura 23; La Figura 23 muestra la misma página de inicio en tres anchos. En escritorio, el texto y la",
+      "nearby_text": "60 | Figura 23 | Página de inicio en escritorio, tablet y celular | La Figura 23 muestra la misma página de inicio en tres anchos. En escritorio, el texto y la | imagen de productos se ubican lado a lado y el menú se muestra completo; en tablet la | composición se ajusta al ancho disponible; y en celular el menú se reemplaza por el botón de tres | líneas y el contenido se apila verticalmente, sin desbordamientos horizontales. | Figura 24 | Panel administrativo y cuenta del cliente en escritorio y celular | La Figura 24 evidencia que los paneles también son responsive: en celular, la barra late"
+    },
+    {
+      "id": 36,
+      "file": "img_036_69eef1bfad.jpeg",
+      "original_file": "img_036_69eef1bfad_original.jpeg",
+      "md5": "69eef1bfad5b05cf1040da91d5576b3e",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 63,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1366,
+        768
+      ],
+      "context": "Figura 25; El catálogo (Figura 25) lista los productos activos registrados en la tabla productos, con",
+      "nearby_text": "63 | Figura 25 | Catálogo de productos con buscador y filtros | El catálogo (Figura 25) lista los productos activos registrados en la tabla productos, con | marca, categoría, precio y unidades disponibles. Los filtros envían la búsqueda por el método | GET, porque solo consultan información y no modifican datos."
+    },
+    {
+      "id": 37,
+      "file": "img_037_f44c9e9614_original.jpeg",
+      "original_file": "img_037_f44c9e9614_original.jpeg",
+      "md5": "f44c9e96147a18b1f20c0353ac977eef",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 64,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": false,
+      "dimensions": [
+        679,
+        1441
+      ],
+      "context": "Figura 26; La página de contacto (Figura 26) reúne en una sola vista la dirección, la referencia, el",
+      "nearby_text": "64 | Figura 26 | Página de contacto: banner, datos de la tienda, formulario y ubicación | La página de contacto (Figura 26) reúne en una sola vista la dirección, la referencia, el | horario, un formulario de consulta que se envía por POST con token CSRF, la ubicación de la"
+    },
+    {
+      "id": 38,
+      "file": "img_038_21d2a2a4a2.png",
+      "original_file": "img_038_21d2a2a4a2_original.png",
+      "md5": "21d2a2a4a2d4c0ed0cdbfeff5e1464f9",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 65,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        389
+      ],
+      "context": "Figura 27; Figura 28",
+      "nearby_text": "65 | tienda con acceso a Google Maps y fotografías reales del local. De esta forma el cliente puede | comunicarse con la empresa sin tener que acudir primero a la tienda. | Figura 27 | Inicio de sesión y registro de clientes | Figura 28 | Cuenta del cliente minorista | Al iniciar sesión, el cliente minorista accede a Mi cuenta (Figura 28), con un banner de | bienvenida, tarjetas de resumen, pedidos recientes, accesos rápidos y un menú lateral en el color | azul de la marca. El cliente mayorista (Figura 29) recibe una interfaz con la misma estructura,"
+    },
+    {
+      "id": 39,
+      "file": "img_039_5bc4585f41.jpeg",
+      "original_file": "img_039_5bc4585f41_original.jpeg",
+      "md5": "5bc4585f4195430245df6217489ec9fc",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 65,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1366,
+        768
+      ],
+      "context": "Figura 27; Figura 28",
+      "nearby_text": "65 | tienda con acceso a Google Maps y fotografías reales del local. De esta forma el cliente puede | comunicarse con la empresa sin tener que acudir primero a la tienda. | Figura 27 | Inicio de sesión y registro de clientes | Figura 28 | Cuenta del cliente minorista | Al iniciar sesión, el cliente minorista accede a Mi cuenta (Figura 28), con un banner de | bienvenida, tarjetas de resumen, pedidos recientes, accesos rápidos y un menú lateral en el color | azul de la marca. El cliente mayorista (Figura 29) recibe una interfaz con la misma estructura,"
+    },
+    {
+      "id": 40,
+      "file": "img_040_bafa0f497b.jpeg",
+      "original_file": "img_040_bafa0f497b_original.jpeg",
+      "md5": "bafa0f497b3bdde480872c498e1e5402",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 66,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        389
+      ],
+      "context": "Figura 29; Figura 30",
+      "nearby_text": "66 | pero con identidad propia en azul marino y dorado, y con opciones orientadas a compras por | volumen: catálogo B2B con precios escalonados, cotizaciones y pedidos mayoristas. | Figura 29 | Portal del cliente mayorista y catálogo B2B | Figura 30 | Carrito y finalización del pedido del cliente minorista | La Figura 30 muestra el recorrido de compra: el carrito calcula subtotales y total, sugiere | accesorios compatibles y permite continuar al checkout, donde el pedido se registra como una | solicitud de compra; el sistema no procesa pagos en línea, lo que coincide con el alcance"
+    },
+    {
+      "id": 41,
+      "file": "img_041_9ab5ba42b5.jpeg",
+      "original_file": "img_041_9ab5ba42b5_original.jpeg",
+      "md5": "9ab5ba42b56d9af961d53114fd8e5d69",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 66,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1299,
+        358
+      ],
+      "context": "Figura 29; Figura 30",
+      "nearby_text": "66 | pero con identidad propia en azul marino y dorado, y con opciones orientadas a compras por | volumen: catálogo B2B con precios escalonados, cotizaciones y pedidos mayoristas. | Figura 29 | Portal del cliente mayorista y catálogo B2B | Figura 30 | Carrito y finalización del pedido del cliente minorista | La Figura 30 muestra el recorrido de compra: el carrito calcula subtotales y total, sugiere | accesorios compatibles y permite continuar al checkout, donde el pedido se registra como una | solicitud de compra; el sistema no procesa pagos en línea, lo que coincide con el alcance"
+    },
+    {
+      "id": 42,
+      "file": "img_042_3322484a21.png",
+      "original_file": "img_042_3322484a21_original.png",
+      "md5": "3322484a21b40da4826de7db815079d2",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 68,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1366,
+        768
+      ],
+      "context": "Figura 31; Figura 32",
+      "nearby_text": "68 | Figura 31 | Dashboard ejecutivo del administrador | Figura 32 | Gestión de productos y administración de campañas publicitarias | En la gestión de productos (Figura 32) el administrador registra, edita y oculta productos | mediante un formulario lateral que se envía por POST; la tabla central muestra los registros de la | base de datos con su stock y estado. En la misma figura se observa el módulo de campañas, | desde donde se crean y desactivan las promociones que luego aparecen en el área pública."
+    },
+    {
+      "id": 43,
+      "file": "img_043_0c34afac7b.jpeg",
+      "original_file": "img_043_0c34afac7b_original.jpeg",
+      "md5": "0c34afac7b374718da0c727b02b3387a",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 68,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1299,
+        389
+      ],
+      "context": "Figura 31; Figura 32",
+      "nearby_text": "68 | Figura 31 | Dashboard ejecutivo del administrador | Figura 32 | Gestión de productos y administración de campañas publicitarias | En la gestión de productos (Figura 32) el administrador registra, edita y oculta productos | mediante un formulario lateral que se envía por POST; la tabla central muestra los registros de la | base de datos con su stock y estado. En la misma figura se observa el módulo de campañas, | desde donde se crean y desactivan las promociones que luego aparecen en el área pública."
+    },
+    {
+      "id": 44,
+      "file": "img_044_7d39d0ef4a.jpeg",
+      "original_file": "img_044_7d39d0ef4a_original.jpeg",
+      "md5": "7d39d0ef4a740fa22816e4e183940ff2",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 69,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        770
+      ],
+      "context": "Figura 33; navegación o pantallas en desarrollo cuando no exista una operación conectada.",
+      "nearby_text": "69 | Figura 33 | Dashboards de los roles internos: compras y logística, ventas mayoristas, ventas minoristas y marketing | La presencia de un tablero por rol no significa que todas sus tarjetas y opciones estén | conectadas a datos persistentes. El panel /admin obtiene indicadores mediante servicios que | consultan productos, pedidos, clientes y ventas en MySQL; el panel /panel utiliza | ModuloDAO::resumen() para mostrar recuentos generales. El informe de integración del | proyecto advierte que algunos paneles de clientes y ventas conservan métricas o historiales de | demostración. En cambio, "
+    },
+    {
+      "id": 45,
+      "file": "img_045_9b20f3ff47.jpeg",
+      "original_file": "img_045_9b20f3ff47_original.jpeg",
+      "md5": "9b20f3ff47f5826fad77587de8bdec49",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 71,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1198,
+        1313
+      ],
+      "context": "Figura 34",
+      "nearby_text": "71 | Figura 34 | Mapa de roles, interfaces y accesos del sistema | El mapa clasifica los permisos en cuatro niveles, que se describen a continuación: | Acceso total: acceso completo a todos los módulos asignados. Corresponde al | administrador, que en la clase AccesoRol tiene el permiso comodín (*). | Acceso operativo: permite crear, editar y gestionar información dentro de los módulos | del área de trabajo, como ocurre con compras, ventas y marketing."
+    },
+    {
+      "id": 46,
+      "file": "img_046_38743c6fe2.png",
+      "original_file": "img_046_38743c6fe2_original.png",
+      "md5": "38743c6fe27832cdc1fe94c09fb62157",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 72,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        549
+      ],
+      "context": "La Figura 35 presenta las principales rutas públicas y privadas identificadas en el; Figura 35",
+      "nearby_text": "72 | Solo consulta: permite ver información en ciertos módulos sin modificarla. | Acceso básico: limitado a funciones esenciales, como la exploración del catálogo y el | envío de consultas por parte del visitante. | En la parte inferior del mapa se representa el recorrido común de todas las solicitudes: la | lógica de la aplicación en PHP, las validaciones en el servidor, la capa de servicios y DAO, el | acceso mediante PDO y la base de datos MySQL. De esta manera, aunque cada perfil ve una | interfaz diferente, todos comparten la misma arquitectura y los mismos controles. | Mapa del sitio | L"
+    },
+    {
+      "id": 47,
+      "file": "img_047_ad48a475df.png",
+      "original_file": "img_047_ad48a475df_original.png",
+      "md5": "ad48a475df438e8c46f77b880df6d87c",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 73,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        543
+      ],
+      "context": "Figura 36; contenido cambia según los permisos configurados. Esta ruta común no significa que todas las",
+      "nearby_text": "73 | entregada. Por tanto, los mapas de navegación deben leerse junto con la matriz de alcance de la | Tabla 23. | Flujo de navegación según el rol | Figura 36 | Flujo de navegación y control de acceso por rol | Después de iniciar sesión, el administrador accede a /admin y los demás roles a /panel; el | contenido cambia según los permisos configurados. Esta ruta común no significa que todas las | opciones del menú tengan el mismo nivel de implementación: algunos módulos realizan | consultas o escrituras en MySQL y otros conservan datos de demostración o una interfaz de"
+    },
+    {
+      "id": 48,
+      "file": "img_048_30c2cb6b75.jpeg",
+      "original_file": "img_048_30c2cb6b75_original.jpeg",
+      "md5": "30c2cb6b75ecb28d49d9e8e48db9a21d",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 75,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "context": "Figura 37; checkout está implementado y se documenta en las Figuras 57 a 66. Algunas tarjetas, historiales",
+      "nearby_text": "75 | Figura 37 | Mapa de navegación del visitante o usuario final | Cliente minorista | El mapa del cliente minorista muestra el acceso al catálogo, la cuenta, el carrito, los | pedidos y las herramientas SmartCommerce. El flujo de compra desde el catálogo hasta el | checkout está implementado y se documenta en las Figuras 57 a 66. Algunas tarjetas, historiales | y opciones de perfil que aparecen en el panel conservan datos de demostración, por lo que no se | presentan aquí como funciones de persistencia verificadas."
+    },
+    {
+      "id": 49,
+      "file": "img_049_76b0f20e1e.jpeg",
+      "original_file": "img_049_76b0f20e1e_original.jpeg",
+      "md5": "76b0f20e1eacc51a77c1e723e32615f8",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 76,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "context": "Figura 38",
+      "nearby_text": "76 | Figura 38 | Mapa de navegación del cliente minorista | Cliente mayorista | El mapa del cliente mayorista presenta el portal, el catálogo B2B, la opción de | cotizaciones, los pedidos y el optimizador. En la versión entregada, el portal mayorista es una | interfaz de consulta; su formulario usa GET hacia /contact y sus campos no coinciden con los | que procesa el controlador de contacto. Por ello, no se registra una cotización desde ese | formulario. El flujo de cotizaciones internas sí se administra en el panel autorizado, pero no | equivale a una solicitud persistente enviada por el clie"
+    },
+    {
+      "id": 50,
+      "file": "img_050_aa23585f89.jpeg",
+      "original_file": "img_050_aa23585f89_original.jpeg",
+      "md5": "aa23585f89e7b2d66946a52ec5c12940",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 77,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "context": "Figura 39; reportes y auditoría que aparecen en el menú llevan a pantallas futuras y no deben describirse",
+      "nearby_text": "77 | Figura 39 | Mapa de navegación del cliente mayorista | Administrador o gerente general | El panel administrativo permite gestionar productos, categorías, inventario, pedidos, | clientes, proveedores y campañas mediante rutas respaldadas por consultas y operaciones en | MySQL. El dashboard obtiene indicadores mediante servicios de la aplicación. Las opciones de | reportes y auditoría que aparecen en el menú llevan a pantallas futuras y no deben describirse | como reportes o auditorías funcionales de esta unidad."
+    },
+    {
+      "id": 51,
+      "file": "img_051_0883424970.jpeg",
+      "original_file": "img_051_0883424970_original.jpeg",
+      "md5": "0883424970cb9e1f22f2c12dc5b0e260",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 78,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "context": "Figura 40; movimientos_inventario. Las pantallas de preparación y logística mayorista no cuentan con una",
+      "nearby_text": "78 | Figura 40 | Mapa de navegación del administrador o gerente general | Compras y logística | El mapa de compras y logística reúne opciones para consultar productos y proveedores, | registrar compras y movimientos de inventario y revisar pedidos. Las operaciones de compras e | inventario tienen persistencia; el movimiento actualiza existencias y se guarda en | movimientos_inventario. Las pantallas de preparación y logística mayorista no cuentan con una | tabla propia ni con un flujo logístico persistente en el SQL entregado."
+    },
+    {
+      "id": 52,
+      "file": "img_052_14e84d1396.jpeg",
+      "original_file": "img_052_14e84d1396_original.jpeg",
+      "md5": "14e84d1396a498466ef586c4e8452634",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 79,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "context": "Figura 41",
+      "nearby_text": "79 | Figura 41 | Mapa de navegación de compras y logística | Ejecutivo de ventas mayoristas | El mapa de ventas mayoristas muestra las opciones de clientes, cotizaciones y pedidos. El | panel interno permite gestionar clientes mayoristas y cotizaciones mediante ModuloDAO y | consultar o actualizar estados de pedidos. El seguimiento comercial y el historial descritos en el | mapa no se documentan como procesos independientes persistidos; la solicitud enviada por el | cliente desde /mayorista tampoco se guarda como cotización."
+    },
+    {
+      "id": 53,
+      "file": "img_053_4311aa51ea.jpeg",
+      "original_file": "img_053_4311aa51ea_original.jpeg",
+      "md5": "4311aa51ea59232ffd45cbd986040747",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 80,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "context": "Figura 42; como navegación o pantallas de demostración, sin tablas específicas que respalden esos",
+      "nearby_text": "80 | Figura 42 | Mapa de navegación del ejecutivo de ventas mayoristas | Vendedor minorista y atención al cliente | Este perfil corresponde a ventas_minoristas. El menú incluye productos, inventario, | clientes y pedidos, además de opciones para ventas, garantías, devoluciones y reclamaciones. En | esta unidad se verifican las operaciones conectadas disponibles para productos, inventario, | clientes y pedidos; las opciones de venta, garantías, devoluciones y reclamaciones se conservan | como navegación o pantallas de demostración, sin tablas específicas que respalden esos | procesos."
+    },
+    {
+      "id": 54,
+      "file": "img_054_153c79bcb3.jpeg",
+      "original_file": "img_054_153c79bcb3_original.jpeg",
+      "md5": "153c79bcb3b4527f7efd76015c0e7aa7",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 81,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "context": "Figura 43",
+      "nearby_text": "81 | Figura 43 | Mapa de navegación del vendedor minorista y atención al cliente | Marketing digital y canales online | El menú de marketing incluye campañas, publicidad, catálogo digital, analítica y otras | opciones. La consulta y presentación de campañas se conecta a campanas_publicitarias; la | administración de campañas persistida está restringida a las rutas de administrador. Las opciones | de analítica, segmentación, contenido y MD Ads se muestran como alcance visual o trabajo | posterior cuando no tienen una consulta o escritura implementada para esta unidad."
+    },
+    {
+      "id": 55,
+      "file": "img_055_81fdb01399.jpeg",
+      "original_file": "img_055_81fdb01399_original.jpeg",
+      "md5": "81fdb01399dfb40ad00477b04556c927",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 82,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "context": "Figura 44",
+      "nearby_text": "82 | Figura 44 | Mapa de navegación de marketing digital y canales online | En los mapas, algunas herramientas se representan como módulos inteligentes. En esta | unidad, SmartMatch, el comparador y MD Assistant utilizan reglas programadas y datos de | productos; no se conectan a un servicio externo de inteligencia artificial. MD Ads se presenta | como una interfaz preparada para etapas posteriores. | Menús de navegación implementados | Los mapas anteriores se reflejan en el menú lateral de cada panel. Estos menús no se | escriben a mano en cada página, sino que se generan a partir de la const"
+    },
+    {
+      "id": 56,
+      "file": "img_056_b570ee588d.jpeg",
+      "original_file": "img_056_b570ee588d_original.jpeg",
+      "md5": "b570ee588d6f427da19fb1c0d744022c",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 83,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        685
+      ],
+      "context": "solo ve los accesos que le corresponden. La Figura 45 muestra el menú real de los siete roles; Figura 45",
+      "nearby_text": "83 | clase AccesoRol, que define para cada rol las opciones, su texto y su ícono. Por eso cada usuario | solo ve los accesos que le corresponden. La Figura 45 muestra el menú real de los siete roles | registrados en el sistema. | Figura 45 | Menús de navegación de cada rol | Tabla 22 | Opciones del menú de navegación por rol | Rol | Opciones del menú"
+    },
+    {
+      "id": 57,
+      "file": "img_057_63e53363b3.jpeg",
+      "original_file": "img_057_63e53363b3_original.jpeg",
+      "md5": "63e53363b3799cb4aaa6208b12bf3fec",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 86,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1550,
+        664
+      ],
+      "context": "Figura 46; En el recorrido minorista de la Figura 46, el cliente consulta el catálogo, revisa un producto, lo añade al",
+      "nearby_text": "86 | Figura 46 | Recorrido de compra del cliente minorista | En el recorrido minorista de la Figura 46, el cliente consulta el catálogo, revisa un producto, lo añade al | carrito y confirma el pedido. Las capturas de las Figuras 57 a 66 documentan el registro del pedido, sus | detalles, el movimiento de inventario y la reducción de stock. | Figura 47 | Recorrido del visitante: SmartMatch y consulta de contacto | La Figura 47 representa un recorrido disponible para visitantes: obtener recomendaciones | desde SmartMatch y enviar una consulta mediante Contacto. Las capturas de las Figuras 67 y 68"
+    },
+    {
+      "id": 58,
+      "file": "img_058_0d9e661c6e.jpeg",
+      "original_file": "img_058_0d9e661c6e_original.jpeg",
+      "md5": "0d9e661c6e0ac6f6370420bf783a9e2f",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 86,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1550,
+        664
+      ],
+      "context": "Figura 46; En el recorrido minorista de la Figura 46, el cliente consulta el catálogo, revisa un producto, lo añade al",
+      "nearby_text": "86 | Figura 46 | Recorrido de compra del cliente minorista | En el recorrido minorista de la Figura 46, el cliente consulta el catálogo, revisa un producto, lo añade al | carrito y confirma el pedido. Las capturas de las Figuras 57 a 66 documentan el registro del pedido, sus | detalles, el movimiento de inventario y la reducción de stock. | Figura 47 | Recorrido del visitante: SmartMatch y consulta de contacto | La Figura 47 representa un recorrido disponible para visitantes: obtener recomendaciones | desde SmartMatch y enviar una consulta mediante Contacto. Las capturas de las Figuras 67 y 68"
+    },
+    {
+      "id": 59,
+      "file": "img_059_548a1bed54.jpeg",
+      "original_file": "img_059_548a1bed54_original.jpeg",
+      "md5": "548a1bed5490d54449bc141565ce593c",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 87,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1550,
+        664
+      ],
+      "context": "Figura 48; La Figura 48 representa el recorrido propuesto para el cliente mayorista. El catálogo y el",
+      "nearby_text": "87 | Figura 48 | Recorrido del cliente mayorista | La Figura 48 representa el recorrido propuesto para el cliente mayorista. El catálogo y el | optimizador pueden consultarse según el rol; sin embargo, la solicitud desde el formulario del | portal no queda guardada como cotización. El panel de cotizaciones corresponde a la gestión | interna y no completa el envío desde el cliente."
+    },
+    {
+      "id": 60,
+      "file": "img_060_7e05907aed.png",
+      "original_file": "img_060_7e05907aed_original.png",
+      "md5": "7e05907aed0e91b7dde545ef23440108",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 88,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1550,
+        664
+      ],
+      "context": "Figura 49; La Figura 49 resume tareas del administrador. En esta unidad se comprobó la gestión de",
+      "nearby_text": "88 | Figura 49 | Recorrido del administrador para gestionar el catálogo | La Figura 49 resume tareas del administrador. En esta unidad se comprobó la gestión de | productos y campañas, además de la consulta y actualización de pedidos. Los módulos reportes y | auditoría que aparecen en el menú se mantienen como opciones futuras. | Control de acceso durante la navegación | El control de acceso se aplica en el servidor mediante middleware, antes de ejecutar el | controlador. Así, aunque un usuario escriba manualmente la dirección de un módulo que no le | corresponde, el sistema bloquea la solicit"
+    },
+    {
+      "id": 61,
+      "file": "img_061_7253c29e9f.png",
+      "original_file": "img_061_7253c29e9f_original.png",
+      "md5": "7253c29e9f55f653e86114a2a5b81f38",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 90,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        431
+      ],
+      "context": "Figura 50; La Figura 50 registra una prueba realizada sobre el sistema en ejecución: sin sesión, el",
+      "nearby_text": "90 | Figura 50 | Prueba de permisos: respuestas del servidor según el rol | La Figura 50 registra una prueba realizada sobre el sistema en ejecución: sin sesión, el | carrito y el panel redirigen al inicio de sesión (HTTP 302); el cliente minorista puede ver sus | pedidos y su carrito (HTTP 200), pero recibe HTTP 403 al intentar entrar a usuarios, inventario, | gestión de productos, catálogo B2B o MD Ads; el usuario de marketing accede a sus módulos y | es bloqueado en inventario y usuarios; y el administrador accede a todos. Esto demuestra que los | permisos no dependen solo de ocultar enlace"
+    },
+    {
+      "id": 62,
+      "file": "img_062_392689fa12.jpeg",
+      "original_file": "img_062_392689fa12_original.jpeg",
+      "md5": "392689fa1207573dcc40c4f480bddeee",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 92,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        420
+      ],
+      "context": "Figura 51; Mockup e interfaz final de la página de inicio",
+      "nearby_text": "92 | Figura 51 | Mockup e interfaz final de la página de inicio | Figura 52 | Mockup e interfaz final del catálogo | Figura 53 | Mockup e interfaz final de la página de contacto | Figura 54 | Mockup e interfaz final de la cuenta del cliente"
+    },
+    {
+      "id": 63,
+      "file": "img_063_f8f6ed6c45.jpeg",
+      "original_file": "img_063_f8f6ed6c45_original.jpeg",
+      "md5": "f8f6ed6c45882ad187a022ac59900b9c",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 92,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1299,
+        420
+      ],
+      "context": "Figura 51; Mockup e interfaz final de la página de inicio",
+      "nearby_text": "92 | Figura 51 | Mockup e interfaz final de la página de inicio | Figura 52 | Mockup e interfaz final del catálogo | Figura 53 | Mockup e interfaz final de la página de contacto | Figura 54 | Mockup e interfaz final de la cuenta del cliente"
+    },
+    {
+      "id": 64,
+      "file": "img_064_012b535c48.jpeg",
+      "original_file": "img_064_012b535c48_original.jpeg",
+      "md5": "012b535c4832e8edda37e15fc12acee3",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 92,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 3",
+      "resized": true,
+      "dimensions": [
+        1299,
+        420
+      ],
+      "context": "Figura 51; Mockup e interfaz final de la página de inicio",
+      "nearby_text": "92 | Figura 51 | Mockup e interfaz final de la página de inicio | Figura 52 | Mockup e interfaz final del catálogo | Figura 53 | Mockup e interfaz final de la página de contacto | Figura 54 | Mockup e interfaz final de la cuenta del cliente"
+    },
+    {
+      "id": 65,
+      "file": "img_065_1d8337a3fe.png",
+      "original_file": "img_065_1d8337a3fe_original.png",
+      "md5": "1d8337a3fe79e1ad360e61f05012146a",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 93,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        420
+      ],
+      "context": "Figura 55; Mockup e interfaz final del dashboard administrativo",
+      "nearby_text": "93 | Figura 55 | Mockup e interfaz final del dashboard administrativo | Figura 56 | Mockup e interfaz final de la gestión de productos | Las Figuras 51 a 56 comparan pantallas seleccionadas del mockup con la interfaz actual. Se observan | elementos conservados y ajustes visuales, pero no todas las opciones representadas en los diseños | preliminares tienen una operación terminada en esta unidad. Los paneles con datos de demostración y | los flujos mayoristas pendientes se identifican en las Tablas 23 y 25; las demás evidencias se presentan | en los apartados correspondientes."
+    },
+    {
+      "id": 66,
+      "file": "img_066_ea31358ee7.jpeg",
+      "original_file": "img_066_ea31358ee7_original.jpeg",
+      "md5": "ea31358ee7179cdcd403ae444b9a6688",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 93,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1299,
+        420
+      ],
+      "context": "Figura 55; Mockup e interfaz final del dashboard administrativo",
+      "nearby_text": "93 | Figura 55 | Mockup e interfaz final del dashboard administrativo | Figura 56 | Mockup e interfaz final de la gestión de productos | Las Figuras 51 a 56 comparan pantallas seleccionadas del mockup con la interfaz actual. Se observan | elementos conservados y ajustes visuales, pero no todas las opciones representadas en los diseños | preliminares tienen una operación terminada en esta unidad. Los paneles con datos de demostración y | los flujos mayoristas pendientes se identifican en las Tablas 23 y 25; las demás evidencias se presentan | en los apartados correspondientes."
+    },
+    {
+      "id": 67,
+      "file": "img_067_7ac3b90b27.jpeg",
+      "original_file": "img_067_7ac3b90b27_original.jpeg",
+      "md5": "7ac3b90b274e9f781e780636da6a6ad7",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 93,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 3",
+      "resized": true,
+      "dimensions": [
+        1299,
+        420
+      ],
+      "context": "Figura 55; Mockup e interfaz final del dashboard administrativo",
+      "nearby_text": "93 | Figura 55 | Mockup e interfaz final del dashboard administrativo | Figura 56 | Mockup e interfaz final de la gestión de productos | Las Figuras 51 a 56 comparan pantallas seleccionadas del mockup con la interfaz actual. Se observan | elementos conservados y ajustes visuales, pero no todas las opciones representadas en los diseños | preliminares tienen una operación terminada en esta unidad. Los paneles con datos de demostración y | los flujos mayoristas pendientes se identifican en las Tablas 23 y 25; las demás evidencias se presentan | en los apartados correspondientes."
+    },
+    {
+      "id": 68,
+      "file": "img_068_a158165d8c.png",
+      "original_file": "img_068_a158165d8c_original.png",
+      "md5": "a158165d8ca445cf943c35e23b7200c9",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 95,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1366,
+        900
+      ],
+      "context": "Figura 57; Figura 58",
+      "nearby_text": "95 | Figura 57 | Registro de un producto desde el panel del administrador | Figura 58 | Producto guardado: mensaje de confirmación y registro en la tabla con stock 10 | Figura 59 | El producto nuevo aparece en el catálogo público"
+    },
+    {
+      "id": 69,
+      "file": "img_069_6109920322.png",
+      "original_file": "img_069_6109920322_original.png",
+      "md5": "61099203222f570d6de362c5bca21329",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 95,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1366,
+        900
+      ],
+      "context": "Figura 57; Figura 58",
+      "nearby_text": "95 | Figura 57 | Registro de un producto desde el panel del administrador | Figura 58 | Producto guardado: mensaje de confirmación y registro en la tabla con stock 10 | Figura 59 | El producto nuevo aparece en el catálogo público"
+    },
+    {
+      "id": 70,
+      "file": "img_070_d723ab52ab.jpeg",
+      "original_file": "img_070_d723ab52ab_original.jpeg",
+      "md5": "d723ab52ab726ab81107db3ee070c084",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 96,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1366,
+        800
+      ],
+      "context": "Figura 60; Las Figuras 57 a 60 documentan el primer caso: el formulario administrativo envía el",
+      "nearby_text": "96 | Figura 60 | SmartMatch recomienda el producto registrado | Las Figuras 57 a 60 documentan el primer caso: el formulario administrativo envía el | producto por POST, el registro queda en productos con 10 unidades y aparece en el catálogo | público y en los resultados de SmartMatch. Esta prueba muestra que esos componentes leen los | datos persistidos. No implica que las variantes, galerías o características adicionales proyectadas | en los mockups existan en la base de datos."
+    },
+    {
+      "id": 71,
+      "file": "img_071_29d29500e1.png",
+      "original_file": "img_071_29d29500e1_original.png",
+      "md5": "29d29500e101ed93a1511a9d13916faf",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 96,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1250,
+        520
+      ],
+      "context": "Figura 60; Las Figuras 57 a 60 documentan el primer caso: el formulario administrativo envía el",
+      "nearby_text": "96 | Figura 60 | SmartMatch recomienda el producto registrado | Las Figuras 57 a 60 documentan el primer caso: el formulario administrativo envía el | producto por POST, el registro queda en productos con 10 unidades y aparece en el catálogo | público y en los resultados de SmartMatch. Esta prueba muestra que esos componentes leen los | datos persistidos. No implica que las variantes, galerías o características adicionales proyectadas | en los mockups existan en la base de datos."
+    },
+    {
+      "id": 72,
+      "file": "img_072_0a93f0516d.png",
+      "original_file": "img_072_0a93f0516d_original.png",
+      "md5": "0a93f0516d9640f5141172d6db6179ce",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 97,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        358
+      ],
+      "context": "Figura 61; Figura 62",
+      "nearby_text": "97 | Figura 61 | Detalle del producto y carrito del cliente minorista | Figura 62 | Pedido confirmado por el sistema | Figura 63 | Consulta en MySQL del pedido registrado y su detalle | Figura 64"
+    },
+    {
+      "id": 73,
+      "file": "img_073_14738045d2.jpeg",
+      "original_file": "img_073_14738045d2_original.jpeg",
+      "md5": "14738045d2e9d60c63ac7998845b9ad9",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 97,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1366,
+        900
+      ],
+      "context": "Figura 61; Figura 62",
+      "nearby_text": "97 | Figura 61 | Detalle del producto y carrito del cliente minorista | Figura 62 | Pedido confirmado por el sistema | Figura 63 | Consulta en MySQL del pedido registrado y su detalle | Figura 64"
+    },
+    {
+      "id": 74,
+      "file": "img_074_a56821bc8d.png",
+      "original_file": "img_074_a56821bc8d_original.png",
+      "md5": "a56821bc8d3ccb3a849277401c6eafd9",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 97,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 3",
+      "resized": true,
+      "dimensions": [
+        1299,
+        310
+      ],
+      "context": "Figura 61; Figura 62",
+      "nearby_text": "97 | Figura 61 | Detalle del producto y carrito del cliente minorista | Figura 62 | Pedido confirmado por el sistema | Figura 63 | Consulta en MySQL del pedido registrado y su detalle | Figura 64"
+    },
+    {
+      "id": 75,
+      "file": "img_075_3c78b8d8cb.png",
+      "original_file": "img_075_3c78b8d8cb_original.png",
+      "md5": "3c78b8d8cb05891be090acbf58896489",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 98,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        133
+      ],
+      "context": "Figura 65; Figura 66",
+      "nearby_text": "98 | Consulta en MySQL del producto después de la compra: el stock bajó de 10 a 9 | Figura 65 | El pedido registrado aparece en el panel de pedidos del administrador | Figura 66 | Métricas del dashboard actualizadas con el pedido registrado | En el segundo caso (Figuras 61 a 66), la compra registra el pedido y sus detalles, registra | el movimiento de salida mediante InventarioDAO, actualiza las existencias y permite consultar | el pedido desde la administración. El dashboard administrativo obtiene sus indicadores de | servicios que consultan MySQL. Esta evidencia respalda el flujo probado, si"
+    },
+    {
+      "id": 76,
+      "file": "img_076_1b03ca711d_original.png",
+      "original_file": "img_076_1b03ca711d_original.png",
+      "md5": "1b03ca711dc68041140654bc0e80fefa",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 98,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": false,
+      "dimensions": [
+        620,
+        250
+      ],
+      "context": "Figura 65; Figura 66",
+      "nearby_text": "98 | Consulta en MySQL del producto después de la compra: el stock bajó de 10 a 9 | Figura 65 | El pedido registrado aparece en el panel de pedidos del administrador | Figura 66 | Métricas del dashboard actualizadas con el pedido registrado | En el segundo caso (Figuras 61 a 66), la compra registra el pedido y sus detalles, registra | el movimiento de salida mediante InventarioDAO, actualiza las existencias y permite consultar | el pedido desde la administración. El dashboard administrativo obtiene sus indicadores de | servicios que consultan MySQL. Esta evidencia respalda el flujo probado, si"
+    },
+    {
+      "id": 77,
+      "file": "img_077_70c12a3a3c.jpeg",
+      "original_file": "img_077_70c12a3a3c_original.jpeg",
+      "md5": "70c12a3a3cf7af1f27299d83ab370ad9",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 98,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 3",
+      "resized": true,
+      "dimensions": [
+        1186,
+        145
+      ],
+      "context": "Figura 65; Figura 66",
+      "nearby_text": "98 | Consulta en MySQL del producto después de la compra: el stock bajó de 10 a 9 | Figura 65 | El pedido registrado aparece en el panel de pedidos del administrador | Figura 66 | Métricas del dashboard actualizadas con el pedido registrado | En el segundo caso (Figuras 61 a 66), la compra registra el pedido y sus detalles, registra | el movimiento de salida mediante InventarioDAO, actualiza las existencias y permite consultar | el pedido desde la administración. El dashboard administrativo obtiene sus indicadores de | servicios que consultan MySQL. Esta evidencia respalda el flujo probado, si"
+    },
+    {
+      "id": 78,
+      "file": "img_078_2cd3f7ab76.jpeg",
+      "original_file": "img_078_2cd3f7ab76_original.jpeg",
+      "md5": "2cd3f7ab76c40a53f0cb8355cde577df",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 99,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1366,
+        800
+      ],
+      "context": "Figura 67; Figura 68",
+      "nearby_text": "99 | Figura 67 | Consulta enviada desde el formulario de contacto | Figura 68 | Consulta en MySQL del mensaje de contacto registrado | Finalmente, las Figuras 67 y 68 muestran el envío del formulario de contacto y la | consulta almacenada en mensajes_contacto. En conjunto, los tres casos respaldan la conexión | entre interfaz, controladores, servicios, DAO y MySQL para las operaciones probadas. | 5.7. Publicidad, marketing y SmartCommerce dentro del alcance implementado | Además del catálogo y la gestión interna, el sistema incorpora funciones de publicidad y"
+    },
+    {
+      "id": 79,
+      "file": "img_079_0c8e9a936d.png",
+      "original_file": "img_079_0c8e9a936d_original.png",
+      "md5": "0c8e9a936da2771a51ddc31255d46b71",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 99,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 2",
+      "resized": true,
+      "dimensions": [
+        1299,
+        156
+      ],
+      "context": "Figura 67; Figura 68",
+      "nearby_text": "99 | Figura 67 | Consulta enviada desde el formulario de contacto | Figura 68 | Consulta en MySQL del mensaje de contacto registrado | Finalmente, las Figuras 67 y 68 muestran el envío del formulario de contacto y la | consulta almacenada en mensajes_contacto. En conjunto, los tres casos respaldan la conexión | entre interfaz, controladores, servicios, DAO y MySQL para las operaciones probadas. | 5.7. Publicidad, marketing y SmartCommerce dentro del alcance implementado | Además del catálogo y la gestión interna, el sistema incorpora funciones de publicidad y"
+    },
+    {
+      "id": 80,
+      "file": "img_080_30be425575.jpeg",
+      "original_file": "img_080_30be425575_original.jpeg",
+      "md5": "30be425575cad61f9f771ed33a0abb78",
+      "source": "C:\\Users\\HP\\Downloads\\ImplementaciÃ³n del Backend Robusto Capa de Datos y Arquitectura Base.pdf",
+      "page": 101,
+      "title": "Evidencia gráfica extraída",
+      "description": "embedded image 1",
+      "resized": true,
+      "dimensions": [
+        1299,
+        770
+      ],
+      "context": "Figura 69",
+      "nearby_text": "101 | Componente | Ruta / ubicación | Cómo funciona | Datos | Optimizador | mayorista | /smart/optimizer | Propone una combinación | de equipos según"
+    },
+    {
+      "id": 81,
+      "file": "img_081_7f5c0e49b8.png",
+      "original_file": "img_081_7f5c0e49b8_original.png",
+      "md5": "7f5c0e49b89f03dd5c4854c92ba2d611",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "b029f1a8c91dee425e359ad93da6ce02dabef65f.png",
+      "resized": true,
+      "dimensions": [
+        2845,
+        2594
+      ],
+      "context": "Figura \nDiagrama de arquitectura MVC por capas de CELL SAC",
+      "nearby_text": "La siguiente figura muestra cómo se relacionan el frontend, las rutas, los middleware, los controladores, los servicios, los modelos, la base de datos y los servicios complementarios. | Figura \nDiagrama de arquitectura MVC por capas de CELL SAC | Nota. Elaboración propia. | A continuación se explica cada componente del diagrama:",
+      "paragraph_index": 31
+    },
+    {
+      "id": 82,
+      "file": "img_082_b628e832db.png",
+      "original_file": "img_082_b628e832db_original.png",
+      "md5": "b628e832db500d470f85bf1f16fdb123",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "a748d82876c5d622a1f3c332ca231813912339fe.png",
+      "resized": true,
+      "dimensions": [
+        4301,
+        1198
+      ],
+      "context": "Figura \nModelo entidad-relación de compras, proveedores e inventario",
+      "nearby_text": "El modelo conceptual representa las entidades del negocio y cómo se relacionan, sin entrar todavía en tipos de datos. Se usa la notación de Chen: rectángulos para entidades, rombos para relaciones y la cardinalidad (1, N, M) en cada extremo. | Figura \nModelo entidad-relación de compras, proveedores e inventario | Nota. Elaboración propia. | Lectura de las relaciones principales: una empresa tiene muchas sedes y cada sede muchos almacenes; un proveedor emite muchas compras y cada compra contiene muchos detalles, cada uno referido a un producto (y opcionalmente a una variante, por ejemplo el col",
+      "paragraph_index": 46
+    },
+    {
+      "id": 83,
+      "file": "img_083_80377b7ff2.png",
+      "original_file": "img_083_80377b7ff2_original.png",
+      "md5": "80377b7ff295e2666b4981ea9743643c",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "cd8ead5c0178e249d97eec7df0f34ece7795a42a.png",
+      "resized": true,
+      "dimensions": [
+        3463,
+        3296
+      ],
+      "context": "Figura \nModelo lógico de las tablas de compras, proveedores e inventario",
+      "nearby_text": "El modelo lógico convierte las entidades en tablas con sus atributos, llaves primarias (PK), llaves foráneas (FK) y claves únicas (UQ). La relación muchos a muchos entre proveedores y productos se resolvió con la tabla intermedia productos_proveedores, y la relación entre detalles de compra y dispositivos con detalles_compras_dispositivos. Las tablas en gris son de otros módulos y se muestran solo como referencia. | Figura \nModelo lógico de las tablas de compras, proveedores e inventario | Nota. Elaboración propia. | En notación relacional (la PK va en negrita y las FK llevan el símbolo #):",
+      "paragraph_index": 53
+    },
+    {
+      "id": 84,
+      "file": "img_084_7242254b16.png",
+      "original_file": "img_084_7242254b16_original.png",
+      "md5": "7242254b16550d618b5eab11e0895f41",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "ad7a073db440907ab987c07613af69c5ee428944.png",
+      "resized": true,
+      "dimensions": [
+        4746,
+        3356
+      ],
+      "context": "Figura \nModelo físico implementado en MariaDB (tipos de datos y llaves)",
+      "nearby_text": "El modelo físico corresponde a la implementación real en MariaDB: tipos de datos, longitudes y llaves. Se usaron INT UNSIGNED y BIGINT UNSIGNED para identificadores (no admiten negativos), DECIMAL para dinero y cantidades (evita errores de redondeo de FLOAT), DATETIME(6) para fechas con microsegundos en el kardex y TINYINT(1) como booleano para los campos activo. | Figura \nModelo físico implementado en MariaDB (tipos de datos y llaves) | Nota. Elaboración propia. | A continuación se presenta el diccionario de datos de las tablas más importantes del bloque.",
+      "paragraph_index": 73
+    },
+    {
+      "id": 85,
+      "file": "img_085_ac3f826c75_original.jpeg",
+      "original_file": "img_085_ac3f826c75_original.jpeg",
+      "md5": "ac3f826c75a3bf1bca67f90457c4b559",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "b8b2c81664c07a6afe786cc1deda94a4a6373187.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nListado de proveedores registrados con filtros, detalle y acciones",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nListado de proveedores registrados con filtros, detalle y acciones | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nFormulario «Registrar proveedor» (persona jurídica con RUC) y mensaje de confirmación «Proveedor registrado.»",
+      "paragraph_index": 122
+    },
+    {
+      "id": 86,
+      "file": "img_086_5fd6756f91_original.jpeg",
+      "original_file": "img_086_5fd6756f91_original.jpeg",
+      "md5": "5fd6756f91e0fe6a3aafcf3e3f8730aa",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "d8e28e7c5ce8a99500169b7aa568eb45f4885849.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nFormulario «Registrar proveedor» (persona jurídica con RUC) y mensaje de confirmación «Proveedor registrado.»",
+      "nearby_text": "Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nFormulario «Registrar proveedor» (persona jurídica con RUC) y mensaje de confirmación «Proveedor registrado.» | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 125
+    },
+    {
+      "id": 87,
+      "file": "img_087_805bb37724_original.jpeg",
+      "original_file": "img_087_805bb37724_original.jpeg",
+      "md5": "805bb377241106b26e0ec44ae1f43f67",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "3a901ebc03cd68258881584ceea9a0019a79decc.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nFormulario «Registrar proveedor» (persona jurídica con RUC) y mensaje de confirmación «Proveedor registrado.»",
+      "nearby_text": "Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nFormulario «Registrar proveedor» (persona jurídica con RUC) y mensaje de confirmación «Proveedor registrado.» | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 126
+    },
+    {
+      "id": 88,
+      "file": "img_088_48e28b858b_original.jpeg",
+      "original_file": "img_088_48e28b858b_original.jpeg",
+      "md5": "48e28b858b0717773264bb0e35f5300a",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "0c437991435960cd6c40a7cc521956dd20768cc6.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nFormulario «Registrar compra» con dos productos y resumen calculado (subtotal, impuestos y total)",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nFormulario «Registrar compra» con dos productos y resumen calculado (subtotal, impuestos y total) | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nMensaje de confirmación y órdenes registradas en estado Pendiente",
+      "paragraph_index": 159
+    },
+    {
+      "id": 89,
+      "file": "img_089_09ac2bab4d_original.jpeg",
+      "original_file": "img_089_09ac2bab4d_original.jpeg",
+      "md5": "09ac2bab4d244044c58592ba526ea7e6",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "1476fc520146e1ded54b4fe8597a5caeb1c8cdea.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nFormulario «Registrar compra» con dos productos y resumen calculado (subtotal, impuestos y total)",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nFormulario «Registrar compra» con dos productos y resumen calculado (subtotal, impuestos y total) | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nMensaje de confirmación y órdenes registradas en estado Pendiente",
+      "paragraph_index": 160
+    },
+    {
+      "id": 90,
+      "file": "img_090_0d92696a3b_original.jpeg",
+      "original_file": "img_090_0d92696a3b_original.jpeg",
+      "md5": "0d92696a3ba653adeedba048ef9b37de",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "d3ab23bb0d1884ec0ff95ac65908944785503eda.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nMensaje de confirmación y órdenes registradas en estado Pendiente",
+      "nearby_text": "Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nMensaje de confirmación y órdenes registradas en estado Pendiente | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 163
+    },
+    {
+      "id": 91,
+      "file": "img_091_fbff9744a0_original.jpeg",
+      "original_file": "img_091_fbff9744a0_original.jpeg",
+      "md5": "fbff9744a01a9c5369202b0f02edb63e",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "c318e2d68384101874c8c4d92a967000d5cd99f4.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nMensaje de confirmación y órdenes registradas en estado Pendiente",
+      "nearby_text": "Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nMensaje de confirmación y órdenes registradas en estado Pendiente | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 164
+    },
+    {
+      "id": 92,
+      "file": "img_092_085e7fcb77_original.jpeg",
+      "original_file": "img_092_085e7fcb77_original.jpeg",
+      "md5": "085e7fcb77c2f3c34b256180bffe864a",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "8a01819eac0f4cdfa00fec0f957388447a5b6e27.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nConfirmación de la aprobación de la orden OC-26-00001",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nConfirmación de la aprobación de la orden OC-26-00001 | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nAcceso denegado (HTTP 403) al módulo de compras con una cuenta de cliente sin permisos",
+      "paragraph_index": 193
+    },
+    {
+      "id": 93,
+      "file": "img_093_6b88bc513b_original.jpeg",
+      "original_file": "img_093_6b88bc513b_original.jpeg",
+      "md5": "6b88bc513b277ceefa7aa4b53bc9a042",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "918a0448998d8ec63ca8b70a6ae656cffcb6b4e5.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        440
+      ],
+      "context": "Figura \nAcceso denegado (HTTP 403) al módulo de compras con una cuenta de cliente sin permisos",
+      "nearby_text": "Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nAcceso denegado (HTTP 403) al módulo de compras con una cuenta de cliente sin permisos | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 196
+    },
+    {
+      "id": 94,
+      "file": "img_094_efc02c771c_original.jpeg",
+      "original_file": "img_094_efc02c771c_original.jpeg",
+      "md5": "efc02c771c717c8e5323655a5ce78083",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "eeea8ff2a62263a73c093d9a02bb4b787fe79399.jpg",
+      "resized": false,
+      "dimensions": [
+        416,
+        500
+      ],
+      "context": "Figura \nRecepción parcial de OC-26-00001 (3 de 5 Galaxy S26 Plus) con observación y mensaje de confirmación",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nRecepción parcial de OC-26-00001 (3 de 5 Galaxy S26 Plus) con observación y mensaje de confirmación | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nCompra en estado Recibida y entradas «Ingreso por compra #1» en el historial de movimientos",
+      "paragraph_index": 226
+    },
+    {
+      "id": 95,
+      "file": "img_095_537154096d_original.jpeg",
+      "original_file": "img_095_537154096d_original.jpeg",
+      "md5": "537154096d5e5bff71b71dc10e61a624",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "f55351186e02b4d1516ad3cef2e3ac4fd5557143.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        470
+      ],
+      "context": "Figura \nRecepción parcial de OC-26-00001 (3 de 5 Galaxy S26 Plus) con observación y mensaje de confirmación",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nRecepción parcial de OC-26-00001 (3 de 5 Galaxy S26 Plus) con observación y mensaje de confirmación | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nCompra en estado Recibida y entradas «Ingreso por compra #1» en el historial de movimientos",
+      "paragraph_index": 227
+    },
+    {
+      "id": 96,
+      "file": "img_096_ccc15bb189_original.jpeg",
+      "original_file": "img_096_ccc15bb189_original.jpeg",
+      "md5": "ccc15bb189cb43dd2ef329041f184d58",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "e06c1849416612fa441e2914f58e87917ee28661.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nCompra en estado Recibida y entradas «Ingreso por compra #1» en el historial de movimientos",
+      "nearby_text": "Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nCompra en estado Recibida y entradas «Ingreso por compra #1» en el historial de movimientos | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 230
+    },
+    {
+      "id": 97,
+      "file": "img_097_0684c34bfa_original.jpeg",
+      "original_file": "img_097_0684c34bfa_original.jpeg",
+      "md5": "0684c34bfa5884fa2b67a03b6426606d",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "38e17296545014008707e5a00e440de4a294cd83.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nCompra en estado Recibida y entradas «Ingreso por compra #1» en el historial de movimientos",
+      "nearby_text": "Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | Figura \nCompra en estado Recibida y entradas «Ingreso por compra #1» en el historial de movimientos | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 231
+    },
+    {
+      "id": 98,
+      "file": "img_098_ed77e4c371_original.jpeg",
+      "original_file": "img_098_ed77e4c371_original.jpeg",
+      "md5": "ed77e4c371d78c82efa94dad52e731d1",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "f6d48473abae130eff0153ce52c7ab1ba493088d.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nPanel «Importar compras» y órdenes OC-26-00003 a OC-26-00005 creadas desde el archivo CSV",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nPanel «Importar compras» y órdenes OC-26-00003 a OC-26-00005 creadas desde el archivo CSV | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 258
+    },
+    {
+      "id": 99,
+      "file": "img_099_92019e3df3_original.jpeg",
+      "original_file": "img_099_92019e3df3_original.jpeg",
+      "md5": "92019e3df3be0cf4f06a3cf3812147a1",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "ebb6c1149b7cfb09e9d46413c782e23af029fea9.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nPanel «Importar compras» y órdenes OC-26-00003 a OC-26-00005 creadas desde el archivo CSV",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nPanel «Importar compras» y órdenes OC-26-00003 a OC-26-00005 creadas desde el archivo CSV | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 259
+    },
+    {
+      "id": 100,
+      "file": "img_100_4b4434b11f_original.jpeg",
+      "original_file": "img_100_4b4434b11f_original.jpeg",
+      "md5": "4b4434b11f01c889b814e3064e0e0d5d",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "733f77299e3aeef531eb0c5ed955ff0ae16ce18d.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nInventario filtrado por «Galaxy S26 Plus» con existencias físicas, reservadas y último movimiento",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nInventario filtrado por «Galaxy S26 Plus» con existencias físicas, reservadas y último movimiento | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 282
+    },
+    {
+      "id": 101,
+      "file": "img_101_e821e820e1_original.jpeg",
+      "original_file": "img_101_e821e820e1_original.jpeg",
+      "md5": "e821e820e11289869e6d0beada0eb281",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "128008d06b1d73f5357fcdd2fbeb52d2e4afdccb.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nFormulario «Registrar movimiento» (entrada de 10 unidades) y mensaje «Movimiento de inventario registrado.»",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nFormulario «Registrar movimiento» (entrada de 10 unidades) y mensaje «Movimiento de inventario registrado.» | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 311
+    },
+    {
+      "id": 102,
+      "file": "img_102_01d21f426d_original.jpeg",
+      "original_file": "img_102_01d21f426d_original.jpeg",
+      "md5": "01d21f426d379b433f55f1e927b0fcbe",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "74d869c9af18d4050b33afdd204337c2adfd7940.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nFormulario «Registrar movimiento» (entrada de 10 unidades) y mensaje «Movimiento de inventario registrado.»",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nFormulario «Registrar movimiento» (entrada de 10 unidades) y mensaje «Movimiento de inventario registrado.» | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 312
+    },
+    {
+      "id": 103,
+      "file": "img_103_250d695fa3_original.jpeg",
+      "original_file": "img_103_250d695fa3_original.jpeg",
+      "md5": "250d695fa3b7445219cf501c89fde544",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "c0268cf8d8c85261ccf7a78748f16dc2f6c0d55c.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nTransferencias registradas con sus estados y movimientos de despacho y recepción en el kardex",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nTransferencias registradas con sus estados y movimientos de despacho y recepción en el kardex | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 341
+    },
+    {
+      "id": 104,
+      "file": "img_104_6f237d30ef_original.jpeg",
+      "original_file": "img_104_6f237d30ef_original.jpeg",
+      "md5": "6f237d30ef0bddad742d1fd049fb9142",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "8d01b7982397d742f87f2437349686c0d44fe3d7.jpg",
+      "resized": false,
+      "dimensions": [
+        800,
+        561
+      ],
+      "context": "Figura \nTransferencias registradas con sus estados y movimientos de despacho y recepción en el kardex",
+      "nearby_text": "i) Evidencia del resultado final. Las capturas se tomaron con el sistema en ejecución el 06/12/2026. | Figura \nTransferencias registradas con sus estados y movimientos de despacho y recepción en el kardex | Nota. Captura del sistema CELL SAC en ejecución local (rama Develop, 06/12/2026). | j) Prueba funcional realizada. Los casos se ejecutaron en el sistema y el resultado obtenido es el mensaje o código que devolvió.",
+      "paragraph_index": 342
+    },
+    {
+      "id": 105,
+      "file": "img_105_c95e68127d.png",
+      "original_file": "img_105_c95e68127d_original.png",
+      "md5": "c95e68127d0ba39305bc93d39d1f3084",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "158af7669cd0ff4b9cfdcfbc56c2f30bfd362a7d.png",
+      "resized": true,
+      "dimensions": [
+        2469,
+        1392
+      ],
+      "context": "Figura \nRecorrido de la petición POST /gestion/compras por las capas del sistema",
+      "nearby_text": "8.2.3. Flujo de una petición: registrar una compra | Figura \nRecorrido de la petición POST /gestion/compras por las capas del sistema | Nota. Elaboración propia. | 8.2.4. Fragmentos de código relevantes",
+      "paragraph_index": 363
+    },
+    {
+      "id": 106,
+      "file": "img_106_82ba36398c.png",
+      "original_file": "img_106_82ba36398c_original.png",
+      "md5": "82ba36398c2e73de1d9941d9d5f5c620",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "5d988e4371126b52672a2838416c923beff6fa98.png",
+      "resized": true,
+      "dimensions": [
+        2370,
+        576
+      ],
+      "context": "Figura \nDiagrama de estados de una orden de compra",
+      "nearby_text": "Las reglas de estado se implementaron en los servicios y cada cambio queda auditado. Las figuras siguientes muestran los estados de una compra y de una transferencia. | Figura \nDiagrama de estados de una orden de compra | Nota. Elaboración propia. | Figura \nDiagrama de estados de una transferencia de existencias",
+      "paragraph_index": 384
+    },
+    {
+      "id": 107,
+      "file": "img_107_d01e587476.png",
+      "original_file": "img_107_d01e587476_original.png",
+      "md5": "d01e58747663bbbadb6e640c26e37939",
+      "source": "C:\\Users\\HP\\Downloads\\Bloque2_Arquitectura_Tecnologias_BD_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "e073184c17fa35bb1f32555e582b3b8b4ff3714c.png",
+      "resized": true,
+      "dimensions": [
+        2562,
+        606
+      ],
+      "context": "Figura \nDiagrama de estados de una transferencia de existencias",
+      "nearby_text": "Nota. Elaboración propia. | Figura \nDiagrama de estados de una transferencia de existencias | Nota. Elaboración propia. | 8.3. Persistencia de datos",
+      "paragraph_index": 387
+    },
+    {
+      "id": 108,
+      "file": "img_108_3c77daea0f.png",
+      "original_file": "img_108_3c77daea0f_original.png",
+      "md5": "3c77daea0fddba58a073d0753834d90e",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image2.png",
+      "resized": true,
+      "dimensions": [
+        1374,
+        332
+      ],
+      "context": "Figura 1\nRutas para cotizaciones mayoristas",
+      "nearby_text": "Figura 1\nRutas para cotizaciones mayoristas | Nota. Captura del archivo routes/web.php que muestra las rutas index y store del módulo de cotizaciones mayoristas. | Figura 2\nControlador de cotizaciones mayoristas: método store",
+      "paragraph_index": 267
+    },
+    {
+      "id": 109,
+      "file": "img_109_ce71bfa5ae.png",
+      "original_file": "img_109_ce71bfa5ae_original.png",
+      "md5": "ce71bfa5ae340279bf749f5809e7f7f2",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image3.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        404
+      ],
+      "context": "Figura 2\nControlador de cotizaciones mayoristas: método store",
+      "nearby_text": "Nota. Captura del archivo routes/web.php que muestra las rutas index y store del módulo de cotizaciones mayoristas. | Figura 2\nControlador de cotizaciones mayoristas: método store | Nota. Captura del método store del controlador de cotizaciones, que delega el registro al servicio correspondiente. | Figura 3\nValidación de la solicitud de cotización",
+      "paragraph_index": 271
+    },
+    {
+      "id": 110,
+      "file": "img_110_e071aaab7a.png",
+      "original_file": "img_110_e071aaab7a_original.png",
+      "md5": "e071aaab7acc9868742a3559371ada13",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image4.png",
+      "resized": true,
+      "dimensions": [
+        1378,
+        734
+      ],
+      "context": "Figura 3\nValidación de la solicitud de cotización",
+      "nearby_text": "Nota. Captura del método store del controlador de cotizaciones, que delega el registro al servicio correspondiente. | Figura 3\nValidación de la solicitud de cotización | Nota. Captura del Form Request que autoriza y valida los datos recibidos para registrar una cotización. | Figura 4\nServicio de cotizaciones mayoristas",
+      "paragraph_index": 275
+    },
+    {
+      "id": 111,
+      "file": "img_111_a861380d63.png",
+      "original_file": "img_111_a861380d63_original.png",
+      "md5": "a861380d63fbdf80d9769a467c236c42",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image5.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1656
+      ],
+      "context": "Figura 4\nServicio de cotizaciones mayoristas",
+      "nearby_text": "Nota. Captura del Form Request que autoriza y valida los datos recibidos para registrar una cotización. | Figura 4\nServicio de cotizaciones mayoristas | Nota. Captura del servicio que concentra la lógica de negocio para crear y gestionar cotizaciones.",
+      "paragraph_index": 280
+    },
+    {
+      "id": 112,
+      "file": "img_112_bfb44f2283.png",
+      "original_file": "img_112_bfb44f2283_original.png",
+      "md5": "bfb44f2283f5191d71812949fe84f0d1",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image6.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        931
+      ],
+      "context": "Figura 5\nModelo Cotizacion",
+      "nearby_text": "Figura 5\nModelo Cotizacion | Nota. Captura de los modelos Cotizacion y DetalleCotizacion, sus atributos y relaciones. | Figura 6\nModelo DetalleCotizacion",
+      "paragraph_index": 291
+    },
+    {
+      "id": 113,
+      "file": "img_113_c77627b7b8.png",
+      "original_file": "img_113_c77627b7b8_original.png",
+      "md5": "c77627b7b865f51061a3ff894b91b37c",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image7.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        804
+      ],
+      "context": "Figura 6\nModelo DetalleCotizacion",
+      "nearby_text": "Nota. Captura de los modelos Cotizacion y DetalleCotizacion, sus atributos y relaciones. | Figura 6\nModelo DetalleCotizacion | Nota. Captura de los modelos Cotizacion y DetalleCotizacion, sus atributos y relaciones. | Tabla 1\nRecomendaciones de la Unidad I y su atención en la Unidad II",
+      "paragraph_index": 295
+    },
+    {
+      "id": 114,
+      "file": "img_114_e89303594d.png",
+      "original_file": "img_114_e89303594d_original.png",
+      "md5": "e89303594d843d80646e72d99c1afc15",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image8.png",
+      "resized": true,
+      "dimensions": [
+        1376,
+        774
+      ],
+      "context": "Figura 7\nArquitectura en capas del sistema CELL SAC",
+      "nearby_text": "El sistema sigue una arquitectura de n capas. Cada capa solo se comunica con la siguiente, lo que evita que, por ejemplo, una vista consulte directamente la base de datos o que un controlador calcule descuentos. La Figura 7 muestra cómo viaja una solicitud a través de las capas. (Fowler, 2002; Laravel, 2026h). | Figura 7\nArquitectura en capas del sistema CELL SAC | Nota. Captura del proyecto CELL SAC que documenta Arquitectura en capas del sistema CELL SAC. | Tabla 4\nCapas del sistema y su responsabilidad",
+      "paragraph_index": 321
+    },
+    {
+      "id": 115,
+      "file": "img_115_c67d31c727.png",
+      "original_file": "img_115_c67d31c727_original.png",
+      "md5": "c67d31c727b99f0e0032d4063f45168b",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image9.png",
+      "resized": true,
+      "dimensions": [
+        1378,
+        938
+      ],
+      "context": "Figura 8\nPunto único de entrada: public/index.php",
+      "nearby_text": "Todas las peticiones del navegador entran por un solo archivo: public/index.php. El servidor web está configurado para que cualquier URL (/catalogo, /gestion/productos, /mi-cuenta) llegue a este archivo, que carga el autoloader de Composer, arranca la aplicación y le entrega la solicitud al kernel. Esto es el patrón Front Controller: un único punto de entrada que centraliza el arranque, la seguridad y el enrutamiento, en lugar de tener un archivo PHP por cada página como hacíamos al inicio del curso. | Figura 8\nPunto único de entrada: public/index.php | El Front Controller es eficiente porque ",
+      "paragraph_index": 328
+    },
+    {
+      "id": 116,
+      "file": "img_116_33f35310f4.png",
+      "original_file": "img_116_33f35310f4_original.png",
+      "md5": "33f35310f413d5c2b778e7eb8adb147b",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image10.png",
+      "resized": true,
+      "dimensions": [
+        1376,
+        1286
+      ],
+      "context": "Figura 9\nConfiguración de rutas y middlewares: bootstrap/app.php",
+      "nearby_text": "El Front Controller es eficiente porque el arranque se hace una sola vez por petición y la configuración (rutas, middlewares, manejo de errores) está en un solo lugar: bootstrap/app.php. Ahí registramos los alias de nuestros middlewares y le indicamos a la aplicación que responda en JSON cuando la petición viene de la API. | Figura 9\nConfiguración de rutas y middlewares: bootstrap/app.php | Nota. Captura del proyecto CELL SAC que documenta Configuración de rutas y middlewares: bootstrap/app.php. | 2.3. Ciclo de una solicitud",
+      "paragraph_index": 332
+    },
+    {
+      "id": 117,
+      "file": "img_117_994a32fee2.png",
+      "original_file": "img_117_994a32fee2_original.png",
+      "md5": "994a32fee2240d04d72b1374ada69aac",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image11.png",
+      "resized": true,
+      "dimensions": [
+        1214,
+        492
+      ],
+      "context": "Figura 10\nControlador de finalización de compra",
+      "nearby_text": "Cuidamos que cada parte haga solo lo suyo. El controlador de la compra, por ejemplo, no calcula precios ni toca el stock: solo coordina. Toda la lógica pesada está en el servicio, que se inyecta por el constructor. | Figura 10\nControlador de finalización de compra | Nota. Captura del proyecto CELL SAC que documenta Controlador de finalización de compra. | Figura 11\nControlador de finalización de compra (captura complementaria 2)",
+      "paragraph_index": 346
+    },
+    {
+      "id": 118,
+      "file": "img_118_32198c446b.png",
+      "original_file": "img_118_32198c446b_original.png",
+      "md5": "32198c446b60508b3634c12a41d02dd4",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image12.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        680
+      ],
+      "context": "Figura 11\nControlador de finalización de compra (captura complementaria 2)",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Controlador de finalización de compra. | Figura 11\nControlador de finalización de compra (captura complementaria 2) | Nota. Captura del proyecto CELL SAC que documenta Controlador de finalización de compra (captura complementaria 2). | La vista, por su parte, solo recibe variables ya preparadas ($lines, $total, $puedeConfirmar) y las muestra. Las plantillas Blade están organizadas por área: publico/, gestion/, paneles/administrador/, paneles/cliente-minorista/, paneles/cliente-mayorista/, con componentes reutilizables para menús, tablas y modal",
+      "paragraph_index": 351
+    },
+    {
+      "id": 119,
+      "file": "img_119_ebf1ac5432_original.png",
+      "original_file": "img_119_ebf1ac5432_original.png",
+      "md5": "ebf1ac54320618ed5664f7d32861c32f",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image13.png",
+      "resized": false,
+      "dimensions": [
+        793,
+        685
+      ],
+      "context": "Figura 12\nEstructura de carpetas del proyecto en Visual Studio Code",
+      "nearby_text": "Figura 12\nEstructura de carpetas del proyecto en Visual Studio Code | Nota. Captura del proyecto CELL SAC que documenta Estructura de carpetas del proyecto en Visual Studio Code. | 2.5. Namespaces y autoloading PSR-4",
+      "paragraph_index": 375
+    },
+    {
+      "id": 120,
+      "file": "img_120_01283aa1e3.png",
+      "original_file": "img_120_01283aa1e3_original.png",
+      "md5": "01283aa1e3dc8c38519fd748622a401c",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image14.png",
+      "resized": true,
+      "dimensions": [
+        1264,
+        790
+      ],
+      "context": "Figura 13\nAutoload PSR-4 de Composer",
+      "nearby_text": "Figura 13\nAutoload PSR-4 de Composer | Nota. Captura del proyecto CELL SAC que documenta Autoload PSR-4 de Composer. | Tabla 5\nCorrespondencia entre namespace y ruta física",
+      "paragraph_index": 396
+    },
+    {
+      "id": 121,
+      "file": "img_121_921705aab9.png",
+      "original_file": "img_121_921705aab9_original.png",
+      "md5": "921705aab9f42a37bdaa815c17a0ee63",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image15.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1464
+      ],
+      "context": "Figura 14\nControlador base de paneles",
+      "nearby_text": "Figura 14\nControlador base de paneles | Nota. Captura del proyecto CELL SAC que documenta Controlador base de paneles. | El método __invoke está marcado como final, así que ningún panel puede saltarse la verificación del rol. En el sistema hay siete clases hijas, una por rol (Administrador, ComprasLogistica, VentasMayoristas, VentasMinoristas, Marketing, ClienteMayorista y ClienteMinorista), y CuentaController elige cuál usar según el usuario que inició sesión. Si mañana se agrega un rol nuevo, basta con crear una clase hija de pocas líneas y su vista.",
+      "paragraph_index": 423
+    },
+    {
+      "id": 122,
+      "file": "img_122_d2322e6e06.png",
+      "original_file": "img_122_d2322e6e06_original.png",
+      "md5": "d2322e6e064e28bc68c60425ac3b60bb",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image16.png",
+      "resized": true,
+      "dimensions": [
+        1112,
+        566
+      ],
+      "context": "Figura 15\nControlador base de paneles (captura complementaria 2)",
+      "nearby_text": "Figura 15\nControlador base de paneles (captura complementaria 2) | Nota. Captura del proyecto CELL SAC que documenta Controlador base de paneles (captura complementaria 2). | Figura 16\nControlador base de paneles (captura complementaria 3)",
+      "paragraph_index": 442
+    },
+    {
+      "id": 123,
+      "file": "img_123_8f22bbc8c2.png",
+      "original_file": "img_123_8f22bbc8c2_original.png",
+      "md5": "8f22bbc8c2821157a63c6f9227795b9e",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image17.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        553
+      ],
+      "context": "Figura 16\nControlador base de paneles (captura complementaria 3)",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Controlador base de paneles (captura complementaria 2). | Figura 16\nControlador base de paneles (captura complementaria 3) | Nota. Captura del proyecto CELL SAC que documenta Controlador base de paneles (captura complementaria 3). | Consulta parametrizada y correspondencia con el modelo",
+      "paragraph_index": 446
+    },
+    {
+      "id": 124,
+      "file": "img_124_1c751e5202.png",
+      "original_file": "img_124_1c751e5202_original.png",
+      "md5": "1c751e520268dc3069ff11e045f02ddc",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image18.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1355
+      ],
+      "context": "Figura 17\nModelo Eloquent Pedido",
+      "nearby_text": "Cada modelo indica la tabla que representa, qué campos se pueden asignar de forma masiva ($fillable, que evita que alguien envíe campos que no debería modificar) y cómo convertir los tipos (casts). El modelo Pedido es un buen ejemplo: | Figura 17\nModelo Eloquent Pedido | Nota. Captura del proyecto CELL SAC que documenta Modelo Eloquent Pedido. | Los 54 modelos están agrupados por dominio, lo que facilita encontrarlos y deja claro a qué parte del negocio pertenece cada uno (Tabla 6).",
+      "paragraph_index": 458
+    },
+    {
+      "id": 125,
+      "file": "img_125_f17c18932e.png",
+      "original_file": "img_125_f17c18932e_original.png",
+      "md5": "f17c18932e11febfef8493c82bd40d8e",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image19.png",
+      "resized": true,
+      "dimensions": [
+        1376,
+        774
+      ],
+      "context": "Figura 18\nModelo entidad-relación simplificado de las entidades principales",
+      "nearby_text": "Figura 18\nModelo entidad-relación simplificado de las entidades principales | Nota. Captura del proyecto CELL SAC que documenta Modelo entidad-relación simplificado de las entidades principales. | Nota. Elaboración propia a partir de los modelos de app/Models. Se omiten tablas auxiliares (sesiones, caché, colas) y algunas tablas de finanzas y marketing para que el diagrama sea legible.",
+      "paragraph_index": 478
+    },
+    {
+      "id": 126,
+      "file": "img_126_0c554b0a72.png",
+      "original_file": "img_126_0c554b0a72_original.png",
+      "md5": "0c554b0a726be92d622e8bc63fe118f3",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image20.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1105
+      ],
+      "context": "Figura 19\nRelaciones del modelo Producto",
+      "nearby_text": "Figura 19\nRelaciones del modelo Producto | Nota. Captura del proyecto CELL SAC que documenta Relaciones del modelo Producto. | Gracias a estas relaciones podemos escribir $pedido->details o $producto->category->nombre sin hacer joins manuales, y con with() cargamos las relaciones por adelantado para evitar el problema de N+1 consultas en los listados.",
+      "paragraph_index": 506
+    },
+    {
+      "id": 127,
+      "file": "img_127_7b33f7972d.png",
+      "original_file": "img_127_7b33f7972d_original.png",
+      "md5": "7b33f7972d030d623e1b82dd3c6c28b3",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image21.png",
+      "resized": true,
+      "dimensions": [
+        2048,
+        1348
+      ],
+      "context": "Figura 27\nServicio de confirmación de compra",
+      "nearby_text": "Figura 27\nServicio de confirmación de compra | Nota. Captura del proyecto CELL SAC que documenta Servicio de confirmación de compra.",
+      "paragraph_index": 589
+    },
+    {
+      "id": 128,
+      "file": "img_128_87f6a2e9bf.png",
+      "original_file": "img_128_87f6a2e9bf_original.png",
+      "md5": "87f6a2e9bf5e337848c5a35cc5690534",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image22.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        830
+      ],
+      "context": "Figura 21\nConsulta parametrizada y bloqueo de registros (captura complementaria 2)",
+      "nearby_text": "Figura 21\nConsulta parametrizada y bloqueo de registros (captura complementaria 2) | Nota. Captura del proyecto CELL SAC que documenta Consulta parametrizada y bloqueo de registros (captura complementaria 2). | En las consultas construidas con Eloquent y Query Builder, los valores dinámicos se enlazan como parámetros y no se concatenan directamente en el SQL. Esto reduce el riesgo de inyección SQL en esas operaciones; las consultas expresadas mediante SQL sin procesar requieren el mismo cuidado y no deben incorporar datos de usuario por concatenación. Los Form Requests complementan esta protec",
+      "paragraph_index": 524
+    },
+    {
+      "id": 129,
+      "file": "img_129_d078272c00_original.png",
+      "original_file": "img_129_d078272c00_original.png",
+      "md5": "d078272c00a87e5fde6152e9a8191c51",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image23.png",
+      "resized": false,
+      "dimensions": [
+        655,
+        1144
+      ],
+      "context": "Figura 22\nEstructura de tablas principales consultada con SHOW CREATE TABLE",
+      "nearby_text": "La estructura de la base de datos está versionada en 31 migraciones dentro de database/migrations. Esto permite que cualquier integrante cree la misma base con php artisan migrate, sin pasarse archivos SQL. Entre las migraciones están las del esquema base del comercio, las tablas del RBAC empresarial (roles, permisos, módulos, pantallas, menús), las de facturación, finanzas y logística, y una que reconcilia las llaves foráneas de devoluciones y garantías. | Figura 22\nEstructura de tablas principales consultada con SHOW CREATE TABLE | Nota. Captura del proyecto CELL SAC que documenta Estructura",
+      "paragraph_index": 531
+    },
+    {
+      "id": 130,
+      "file": "img_130_47bef14073.png",
+      "original_file": "img_130_47bef14073_original.png",
+      "md5": "47bef140731494ef20ef355fce3d0701",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image24.png",
+      "resized": true,
+      "dimensions": [
+        1377,
+        987
+      ],
+      "context": "Figura 23\nConfiguración real de conexión",
+      "nearby_text": "En la Unidad I la conexión estaba en nuestra clase ConexionPDO, donde escribíamos el DSN y activábamos PDO::ERRMODE_EXCEPTION. Ahora la conexión se define una sola vez en config/database.php y los datos sensibles (usuario, contraseña, nombre de la base) se leen del archivo .env, que no se sube al repositorio. Laravel crea internamente el objeto PDO con el modo de errores por excepción, de modo que cualquier fallo en una consulta se puede capturar y, dentro de una transacción, provoca el rollback. | Figura 23\nConfiguración real de conexión | Nota. Captura del proyecto CELL SAC que documenta Con",
+      "paragraph_index": 538
+    },
+    {
+      "id": 131,
+      "file": "img_131_9f7c6f873b.png",
+      "original_file": "img_131_9f7c6f873b_original.png",
+      "md5": "9f7c6f873b0cc164900059c04c026380",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image25.png",
+      "resized": true,
+      "dimensions": [
+        1264,
+        1422
+      ],
+      "context": "Figura 24\nConfiguración real de conexión (captura complementaria 2)",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Configuración real de conexión. | Figura 24\nConfiguración real de conexión (captura complementaria 2) | Nota. Captura del proyecto CELL SAC que documenta Configuración real de conexión (captura complementaria 2). | Usamos utf8mb4 para que las tildes, la ñ y los emojis de las descripciones se guarden correctamente, y el modo strict para que MySQL rechace un valor fuera de rango en lugar de guardarlo recortado. Cuando la petición viene de la API, los errores se devuelven en formato JSON (ver shouldRenderJsonWhen en la Figura 9); en la web, Larave",
+      "paragraph_index": 542
+    },
+    {
+      "id": 132,
+      "file": "img_132_1d67ff974d.png",
+      "original_file": "img_132_1d67ff974d_original.png",
+      "md5": "1d67ff974dadfd78792cc4d0943189a4",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image26.png",
+      "resized": true,
+      "dimensions": [
+        1357,
+        1187
+      ],
+      "context": "Figura 25\nFlujo del algoritmo de confirmación de compra",
+      "nearby_text": "Figura 25\nFlujo del algoritmo de confirmación de compra | Nota. Captura del proyecto CELL SAC que documenta Flujo del algoritmo de confirmación de compra. | Nota. Elaboración propia a partir de app/Servicios/ServicioPedidos.php.",
+      "paragraph_index": 566
+    },
+    {
+      "id": 133,
+      "file": "img_133_2cb9bbdfaa.png",
+      "original_file": "img_133_2cb9bbdfaa_original.png",
+      "md5": "2cb9bbdfaaae5f7cafbe5794f0ac4867",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image27.png",
+      "resized": true,
+      "dimensions": [
+        1397,
+        687
+      ],
+      "context": "Figura 26\nDiagrama de secuencia del checkout del sistema CELL SAC.",
+      "nearby_text": "Confirmación: si todo salió bien se hace commit; si cualquier paso lanzó un error, se revierte todo. | Figura 26\nDiagrama de secuencia del checkout del sistema CELL SAC. | Nota. Captura del proyecto CELL SAC que documenta Diagrama de secuencia del checkout del sistema CELL SAC.",
+      "paragraph_index": 580
+    },
+    {
+      "id": 134,
+      "file": "img_134_f821d85e9d.png",
+      "original_file": "img_134_f821d85e9d_original.png",
+      "md5": "f821d85e9dd3f53aedf2d3b27020c40f",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image28.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        980
+      ],
+      "context": "Figura 28\nServicio de confirmación de compra (captura complementaria 2)",
+      "nearby_text": "Figura 28\nServicio de confirmación de compra (captura complementaria 2) | Nota. Captura del proyecto CELL SAC que documenta Servicio de confirmación de compra (captura complementaria 2).",
+      "paragraph_index": 611
+    },
+    {
+      "id": 135,
+      "file": "img_135_ccca96b8e5.png",
+      "original_file": "img_135_ccca96b8e5_original.png",
+      "md5": "ccca96b8e5b29748a124428f274b8738",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image29.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1205
+      ],
+      "context": "Figura 29\nServicio de confirmación de compra (captura complementaria 3)",
+      "nearby_text": "Figura 29\nServicio de confirmación de compra (captura complementaria 3) | Nota. Captura del proyecto CELL SAC que documenta Servicio de confirmación de compra (captura complementaria 3). | 4.4. Validación de entradas con Form Requests",
+      "paragraph_index": 635
+    },
+    {
+      "id": 136,
+      "file": "img_136_c712b0acc9.png",
+      "original_file": "img_136_c712b0acc9_original.png",
+      "md5": "c712b0acc9f8fd087c1bb004f61a6356",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image30.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1305
+      ],
+      "context": "Figura 30\nValidación de producto mediante Form Request",
+      "nearby_text": "Figura 30\nValidación de producto mediante Form Request | Nota. Captura del proyecto CELL SAC que documenta Validación de producto mediante Form Request. | Notamos que esta separación también ayuda a la seguridad: la regla exists con el filtro por empresa impide que alguien registre un producto en una categoría de otra empresa, aunque cambie el valor del select desde el inspector del navegador.",
+      "paragraph_index": 646
+    },
+    {
+      "id": 137,
+      "file": "img_137_caa8296db3.png",
+      "original_file": "img_137_caa8296db3_original.png",
+      "md5": "caa8296db3be15c6f2329239f3900a91",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image31.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        731
+      ],
+      "context": "Figura 31\nMovimiento de inventario con bloqueo",
+      "nearby_text": "Figura 31\nMovimiento de inventario con bloqueo | Nota. Captura del proyecto CELL SAC que documenta Movimiento de inventario con bloqueo. | Figura 32\nMovimiento de inventario con bloqueo (captura complementaria 2)",
+      "paragraph_index": 673
+    },
+    {
+      "id": 138,
+      "file": "img_138_9f63d08279.png",
+      "original_file": "img_138_9f63d08279_original.png",
+      "md5": "9f63d0827929eaf3a98363504ac40458",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image32.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1005
+      ],
+      "context": "Figura 32\nMovimiento de inventario con bloqueo (captura complementaria 2)",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Movimiento de inventario con bloqueo. | Figura 32\nMovimiento de inventario con bloqueo (captura complementaria 2) | Nota. Captura del proyecto CELL SAC que documenta Movimiento de inventario con bloqueo (captura complementaria 2). | Figura 33\nMovimiento de inventario con bloqueo (captura complementaria 3)",
+      "paragraph_index": 677
+    },
+    {
+      "id": 139,
+      "file": "img_139_0469519dfa.png",
+      "original_file": "img_139_0469519dfa_original.png",
+      "md5": "0469519dfa63c5fcf6ffdbe1bf385de0",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image33.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1030
+      ],
+      "context": "Figura 33\nMovimiento de inventario con bloqueo (captura complementaria 3)",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Movimiento de inventario con bloqueo (captura complementaria 2). | Figura 33\nMovimiento de inventario con bloqueo (captura complementaria 3) | Nota. Captura del proyecto CELL SAC que documenta Movimiento de inventario con bloqueo (captura complementaria 3).",
+      "paragraph_index": 681
+    },
+    {
+      "id": 140,
+      "file": "img_140_6f06778885.png",
+      "original_file": "img_140_6f06778885_original.png",
+      "md5": "6f0677888523822e02c551c3e72a8c9a",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image34.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1205
+      ],
+      "context": "Figura 34\nMovimiento de inventario con bloqueo (captura complementaria 4)",
+      "nearby_text": "Figura 34\nMovimiento de inventario con bloqueo (captura complementaria 4) | Nota. Captura del proyecto CELL SAC que documenta Movimiento de inventario con bloqueo (captura complementaria 4). | Cambia el estado a anulada y guarda en la auditoría el estado anterior, el nuevo y el motivo.",
+      "paragraph_index": 699
+    },
+    {
+      "id": 141,
+      "file": "img_141_8c0c3d9f78.png",
+      "original_file": "img_141_8c0c3d9f78_original.png",
+      "md5": "8c0c3d9f78e22e9d8ccaff655ed92d10",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image35.png",
+      "resized": true,
+      "dimensions": [
+        1374,
+        381
+      ],
+      "context": "Figura 35\nAnulación de venta",
+      "nearby_text": "Cambia el estado a anulada y guarda en la auditoría el estado anterior, el nuevo y el motivo. | Figura 35\nAnulación de venta | Nota. Captura del proyecto CELL SAC que documenta Anulación de venta. | Figura 36\nAnulación de venta (captura complementaria 2)",
+      "paragraph_index": 703
+    },
+    {
+      "id": 142,
+      "file": "img_142_c0163ff5c9.png",
+      "original_file": "img_142_c0163ff5c9_original.png",
+      "md5": "c0163ff5c9dae761303ddbd6f2616329",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image36.png",
+      "resized": true,
+      "dimensions": [
+        1286,
+        2132
+      ],
+      "context": "Figura 36\nAnulación de venta (captura complementaria 2)",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Anulación de venta. | Figura 36\nAnulación de venta (captura complementaria 2) | Nota. Captura del proyecto CELL SAC que documenta Anulación de venta (captura complementaria 2). | Al final del turno el cajero declara cuánto dinero tiene. ServicioCajas::cerrarSesion() calcula el saldo esperado con el método arqueo() (saldo inicial más ingresos menos egresos) y solo cierra la sesión si lo declarado coincide. Si hay diferencia, muestra el monto exacto y pide conciliarla antes de cerrar. El cierre usa un identificador de operación (UUID) para que, s",
+      "paragraph_index": 706
+    },
+    {
+      "id": 143,
+      "file": "img_143_474867fa30.png",
+      "original_file": "img_143_474867fa30_original.png",
+      "md5": "474867fa308717080afee07422dc348d",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image37.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        479
+      ],
+      "context": "Figura 37\nCierre de sesión de caja",
+      "nearby_text": "Al final del turno el cajero declara cuánto dinero tiene. ServicioCajas::cerrarSesion() calcula el saldo esperado con el método arqueo() (saldo inicial más ingresos menos egresos) y solo cierra la sesión si lo declarado coincide. Si hay diferencia, muestra el monto exacto y pide conciliarla antes de cerrar. El cierre usa un identificador de operación (UUID) para que, si la petición se envía dos veces, no se registren dos cierres. | Figura 37\nCierre de sesión de caja | Nota. Captura del proyecto CELL SAC que documenta Cierre de sesión de caja.",
+      "paragraph_index": 710
+    },
+    {
+      "id": 144,
+      "file": "img_144_aaa42b3a6c.png",
+      "original_file": "img_144_aaa42b3a6c_original.png",
+      "md5": "aaa42b3a6cf89b759fdb3c24ca1f1edc",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image38.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1230
+      ],
+      "context": "Figura 38\nCierre de sesión de caja (captura complementaria 2)",
+      "nearby_text": "Figura 38\nCierre de sesión de caja (captura complementaria 2) | Nota. Captura del proyecto CELL SAC que documenta Cierre de sesión de caja (captura complementaria 2). | Para restar montos se usa bcsub() en lugar de la resta normal de PHP, porque trabaja con los importes como texto con dos decimales exactos y no arrastra errores de redondeo. Es la misma idea que aplicamos en el checkout al calcular en céntimos.",
+      "paragraph_index": 733
+    },
+    {
+      "id": 145,
+      "file": "img_145_33cf6d56c2.png",
+      "original_file": "img_145_33cf6d56c2_original.png",
+      "md5": "33cf6d56c216e1d509ae152477e907ea",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image39.png",
+      "resized": true,
+      "dimensions": [
+        1376,
+        774
+      ],
+      "context": "Figura 39\nCadena de middlewares para las rutas de gestión",
+      "nearby_text": "Un middleware es un filtro que se ejecuta antes de que la petición llegue al controlador. En lugar de validar la sesión y el rol dentro de cada método, lo hacemos una vez en el middleware y lo aplicamos a grupos de rutas. La Figura 39 muestra el orden en que se aplican los filtros para una ruta del área de gestión. (Laravel, 2026g). | Figura 39\nCadena de middlewares para las rutas de gestión | Nota. Captura del proyecto CELL SAC que documenta Cadena de middlewares para las rutas de gestión. | Nota. Elaboración propia a partir de routes/web.php y app/Http/Middleware.",
+      "paragraph_index": 742
+    },
+    {
+      "id": 146,
+      "file": "img_146_554e9f8e1e.png",
+      "original_file": "img_146_554e9f8e1e_original.png",
+      "md5": "554e9f8e1e0e11c01fb1abe627ee9dfd",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image40.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1155
+      ],
+      "context": "Figura 40\nAutenticación y control de sesión",
+      "nearby_text": "El inicio de sesión se hace con correo y contraseña. Las contraseñas se guardan con hash (bcrypt), nunca en texto plano. Al iniciar sesión correctamente regeneramos el identificador de sesión para evitar la fijación de sesión, y registramos el intento en la auditoría. Si la cuenta está inactiva o bloqueada, se cierra la sesión de inmediato. | Figura 40\nAutenticación y control de sesión | Nota. Captura del proyecto CELL SAC que documenta Autenticación y control de sesión. | El mensaje de error es el mismo si el correo no existe o si la contraseña está mal, para no darle pistas a un atacante sob",
+      "paragraph_index": 750
+    },
+    {
+      "id": 147,
+      "file": "img_147_e1a70e7b2b.png",
+      "original_file": "img_147_e1a70e7b2b_original.png",
+      "md5": "e1a70e7b2ba954ce001c066dfa103f6a",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image41.png",
+      "resized": true,
+      "dimensions": [
+        1377,
+        1010
+      ],
+      "context": "Figura 41\nMiddleware de control de roles",
+      "nearby_text": "Figura 41\nMiddleware de control de roles | Nota. Captura del proyecto CELL SAC que documenta Middleware de control de roles.",
+      "paragraph_index": 777
+    },
+    {
+      "id": 148,
+      "file": "img_148_51a357832b.png",
+      "original_file": "img_148_51a357832b_original.png",
+      "md5": "51a357832b9be1372752792a61210568",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image42.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1080
+      ],
+      "context": "Figura 42\nMiddleware de verificación de permisos",
+      "nearby_text": "Figura 42\nMiddleware de verificación de permisos | Nota. Captura del proyecto CELL SAC que documenta Middleware de verificación de permisos. | Así se aplican en las rutas. Todo el grupo /gestion exige sesión, cuenta activa y el permiso de la ruta; y algunas rutas agregan además un rol específico:",
+      "paragraph_index": 802
+    },
+    {
+      "id": 149,
+      "file": "img_149_7444e817f2.png",
+      "original_file": "img_149_7444e817f2_original.png",
+      "md5": "7444e817f2af364bf79a35765d17a57d",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image43.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1080
+      ],
+      "context": "Figura 43\nRutas protegidas",
+      "nearby_text": "Figura 43\nRutas protegidas | Nota. Captura del proyecto CELL SAC que documenta Rutas protegidas.",
+      "paragraph_index": 823
+    },
+    {
+      "id": 150,
+      "file": "img_150_91a2f21443.png",
+      "original_file": "img_150_91a2f21443_original.png",
+      "md5": "91a2f2144374580575c638df6b136b11",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image44.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1256
+      ],
+      "context": "Figura 44\nRutas protegidas (captura complementaria 2)",
+      "nearby_text": "Figura 44\nRutas protegidas (captura complementaria 2) | Nota. Captura del proyecto CELL SAC que documenta Rutas protegidas (captura complementaria 2).",
+      "paragraph_index": 844
+    },
+    {
+      "id": 151,
+      "file": "img_151_51bdbcd414.png",
+      "original_file": "img_151_51bdbcd414_original.png",
+      "md5": "51bdbcd4141f6acbac83f628a0aad023",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image45.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1555
+      ],
+      "context": "Figura 45\nRutas protegidas (captura complementaria 3)",
+      "nearby_text": "Figura 45\nRutas protegidas (captura complementaria 3) | Nota. Captura del proyecto CELL SAC que documenta Rutas protegidas (captura complementaria 3).",
+      "paragraph_index": 863
+    },
+    {
+      "id": 152,
+      "file": "img_152_12f10c24dd.png",
+      "original_file": "img_152_12f10c24dd_original.png",
+      "md5": "12f10c24dd9a29d3899c06526d581ed2",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image46.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        630
+      ],
+      "context": "Figura 46\nRutas protegidas (captura complementaria 4)",
+      "nearby_text": "Figura 46\nRutas protegidas (captura complementaria 4) | Nota. Captura del proyecto CELL SAC que documenta Rutas protegidas (captura complementaria 4). | Figura 47\nRutas protegidas (captura complementaria 5)",
+      "paragraph_index": 874
+    },
+    {
+      "id": 153,
+      "file": "img_153_f00bd246ff.png",
+      "original_file": "img_153_f00bd246ff_original.png",
+      "md5": "f00bd246ffc70744767985f89541640a",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image47.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        430
+      ],
+      "context": "Figura 47\nRutas protegidas (captura complementaria 5)",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Rutas protegidas (captura complementaria 4). | Figura 47\nRutas protegidas (captura complementaria 5) | Nota. Captura del proyecto CELL SAC que documenta Rutas protegidas (captura complementaria 5). | Figura 48\nRutas protegidas (captura complementaria 6)",
+      "paragraph_index": 878
+    },
+    {
+      "id": 154,
+      "file": "img_154_a9ff07bded.png",
+      "original_file": "img_154_a9ff07bded_original.png",
+      "md5": "a9ff07bded8fb0f021237a6abbeab6d3",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image48.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        505
+      ],
+      "context": "Figura 48\nRutas protegidas (captura complementaria 6)",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Rutas protegidas (captura complementaria 5). | Figura 48\nRutas protegidas (captura complementaria 6) | Nota. Captura del proyecto CELL SAC que documenta Rutas protegidas (captura complementaria 6). | Tabla 10\nAcceso de cada rol a las áreas del sistema",
+      "paragraph_index": 882
+    },
+    {
+      "id": 155,
+      "file": "img_155_7dbc9cde51.png",
+      "original_file": "img_155_7dbc9cde51_original.png",
+      "md5": "7dbc9cde516a869ee482efc9644887f6",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image49.png",
+      "resized": true,
+      "dimensions": [
+        1323,
+        749
+      ],
+      "context": "Figura 49\nAutorización para consultar un pedido",
+      "nearby_text": "El rol no siempre es suficiente. Dos clientes minoristas tienen el mismo rol, pero uno no debe poder ver el pedido del otro cambiando el número en la URL. Para eso usamos políticas (PedidoPolicy, ProductoPolicy), que deciden sobre un registro concreto. La Figura 50 muestra el caso de ver un pedido. | Figura 49\nAutorización para consultar un pedido | Nota. Captura del proyecto CELL SAC que documenta Autorización para consultar un pedido.",
+      "paragraph_index": 889
+    },
+    {
+      "id": 156,
+      "file": "img_156_31477f1aa7.png",
+      "original_file": "img_156_31477f1aa7_original.png",
+      "md5": "31477f1aa7e1836568e8bf2c31d61000",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image50.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1555
+      ],
+      "context": "Figura 50\nPolítica de autorización por registro",
+      "nearby_text": "Figura 50\nPolítica de autorización por registro | Nota. Captura del proyecto CELL SAC que documenta Política de autorización por registro. | 5.5. Protección contra XSS y CSRF",
+      "paragraph_index": 896
+    },
+    {
+      "id": 157,
+      "file": "img_157_96d89e9a95_original.png",
+      "original_file": "img_157_96d89e9a95_original.png",
+      "md5": "96d89e9a95dd566ea62814dde4b6a092",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image51.png",
+      "resized": false,
+      "dimensions": [
+        732,
+        2120
+      ],
+      "context": "Figura 51\nProtección CSRF y escape en Blade",
+      "nearby_text": "CSRF (Cross-Site Request Forgery). Cada formulario que modifica datos incluye la directiva @csrf, que agrega un token oculto ligado a la sesión. El middleware ValidateCsrfToken de Laravel compara ese token en cada POST, PUT, PATCH o DELETE; si no coincide, responde con el error 419 y la acción no se ejecuta. En los modales que envían datos con JavaScript, el token se toma de la etiqueta <meta name=\"csrf-token\"> y se envía en la cabecera X-CSRF-TOKEN. | Figura 51\nProtección CSRF y escape en Blade | Nota. Captura del proyecto CELL SAC que documenta Protección CSRF y escape en Blade. | 5.6. Limit",
+      "paragraph_index": 903
+    },
+    {
+      "id": 158,
+      "file": "img_158_9c4d7e80b0_original.png",
+      "original_file": "img_158_9c4d7e80b0_original.png",
+      "md5": "9c4d7e80b00cd577f79e8849e1a8317a",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image52.png",
+      "resized": false,
+      "dimensions": [
+        860,
+        710
+      ],
+      "context": "Figura 52\nPantalla de inicio de sesión",
+      "nearby_text": "La Figura 52 muestra el formulario de inicio de sesión. Este formulario envía el token CSRF y está protegido por el límite de intentos. Después de autenticarse, el sistema redirige según el rol: el administrador va al panel de gestión (Figura 53) y los clientes a su propio panel. | Figura 52\nPantalla de inicio de sesión | Nota. Captura del proyecto CELL SAC que documenta Pantalla de inicio de sesión. | Figura 53\nPerfil de una sesión con rol de administrador",
+      "paragraph_index": 922
+    },
+    {
+      "id": 159,
+      "file": "img_159_663e6b5b9e.png",
+      "original_file": "img_159_663e6b5b9e_original.png",
+      "md5": "663e6b5b9ef39c11c50894c62523589b",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image53.png",
+      "resized": true,
+      "dimensions": [
+        1360,
+        798
+      ],
+      "context": "Figura 53\nPerfil de una sesión con rol de administrador",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Pantalla de inicio de sesión. | Figura 53\nPerfil de una sesión con rol de administrador | Nota. Captura del proyecto CELL SAC que documenta Perfil de una sesión con rol de administrador.",
+      "paragraph_index": 926
+    },
+    {
+      "id": 160,
+      "file": "img_160_2a91f14d3e.png",
+      "original_file": "img_160_2a91f14d3e_original.png",
+      "md5": "2a91f14d3e8bf1f76b05fcef5d52daa0",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image54.png",
+      "resized": true,
+      "dimensions": [
+        1340,
+        806
+      ],
+      "context": "Figura 54\nGestión de productos en el panel administrativo",
+      "nearby_text": "Figura 54\nGestión de productos en el panel administrativo | Nota. Captura del proyecto CELL SAC que documenta Gestión de productos en el panel administrativo. | Figura 55\nRegistro de un producto nuevo (Samsung Galaxy S26 Ultra)",
+      "paragraph_index": 947
+    },
+    {
+      "id": 161,
+      "file": "img_161_af5c00f0f1.png",
+      "original_file": "img_161_af5c00f0f1_original.png",
+      "md5": "af5c00f0f183b27cb67914768e9269b3",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image55.png",
+      "resized": true,
+      "dimensions": [
+        1165,
+        829
+      ],
+      "context": "Figura 55\nRegistro de un producto nuevo (Samsung Galaxy S26 Ultra)",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Gestión de productos en el panel administrativo. | Figura 55\nRegistro de un producto nuevo (Samsung Galaxy S26 Ultra) | Nota. Captura del proyecto CELL SAC que documenta Registro de un producto nuevo (Samsung Galaxy S26 Ultra).",
+      "paragraph_index": 951
+    },
+    {
+      "id": 162,
+      "file": "img_162_8b22945e91.png",
+      "original_file": "img_162_8b22945e91_original.png",
+      "md5": "8b22945e914bae3b9aeae1ceccae6fde",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image56.png",
+      "resized": true,
+      "dimensions": [
+        1364,
+        690
+      ],
+      "context": "Figura 56\nListado de productos después del registro",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Registro de un producto nuevo (Samsung Galaxy S26 Ultra). | Figura 56\nListado de productos después del registro | Nota. Captura del proyecto CELL SAC que documenta Listado de productos después del registro. | Figura 57\nPersistencia del nuevo producto en la base de datos",
+      "paragraph_index": 957
+    },
+    {
+      "id": 163,
+      "file": "img_163_e4773b2563.png",
+      "original_file": "img_163_e4773b2563_original.png",
+      "md5": "e4773b2563d654f75a2abb8113999795",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image57.png",
+      "resized": true,
+      "dimensions": [
+        1333,
+        703
+      ],
+      "context": "Figura 57\nPersistencia del nuevo producto en la base de datos",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Listado de productos después del registro. | Figura 57\nPersistencia del nuevo producto en la base de datos | Nota. Captura del proyecto CELL SAC que documenta Persistencia del nuevo producto en la base de datos. | 6.4. Datos persistidos en las tablas del negocio",
+      "paragraph_index": 961
+    },
+    {
+      "id": 164,
+      "file": "img_164_a68fc6a7bd.png",
+      "original_file": "img_164_a68fc6a7bd_original.png",
+      "md5": "a68fc6a7bde07e5dca4b2d2b3b1fb575",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image58.png",
+      "resized": true,
+      "dimensions": [
+        1364,
+        578
+      ],
+      "context": "Figura 58\nTabla productos con sus registros",
+      "nearby_text": "Las siguientes capturas muestran las tablas productos, clientes y pedidos en phpMyAdmin, creadas por las migraciones y pobladas con los datos de trabajo del equipo. Revisar la base directamente nos sirvió para confirmar que lo que muestra la interfaz coincide con lo que realmente se guarda. | Figura 58\nTabla productos con sus registros | Nota. Captura del proyecto CELL SAC que documenta Tabla productos con sus registros. | Figura 59\nTabla clientes",
+      "paragraph_index": 967
+    },
+    {
+      "id": 165,
+      "file": "img_165_ca8ac66e05.png",
+      "original_file": "img_165_ca8ac66e05_original.png",
+      "md5": "ca8ac66e050e6338bfe0fcde7af84815",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image59.png",
+      "resized": true,
+      "dimensions": [
+        1364,
+        578
+      ],
+      "context": "Figura 59\nTabla clientes",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Tabla productos con sus registros. | Figura 59\nTabla clientes | Nota. Captura del proyecto CELL SAC que documenta Tabla clientes.",
+      "paragraph_index": 971
+    },
+    {
+      "id": 166,
+      "file": "img_166_5b69f30fc9.png",
+      "original_file": "img_166_5b69f30fc9_original.png",
+      "md5": "5b69f30fc96f1d1e4c0509e7ea48444e",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image60.png",
+      "resized": true,
+      "dimensions": [
+        1364,
+        607
+      ],
+      "context": "Figura 60\nEstructura de la tabla pedidos",
+      "nearby_text": "Figura 60\nEstructura de la tabla pedidos | Nota. Captura del proyecto CELL SAC que documenta Estructura de la tabla pedidos. | 6.5. Bloqueo de accesos no autorizados",
+      "paragraph_index": 985
+    },
+    {
+      "id": 167,
+      "file": "img_167_838269d63d_original.png",
+      "original_file": "img_167_838269d63d_original.png",
+      "md5": "838269d63d5f48cb27b7ae9f50f99824",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image61.png",
+      "resized": false,
+      "dimensions": [
+        854,
+        2131
+      ],
+      "context": "Figura 61\nPruebas automatizadas de autorización",
+      "nearby_text": "Figura 61\nPruebas automatizadas de autorización | Nota. Captura del proyecto CELL SAC que documenta Pruebas automatizadas de autorización. | Figura 62\nPruebas automatizadas de autorización (captura complementaria 2)",
+      "paragraph_index": 1011
+    },
+    {
+      "id": 168,
+      "file": "img_168_fe45eaf01f.png",
+      "original_file": "img_168_fe45eaf01f_original.png",
+      "md5": "fe45eaf01f82789edfaf728376900792",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image62.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1056
+      ],
+      "context": "Figura 62\nPruebas automatizadas de autorización (captura complementaria 2)",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Pruebas automatizadas de autorización. | Figura 62\nPruebas automatizadas de autorización (captura complementaria 2) | Nota. Captura del proyecto CELL SAC que documenta Pruebas automatizadas de autorización (captura complementaria 2).",
+      "paragraph_index": 1015
+    },
+    {
+      "id": 169,
+      "file": "img_169_ea903156af.png",
+      "original_file": "img_169_ea903156af_original.png",
+      "md5": "ea903156af18ceaba2d5c434f2e9215a",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image64.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1755
+      ],
+      "context": "Figura 64\nPruebas automatizadas de autorización (captura complementaria 4)",
+      "nearby_text": "Figura 64\nPruebas automatizadas de autorización (captura complementaria 4) | Nota. Captura del proyecto CELL SAC que documenta Pruebas automatizadas de autorización (captura complementaria 4). | Figura 65\nPruebas automatizadas de autorización (captura complementaria 5)",
+      "paragraph_index": 1048
+    },
+    {
+      "id": 170,
+      "file": "img_170_ac741a9347.png",
+      "original_file": "img_170_ac741a9347_original.png",
+      "md5": "ac741a934729a184d553af0bd4ca7fe2",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image65.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        1256
+      ],
+      "context": "Figura 65\nPruebas automatizadas de autorización (captura complementaria 5)",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Pruebas automatizadas de autorización (captura complementaria 4). | Figura 65\nPruebas automatizadas de autorización (captura complementaria 5) | Nota. Captura del proyecto CELL SAC que documenta Pruebas automatizadas de autorización (captura complementaria 5). | En ModuloAndSecurityIntegrationTest hay además una prueba que recorre las rutas de gestión con cada uno de los siete roles y comprueba que solo los roles permitidos reciben 200 y el resto 403. Las pruebas unitarias de RbacAuthorizationTest verifican que existan exactamente los siete rol",
+      "paragraph_index": 1053
+    },
+    {
+      "id": 171,
+      "file": "img_171_f6ed3bc82a.png",
+      "original_file": "img_171_f6ed3bc82a_original.png",
+      "md5": "f6ed3bc82aa56301396ed3bd19b5da3d",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image66.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        604
+      ],
+      "context": "Figura 66\nPruebas automatizadas de autorización (captura complementaria 6)",
+      "nearby_text": "Figura 66\nPruebas automatizadas de autorización (captura complementaria 6) | Nota. Captura del proyecto CELL SAC que documenta Pruebas automatizadas de autorización (captura complementaria 6). | 6.6. Resultado de la suite automatizada",
+      "paragraph_index": 1062
+    },
+    {
+      "id": 172,
+      "file": "img_172_98b99f2531.png",
+      "original_file": "img_172_98b99f2531_original.png",
+      "md5": "98b99f253104d28a7acebe775362b838",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image67.png",
+      "resized": true,
+      "dimensions": [
+        1375,
+        555
+      ],
+      "context": "Figura 67\nEjecución de las pruebas automatizadas del sistema CELL SAC",
+      "nearby_text": "Figura 67\nEjecución de las pruebas automatizadas del sistema CELL SAC | Nota. Captura del proyecto CELL SAC que documenta Ejecución de las pruebas automatizadas del sistema CELL SAC. | 6.7. Paneles de clientes minorista y mayorista",
+      "paragraph_index": 1084
+    },
+    {
+      "id": 173,
+      "file": "img_173_404ce37d7c.png",
+      "original_file": "img_173_404ce37d7c_original.png",
+      "md5": "404ce37d7c3d4120f453f637fd58b8f7",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image68.png",
+      "resized": true,
+      "dimensions": [
+        1306,
+        1100
+      ],
+      "context": "Figura 68\nPanel del cliente minorista: seguimiento de pedidos",
+      "nearby_text": "Las vistas están en resources/views/paneles/cliente-minorista y resources/views/paneles/cliente-mayorista, cada una dividida en secciones (resumen, perfil, configuracion, reportes, garantias, promociones, cotizaciones, beneficios), con sus estilos en resources/css/paneles y su comportamiento (menú desplegable y modales) en resources/js/modulos/paneles. Separar cada sección en su propio archivo Blade nos permitió trabajar una por una sin crear archivos enormes. Las capturas de esta sección muestran las vistas con datos de demostración. | Figura 68\nPanel del cliente minorista: seguimiento de ped",
+      "paragraph_index": 1090
+    },
+    {
+      "id": 174,
+      "file": "img_174_5c0b9e4349.png",
+      "original_file": "img_174_5c0b9e4349_original.png",
+      "md5": "5c0b9e43497ea8202ff5065b04e4039a",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image69.png",
+      "resized": true,
+      "dimensions": [
+        1320,
+        853
+      ],
+      "context": "Figura 69\nPanel del cliente mayorista: resumen de la cuenta",
+      "nearby_text": "Figura 69\nPanel del cliente mayorista: resumen de la cuenta | Nota. Captura del proyecto CELL SAC que documenta Panel del cliente mayorista: resumen de la cuenta. | El panel mayorista (Figura 69) está pensado para empresas: muestra los pedidos de toda la empresa, el monto acumulado y accesos rápidos a cotizaciones y compra por volumen. Desde aquí el cliente puede solicitar una cotización (Figura 70), que es justamente la función que en la Unidad I enviaba los datos por GET y ahora se envía por POST a /cotizaciones.",
+      "paragraph_index": 1107
+    },
+    {
+      "id": 175,
+      "file": "img_175_80ffc308db.png",
+      "original_file": "img_175_80ffc308db_original.png",
+      "md5": "80ffc308dbdceb94d6d7a49b089cf44f",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image70.png",
+      "resized": true,
+      "dimensions": [
+        1320,
+        825
+      ],
+      "context": "Figura 70\nSolicitud de cotización desde el panel mayorista",
+      "nearby_text": "Figura 70\nSolicitud de cotización desde el panel mayorista | Nota. Captura del proyecto CELL SAC que documenta Solicitud de cotización desde el panel mayorista. | Figura 71\nSolicitud de postventa (garantía) desde el panel del cliente",
+      "paragraph_index": 1128
+    },
+    {
+      "id": 176,
+      "file": "img_176_6f5e867663.png",
+      "original_file": "img_176_6f5e867663_original.png",
+      "md5": "6f5e867663c49eeac9675dfaa0205eb8",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image71.png",
+      "resized": true,
+      "dimensions": [
+        1320,
+        825
+      ],
+      "context": "Figura 71\nSolicitud de postventa (garantía) desde el panel del cliente",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Solicitud de cotización desde el panel mayorista. | Figura 71\nSolicitud de postventa (garantía) desde el panel del cliente | Nota. Captura del proyecto CELL SAC que documenta Solicitud de postventa (garantía) desde el panel del cliente. | Figura 72\nSeguimiento de garantías en el panel mayorista",
+      "paragraph_index": 1132
+    },
+    {
+      "id": 177,
+      "file": "img_177_27e6cea7dd.png",
+      "original_file": "img_177_27e6cea7dd_original.png",
+      "md5": "27e6cea7ddf8f3a51b9b8f84fbf132f4",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image72.png",
+      "resized": true,
+      "dimensions": [
+        1320,
+        917
+      ],
+      "context": "Figura 72\nSeguimiento de garantías en el panel mayorista",
+      "nearby_text": "Nota. Captura del proyecto CELL SAC que documenta Solicitud de postventa (garantía) desde el panel del cliente. | Figura 72\nSeguimiento de garantías en el panel mayorista | Nota. Captura del proyecto CELL SAC que documenta Seguimiento de garantías en el panel mayorista. | La sección de garantías (Figuras 21 y 22) le permite al cliente ver cuánto tiempo de garantía le queda a cada equipo y registrar una solicitud de postventa. Esta información se relaciona con la tabla devoluciones_garantias, cuyas llaves foráneas se reconciliaron en una de las migraciones de esta unidad.",
+      "paragraph_index": 1137
+    },
+    {
+      "id": 178,
+      "file": "img_178_3d074b7dbc.png",
+      "original_file": "img_178_3d074b7dbc_original.png",
+      "md5": "3d074b7dbc8b57d021a9abe5500eef0b",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image73.png",
+      "resized": true,
+      "dimensions": [
+        1320,
+        997
+      ],
+      "context": "Figura 73\nReporte de compras del cliente minorista",
+      "nearby_text": "Figura 73\nReporte de compras del cliente minorista | Nota. Captura del proyecto CELL SAC que documenta Reporte de compras del cliente minorista.",
+      "paragraph_index": 1157
+    },
+    {
+      "id": 179,
+      "file": "img_179_0e74a463ea.png",
+      "original_file": "img_179_0e74a463ea_original.png",
+      "md5": "0e74a463eaaa2254e8d84e16542be781",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image74.png",
+      "resized": true,
+      "dimensions": [
+        1313,
+        1056
+      ],
+      "context": "Figura 74\nPromociones y cupones disponibles para el cliente",
+      "nearby_text": "Figura 74\nPromociones y cupones disponibles para el cliente | Nota. Captura del proyecto CELL SAC que documenta Promociones y cupones disponibles para el cliente. | 6.8. Navegación y menús según el rol",
+      "paragraph_index": 1183
+    },
+    {
+      "id": 180,
+      "file": "img_180_149d336e51.png",
+      "original_file": "img_180_149d336e51_original.png",
+      "md5": "149d336e517623d526b2c3f94d60ddbe",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image63.png",
+      "resized": true,
+      "dimensions": [
+        1376,
+        1424
+      ],
+      "context": "Figura 63\nPruebas automatizadas de autorización (captura complementaria 3)",
+      "nearby_text": "Figura 63\nPruebas automatizadas de autorización (captura complementaria 3) | Nota. Captura del proyecto CELL SAC que documenta Pruebas automatizadas de autorización (captura complementaria 3).",
+      "paragraph_index": 1035
+    },
+    {
+      "id": 181,
+      "file": "img_181_f87be625fb_original.png",
+      "original_file": "img_181_f87be625fb_original.png",
+      "md5": "f87be625fb9facc7ff0090af3f09aa37",
+      "source": "E:\\DAW_II\\II.UND\\Informe_CELL_SAC.docx",
+      "page": null,
+      "title": "Evidencia gráfica extraída",
+      "description": "image75.png",
+      "resized": false,
+      "dimensions": [
+        720,
+        900
+      ],
+      "context": "Figura 75\nMenús laterales del cliente minorista (izquierda) y mayorista (derecha)",
+      "nearby_text": "Figura 75\nMenús laterales del cliente minorista (izquierda) y mayorista (derecha) | Nota. Captura del proyecto CELL SAC que documenta Menús laterales del cliente minorista (izquierda) y mayorista (derecha). | Tabla 12\nRecorrido de navegación de un cliente mayorista",
+      "paragraph_index": 1194
+    }
+  ]
+}

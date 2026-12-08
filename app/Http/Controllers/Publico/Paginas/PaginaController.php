@@ -4,12 +4,21 @@ namespace App\Http\Controllers\Publico\Paginas;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Publico\Paginas\GuardarMensajeContactoRequest;
+use App\Http\Requests\Publico\Paginas\GuardarReclamacionRequest;
+use App\Mail\ConfirmacionReclamacion;
+use App\Models\Catalogo\Categoria;
 use App\Models\Catalogo\Producto;
+use App\Models\Comercio\Reclamacion;
+use App\Servicios\Compartidos\Catalogo\ServicioCatalogo;
 use App\Servicios\Publico\Paginas\ServicioContacto;
+use App\Servicios\Publico\Paginas\ServicioLibroReclamaciones;
 use App\Servicios\SEO\ServicioMetadatosSeo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -27,6 +36,7 @@ class PaginaController extends Controller
      */
     public function __construct(
         private readonly ServicioContacto $servicioContacto,
+        private readonly ServicioLibroReclamaciones $servicioLibroReclamaciones,
         private readonly ServicioMetadatosSeo $seo,
     ) {}
 
@@ -64,10 +74,49 @@ class PaginaController extends Controller
     /**
      * Muestra el libro de reclamaciones informativo de la tienda.
      */
-    public function claimsBook(): View
+    public function claimsBook(Request $request): View
     {
-        // Devuelve la vista 'publico.paginas.libro-reclamaciones' con los datos preparados por este controlador.
-        return $this->paginaInformativa('publico.paginas.libro-reclamaciones', 'Libro de reclamaciones | Technology Cell', 'Consulta el libro de reclamaciones de Technology Cell.', 'Libro de reclamaciones');
+        $user = $request->user();
+        $customer = $user?->customer;
+
+        return view('publico.paginas.libro-reclamaciones', [
+            'claimsDefaults' => [
+                'nombre' => $user?->nombre,
+                'documento' => $customer?->documento,
+                'domicilio' => null,
+                'telefono' => $customer?->telefono,
+                'correo' => $user?->correo ?? $customer?->correo,
+            ],
+            'claimConfirmation' => $request->session()->get('reclamacion_constancia'),
+            ...$this->metadatosPagina('Libro de reclamaciones | Technology Cell', 'Registra una queja o reclamo y recibe una constancia imprimible.', 'Libro de reclamaciones'),
+        ]);
+    }
+
+    public function storeClaim(GuardarReclamacionRequest $request): RedirectResponse
+    {
+        $reclamacion = $this->servicioLibroReclamaciones->registrar($request->validated(), $request->user()?->customer?->id);
+        if ($reclamacion->correo_confirmacion_solicitado) {
+            try {
+                Mail::to($reclamacion->correo_electronico)->send(new ConfirmacionReclamacion($reclamacion));
+                $reclamacion->update(['correo_confirmacion_enviado' => true]);
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return redirect()->route('pages.claims')->with('reclamacion_constancia', [
+            'numero' => $reclamacion->codigo,
+            'fecha' => $reclamacion->registrado_en?->format('d/m/Y H:i'),
+            'vence' => $reclamacion->fecha_limite_respuesta?->format('d/m/Y'),
+            'token' => $reclamacion->token_acceso_publico,
+        ]);
+    }
+
+    public function claimReceipt(string $codigo, string $token): View
+    {
+        $reclamacion = Reclamacion::query()->where('codigo', $codigo)->where('token_acceso_publico', $token)->firstOrFail();
+
+        return view('publico.paginas.reclamacion-constancia', compact('reclamacion'));
     }
 
     /**
@@ -102,31 +151,81 @@ class PaginaController extends Controller
      */
     public function sitemap(): Response
     {
-        $entries = collect([
-            ['loc' => route('home'), 'lastmod' => null],
-            ['loc' => route('catalog.index'), 'lastmod' => null],
-            ['loc' => route('recommendations'), 'lastmod' => null],
-            ['loc' => route('pages.about'), 'lastmod' => null],
-            ['loc' => route('pages.contact'), 'lastmod' => null],
-            ['loc' => route('pages.claims'), 'lastmod' => null],
-            ['loc' => route('pages.privacy'), 'lastmod' => null],
-            ['loc' => route('pages.terms'), 'lastmod' => null],
-            ['loc' => route('pages.faq'), 'lastmod' => null],
-        ])->merge(
-            Producto::query()
-                ->active()
-                ->select(['id', 'creado_en'])
-                ->orderBy('id')
-                ->get()
-                ->map(fn (Producto $product): array => [
-                    'loc' => route('catalog.show', $product),
-                    'lastmod' => $product->creado_en?->format('Y-m-d'),
-                ])
-        );
+        $xml = Cache::remember('seo.sitemap.v1', now()->addMinutes(5), function (): string {
+            $entries = collect([
+                ['loc' => route('home'), 'lastmod' => null],
+                ['loc' => route('catalog.index'), 'lastmod' => null],
+                ['loc' => route('pages.about'), 'lastmod' => null],
+                ['loc' => route('pages.contact'), 'lastmod' => null],
+                ['loc' => route('pages.claims'), 'lastmod' => null],
+                ['loc' => route('pages.privacy'), 'lastmod' => null],
+                ['loc' => route('pages.terms'), 'lastmod' => null],
+                ['loc' => route('pages.faq'), 'lastmod' => null],
+            ])->merge(
+                Categoria::query()->where('activo', true)->whereNotNull('descripcion')->where('descripcion', '<>', '')
+                    ->where(function ($query): void {
+                        $query->whereNull('categorias.empresa_id')->orWhereExists(function ($companyQuery): void {
+                            $companyQuery->selectRaw('1')->from('empresas')
+                                ->whereColumn('empresas.id', 'categorias.empresa_id')
+                                ->where('empresas.activo', true);
+                        });
+                    })
+                    ->whereHas('products', fn ($query) => $query->active())
+                    ->orderBy('id')->get(['id', 'nombre', 'creado_en'])
+                    ->map(fn (Categoria $category): array => ['loc' => route('catalog.category', [$category->id, Str::slug($category->nombre)]), 'lastmod' => $category->creado_en?->format('Y-m-d')])
+            )->merge(
+                Producto::query()
+                    ->active()
+                    ->select(['id', 'creado_en'])
+                    ->orderBy('id')
+                    ->get()
+                    ->map(fn (Producto $product): array => [
+                        'loc' => route('catalog.show', $product),
+                        'lastmod' => $product->creado_en?->format('Y-m-d'),
+                    ])
+            );
 
-        return response()
-            ->view('publico.seo.sitemap', ['entries' => $entries])
-            ->header('Content-Type', 'application/xml; charset=UTF-8');
+            return view('publico.seo.sitemap', ['entries' => $entries])->render();
+        });
+
+        return response($xml)
+            ->header('Content-Type', 'application/xml; charset=UTF-8')
+            ->header('Cache-Control', 'public, max-age=300');
+    }
+
+    public function merchantFeed(ServicioCatalogo $catalogo): Response
+    {
+        $xml = Cache::remember('seo.merchant-feed.v1', now()->addMinutes(5), function () use ($catalogo): string {
+            $products = Producto::query()->active()->with('images')->orderBy('id')->get();
+            $catalogo->agregarDisponibilidad($products, null);
+
+            return view('publico.seo.merchant-feed', ['products' => $products])->render();
+        });
+
+        return response($xml)
+            ->header('Content-Type', 'application/xml; charset=UTF-8')
+            ->header('Cache-Control', 'public, max-age=300');
+    }
+
+    public function robots(): Response
+    {
+        $content = implode("\n", [
+            'User-agent: *',
+            'Disallow: /gestion',
+            'Disallow: /admin',
+            'Disallow: /cuenta',
+            'Disallow: /carrito',
+            'Disallow: /checkout',
+            'Disallow: /api/',
+            'Disallow: /asistente',
+            'Disallow: /iniciar-sesion',
+            'Disallow: /registrarse',
+            'Disallow: /recuperar-contrasena',
+            'Sitemap: '.route('seo.sitemap'),
+            '',
+        ]);
+
+        return response($content)->header('Content-Type', 'text/plain; charset=UTF-8');
     }
 
     /**

@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     // Configura los middleware globales y los nombres cortos usados por las rutas.
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(AgregarEncabezadosSeguridad::class);
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PREFIX);
 
         // Ejecuta el middleware de auditoria en cada solicitud web.
         $middleware->web(append: [EstablecerContextoAuditoria::class]);

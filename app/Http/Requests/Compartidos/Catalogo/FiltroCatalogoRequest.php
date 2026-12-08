@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Compartidos\Catalogo;
 
+use App\Models\Catalogo\Categoria;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -12,6 +13,11 @@ class FiltroCatalogoRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
+        $category = $this->route('category');
+        if ($category instanceof Categoria) {
+            $this->merge(['categoria' => (string) $category->getKey()]);
+        }
+
         // Normaliza marca para que el servicio reciba siempre una lista de valores.
         if ($this->filled('marca') && ! is_array($this->input('marca'))) {
             $this->merge(['marca' => [$this->input('marca')]]);

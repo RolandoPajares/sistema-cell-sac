@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+if [ -z "${APP_KEY:-}" ]; then
+    echo "APP_KEY must be configured as a Railway secret." >&2
+    exit 1
+fi
+
+mkdir -p /app/storage/app/public /app/storage/app/private \
+    /app/storage/framework/cache/data /app/storage/framework/sessions \
+    /app/storage/framework/views /app/storage/logs /app/bootstrap/cache
+chown -R www-data:www-data /app/storage /app/bootstrap/cache
+
+if [ ! -e /app/public/storage ]; then
+    su-exec www-data php artisan storage:link --relative
+fi
+
+su-exec www-data php artisan config:cache
+exec su-exec www-data frankenphp run --config /etc/caddy/Caddyfile
+

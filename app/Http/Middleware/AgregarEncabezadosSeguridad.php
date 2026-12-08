@@ -26,6 +26,12 @@ final class AgregarEncabezadosSeguridad
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
         $response->headers->set('X-Download-Options', 'noopen');
+        $response->headers->set('X-Robots-Tag', 'noindex, follow');
+
+        if ($request->routeIs('home', 'catalog.show', 'catalog.category', 'pages.about', 'pages.contact', 'pages.claims', 'pages.privacy', 'pages.terms', 'pages.faq')
+            || ($request->routeIs('catalog.index') && $request->query->all() === [])) {
+            $response->headers->remove('X-Robots-Tag');
+        }
 
         $contentSecurityPolicy = (string) config('security.content_security_policy', '');
         if ($contentSecurityPolicy !== '') {

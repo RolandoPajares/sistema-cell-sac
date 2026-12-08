@@ -37,7 +37,7 @@
                         <a class="{{ $selectedCategory ? '' : 'is-active' }}" href="{{ route('catalog.index', collect($baseFilters)->except('categoria')->all()) }}">Todas las categorías</a>
 {{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
                         @foreach($categories as $category)
-                        <a class="{{ (string) $selectedCategory === (string) $category->id ? 'is-active' : '' }}" href="{{ route('catalog.index', array_merge($baseFilters, ['categoria' => $category->id])) }}">{{ $category->nombre }}</a>
+                        <a class="{{ (string) $selectedCategory === (string) $category->id ? 'is-active' : '' }}" href="{{ trim((string) $category->descripcion) !== '' ? route('catalog.category', [$category->id, \Illuminate\Support\Str::slug($category->nombre)]) : route('catalog.index', array_merge($baseFilters, ['categoria' => $category->id])) }}">{{ $category->nombre }}</a>
                         @endforeach
                     </nav>
                 </section>
