@@ -12,7 +12,7 @@ mkdir -p /app/storage/app/public /app/storage/app/private \
 chown -R www-data:www-data /app/storage /app/bootstrap/cache
 
 if [ ! -e /app/public/storage ]; then
-    su-exec www-data php artisan storage:link --relative
+    su-exec www-data php artisan storage:link
 fi
 
 su-exec www-data php artisan config:cache
