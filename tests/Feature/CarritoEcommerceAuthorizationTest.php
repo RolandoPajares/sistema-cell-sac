@@ -46,6 +46,27 @@ it('permite agregar productos a clientes mayoristas y minoristas', function (): 
     }
 });
 
+it('abre mi cuenta desde la tienda y cuenta las unidades de un carrito con lineas actuales y heredadas', function (): void {
+    $customer = SpanishAccessFixture::user('cliente_mayorista');
+    $product = productoParaCarritoEcommerce();
+    $legacyProduct = productoParaCarritoEcommerce();
+
+    $this->actingAs($customer)
+        ->post(route('cart.add', $product), ['cantidad' => 2])
+        ->assertRedirect();
+    $cart = session('cart') + [$legacyProduct->id => 3];
+
+    $this->withSession(['cart' => $cart])->get(route('home'))
+        ->assertOk()
+        ->assertSee('class="header-account" href="'.route('dashboard').'"', false)
+        ->assertSee('<sup>5</sup>', false);
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewHas('cartUnits', 5)
+        ->assertSessionHas('cart', $cart);
+});
+
 it('mantiene el carrito aislado entre usuarios y permite modificarlo', function (): void {
     $owner = SpanishAccessFixture::user('cliente_minorista');
     $other = SpanishAccessFixture::user('cliente_minorista');

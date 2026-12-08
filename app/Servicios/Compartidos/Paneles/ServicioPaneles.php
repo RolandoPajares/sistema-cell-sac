@@ -42,10 +42,9 @@ final class ServicioPaneles
     }
 
     /**
-     * @param  array<int|string, int|string>  $cart
-     * @return array{dashboardKind:string, dashboardTitle:string, dashboardBodyClass:string, userName:string, links:array<int, array{label:string, route:string, icon:string, module:?string}>, orders:Collection<int, Pedido>, orderCount:int, pendingCount:int, cartUnits:int|float}
+     * @return array{dashboardKind:string, dashboardTitle:string, dashboardBodyClass:string, userName:string, links:array<int, array{label:string, route:string, icon:string, module:?string}>, orders:Collection<int, Pedido>, orderCount:int, pendingCount:int, cartUnits:int}
      */
-    public function roleDashboard(User $user, array $cart): array
+    public function roleDashboard(User $user, int $cartUnits): array
     {
         // Selecciona el contenido del dashboard segun el usuario y su carrito actual.
         // Guarda en $orders el resultado necesario para continuar la operacion.
@@ -66,7 +65,7 @@ final class ServicioPaneles
             'orders' => $orders,
             'orderCount' => $orders->count(),
             'pendingCount' => $orders->whereIn('estado', ['Pendiente', 'En proceso'])->count(),
-            'cartUnits' => collect($cart)->sum(),
+            'cartUnits' => $cartUnits,
         ];
     }
 

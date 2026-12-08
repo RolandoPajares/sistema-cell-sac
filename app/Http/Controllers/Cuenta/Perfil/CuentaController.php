@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Servicios\Compartidos\Paneles\ServicioPaneles;
 use App\Servicios\Cuenta\Perfil\ServicioPerfil;
+use App\Servicios\Publico\Comercio\ServicioCarrito;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -33,7 +34,7 @@ class CuentaController extends Controller
      * @param  mixed  $request  Parámetro recibido por la operación.
      * @return View Resultado de la operación.
      */
-    public function dashboard(Request $request): View|RedirectResponse
+    public function dashboard(Request $request, ServicioCarrito $carrito): View|RedirectResponse
     {
         // Obtiene en $user la informacion de la solicitud o del usuario actual.
         $user = $request->user();
@@ -48,7 +49,7 @@ class CuentaController extends Controller
         // Devuelve la vista 'paneles.dashboard' con los datos preparados por este controlador.
         return view('paneles.dashboard', $this->panelService->roleDashboard(
             $user,
-            (array) $request->session()->get('cart', []),
+            $carrito->contarUnidades((array) $request->session()->get('cart', [])),
         ));
     }
 
