@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Gestion\InventarioLogistica\EnviosEntregas;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Gestion\InventarioLogistica\EnviosEntregas\ActualizarDatosEnvioPedidoRequest;
 use App\Http\Requests\Gestion\InventarioLogistica\EnviosEntregas\ActualizarEstadoEnvioPedidoRequest;
 use App\Http\Requests\Gestion\InventarioLogistica\EnviosEntregas\ListadoEnviosPedidosRequest;
+use App\Http\Requests\Gestion\InventarioLogistica\EnviosEntregas\RevisarDireccionEnvioRequest;
 use App\Models\Comercio\EnvioPedido;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Exportacion\ExportadorTabular;
@@ -58,7 +60,7 @@ final class EnviosPedidosController extends Controller
     public function actualizarEstado(ActualizarEstadoEnvioPedidoRequest $solicitud, EnvioPedido $envioPedido): RedirectResponse
     {
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
-        $this->envios->actualizarEstado($envioPedido, $solicitud->validated(), $solicitud->user(), $solicitud->ip());
+        $this->envios->actualizarEstado($envioPedido, $solicitud->validated(), $solicitud->user(), $solicitud->ip(), $solicitud->permisoEdicion());
 
         // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
         return back()->with('status', 'Estado de envío actualizado y evento registrado.');
@@ -73,15 +75,44 @@ final class EnviosPedidosController extends Controller
      */
     public function detalle(Request $request, EnvioPedido $envio): View
     {
-        // Obtiene en $sedesAutorizadas la informacion de la solicitud o del usuario actual.
-        $sedesAutorizadas = $this->autorizacion->authorizedSiteIds($request->user(), 'gestion.inventario.consultar');
-        // Detiene la solicitud si se cumple la validacion de seguridad indicada.
+        $desdePedidos = $request->routeIs('management.orders.shipment.edit');
+        $permisoConsulta = $desdePedidos ? 'gestion.pedidos.actualizar' : 'gestion.inventario.consultar';
+        $sedesAutorizadas = $this->autorizacion->authorizedSiteIds($request->user(), $permisoConsulta);
         abort_unless(in_array((int) $envio->sede_id, $sedesAutorizadas, true), 404);
 
-        $envio->load(['pedido:id,numero_referencia,cliente_id', 'almacen.sede', 'eventos' => static fn ($query) => $query->orderByDesc('ocurrido_en')->orderByDesc('id')]);
+        $permisoEdicion = $desdePedidos ? 'gestion.pedidos.actualizar' : 'gestion.inventario.ajustar';
+        $puedeEditar = in_array((int) $envio->sede_id, $this->autorizacion->authorizedSiteIds($request->user(), $permisoEdicion), true);
+        $envio->load([
+            'pedido:id,estado,canal,usuario_id,direccion_entrega_snapshot,cliente_invitado_telefono,cliente_invitado_correo',
+            'pedido.user:id,correo', 'almacen.sede',
+            'eventos' => static fn ($query) => $query->orderByDesc('ocurrido_en')->orderByDesc('id'),
+        ]);
+        $direccion = $envio->direccionOperativa($envio->pedido);
+        $direccion['telefono'] ??= $envio->pedido?->cliente_invitado_telefono;
+        $puedeRevisarDireccion = $puedeEditar && $this->envios->permiteRevisarDireccion($envio, $envio->pedido);
+        $estadosOperativos = $puedeEditar ? $this->envios->estadosOperativos($envio, $envio->pedido) : [];
 
-        // Devuelve la vista 'gestion.inventario-logistica.envios-entregas.envios.detalle' con los datos preparados por este controlador.
-        return view('gestion.inventario-logistica.envios-entregas.envios.detalle', compact('envio'));
+        return view('gestion.inventario-logistica.envios-entregas.envios.detalle', compact(
+            'envio', 'desdePedidos', 'puedeEditar', 'direccion', 'puedeRevisarDireccion', 'estadosOperativos',
+        ));
+    }
+
+    public function revisarDireccion(RevisarDireccionEnvioRequest $solicitud, EnvioPedido $envio): RedirectResponse
+    {
+        $this->envios->revisarDireccion($envio, $solicitud->validated(), $solicitud->user(), $solicitud->permisoEdicion(), $solicitud->ip());
+
+        return back()->with('status', 'Revisión de dirección registrada.');
+    }
+
+    public function actualizarDatos(ActualizarDatosEnvioPedidoRequest $solicitud, EnvioPedido $envio): RedirectResponse
+    {
+        $this->envios->actualizarDatos($envio, $solicitud->validated(), $solicitud->user(), $solicitud->permisoEdicion(), $solicitud->ip());
+
+        $rutaDetalle = $solicitud->routeIs('management.orders.shipment.update')
+            ? 'management.orders.shipment.edit'
+            : 'management.inventory.preview.shipments.show';
+
+        return redirect()->route($rutaDetalle, $envio)->with('status', 'Datos de envío guardados.');
     }
 
     /**

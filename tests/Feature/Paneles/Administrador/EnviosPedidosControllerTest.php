@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\Comercio\EnvioPedido;
+use App\Models\Comercio\Pedido;
 use App\Servicios\Gestion\InventarioLogistica\EnviosEntregas\ServicioEnviosPedidos;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -56,12 +58,12 @@ function prepararEsquemaEnviosParaPrueba(): void
 }
 
 /** @param array<string, int> $organizacion */
-function crearEnvioParaPrueba(array $organizacion, string $codigo, string $estado = 'pendiente', ?string $seguimiento = null): int
+function crearEnvioParaPrueba(array $organizacion, string $codigo, string $estado = 'pendiente', ?string $seguimiento = null, int $pedidoId = 9001): int
 {
     return (int) DB::table('envios_pedidos')->insertGetId([
         'empresa_id' => $organizacion['empresa_id'],
         'sede_id' => $organizacion['sede_id'],
-        'pedido_id' => 9001,
+        'pedido_id' => $pedidoId,
         'almacen_id' => $organizacion['almacen_id'],
         'codigo' => $codigo,
         'modalidad' => 'modalidad_de_prueba',
@@ -75,6 +77,117 @@ function crearEnvioParaPrueba(array $organizacion, string $codigo, string $estad
         'creado_en' => now(),
     ]);
 }
+
+it('guarda el transportista y la guía desde pedidos online y los muestra en el rastreo', function (): void {
+    prepararEsquemaEnviosParaPrueba();
+    $organizacion = SpanishAccessFixture::organization();
+    $administrador = SpanishAccessFixture::user('administrador');
+    $pedido = Pedido::query()->create([
+        ...$organizacion,
+        'canal' => 'ecommerce',
+        'cliente_invitado_correo' => 'envio@example.test',
+        'estado' => 'Entregado',
+        'total' => 134.10,
+    ]);
+    $envio = crearEnvioParaPrueba($organizacion, 'ENV-FORMULARIO', 'pendiente', pedidoId: $pedido->id);
+    $editar = route('management.orders.shipment.edit', $envio);
+    $guardar = route('management.orders.shipment.update', $envio);
+    $this->actingAs($administrador)->get(route('management.orders'))->assertOk()->assertSee($editar);
+    $this->get($editar)->assertOk()->assertSee($pedido->numeroPublico())->assertSee('Guardar datos de envío');
+
+    $datos = ['transportista' => 'Operador QA', 'numero_seguimiento' => 'GUÍA-QA-001/26',
+        'servicio' => 'Entrega a domicilio', 'estimado_entrega_en' => '2030-06-20'];
+    $this->patch($guardar, $datos + ['estado' => 'cancelado'])->assertRedirect($editar)->assertSessionHasNoErrors();
+    $this->patch($guardar, $datos)->assertRedirect($editar);
+    $envioActual = EnvioPedido::query()->findOrFail($envio);
+    expect($envioActual->only(['transportista', 'numero_seguimiento', 'servicio']))->toBe(Arr::except($datos, 'estimado_entrega_en'))
+        ->and($envioActual->estimado_entrega_en->toDateString())->toBe('2030-06-20')
+        ->and($envioActual->estado)->toBe('pendiente')
+        ->and($pedido->fresh()->estado)->toBe('Entregado');
+    $this->assertDatabaseCount('eventos_envios_pedidos', 1);
+    $this->assertDatabaseHas('registros_auditoria', ['accion' => 'shipment.details_updated', 'entidad_id' => $envio]);
+    $this->get(route('management.orders.shipment.edit', $envio))->assertOk()
+        ->assertSee('Entrega histórica')->assertSee('La fecha de entrega no está disponible.');
+    $this->post(route('orders.tracking.search'), ['numero_pedido' => $pedido->numeroPublico(), 'correo' => 'envio@example.test'])
+        ->assertOk()->assertSee('Operador QA')->assertSee('GUÍA-QA-001/26')
+        ->assertSee('Entrega a domicilio')->assertSee('20/06/2030')->assertSee('Entregado');
+});
+
+it('valida la edición de la guía y respeta el acceso al envío por sede', function (): void {
+    prepararEsquemaEnviosParaPrueba();
+    $organizacion = SpanishAccessFixture::organization();
+    $admin = SpanishAccessFixture::user('administrador');
+    SpanishAccessFixture::grantScreenReadPermission($admin, 'admin.shipments', 'management.inventory.preview.shipments');
+    $envio = crearEnvioParaPrueba($organizacion, 'ENV-DATOS-VALIDACION');
+    $detalle = route('management.inventory.preview.shipments.show', $envio);
+    $guardar = route('management.inventory.shipments.details.adjust', $envio);
+    $this->actingAs($admin)->get($detalle)->assertOk()->assertSee('Guardar datos de envío');
+    $this->from($detalle)->patch($guardar, ['transportista' => '', 'numero_seguimiento' => str_repeat('X', 161)])
+        ->assertRedirect($detalle)->assertSessionHasErrors(['transportista', 'numero_seguimiento']);
+    $this->assertDatabaseCount('eventos_envios_pedidos', 0);
+    $this->patch($guardar, ['transportista' => 'Reparto propio'])
+        ->assertRedirect($detalle)->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('envios_pedidos', ['id' => $envio, 'transportista' => 'Reparto propio', 'numero_seguimiento' => null]);
+
+    $this->withSession(['sede_actual_id' => $organizacion['sede_id'] + 100])
+        ->patch($guardar, ['transportista' => 'Otra sede'])->assertForbidden();
+    $this->actingAs(SpanishAccessFixture::user('cliente_minorista'))
+        ->patch(route('management.orders.shipment.update', $envio), ['transportista' => 'Cliente no autorizado'])
+        ->assertForbidden();
+    $this->assertDatabaseHas('envios_pedidos', ['id' => $envio, 'transportista' => 'Reparto propio']);
+});
+
+it('detiene los despachos sin destino confirmado y exige constancia para cerrar la entrega', function (): void {
+    prepararEsquemaEnviosParaPrueba();
+    $organizacion = SpanishAccessFixture::organization();
+    $admin = SpanishAccessFixture::user('administrador');
+    $correo = 'destino@example.test';
+    $pedido = Pedido::query()->create([
+        ...$organizacion, 'canal' => 'ecommerce', 'estado' => 'Pendiente', 'total' => 50,
+        'cliente_invitado_correo' => $correo, 'direccion_entrega_snapshot' => ['direccion' => 'Dirección antigua'],
+    ]);
+    $envio = crearEnvioParaPrueba($organizacion, 'ENV-VALIDAR-DESTINO', pedidoId: $pedido->id);
+    $detalle = route('management.orders.shipment.edit', $envio);
+    $revision = route('management.orders.shipment.address.update', $envio);
+    $movimiento = route('management.orders.shipment.status.update', $envio);
+    $rastreo = ['numero_pedido' => $pedido->numeroPublico(), 'correo' => $correo];
+
+    $this->actingAs($admin)->from($detalle)->get($detalle)
+        ->assertOk()->assertSee('Confirmar dirección');
+    $this->patchJson(route('management.orders.status', $pedido), ['estado' => 'Entregado'])->assertUnprocessable();
+    $this->patchJson($movimiento, ['estado' => 'despachado'])->assertUnprocessable()->assertJsonValidationErrors('estado');
+    $this->patch($revision, ['revision_direccion' => 'por_corregir', 'direccion' => 'abc'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->get(route('management.orders'))->assertOk()->assertSee('Dirección por corregir');
+    $this->post(route('orders.tracking.search'), $rastreo)->assertOk()->assertSee('Dirección pendiente de confirmar');
+    $this->patchJson($revision, ['revision_direccion' => 'confirmada'])->assertUnprocessable()->assertJsonValidationErrors(['direccion', 'distrito', 'telefono']);
+    $this->patch($revision, [
+        'revision_direccion' => 'confirmada', 'direccion' => 'Av. Corregida 135',
+        'departamento' => 'Amazonas', 'provincia' => 'Bagua', 'distrito' => 'Bagua', 'telefono' => '987654321',
+    ])->assertRedirect();
+    $this->patchJson($movimiento, ['estado' => 'despachado'])->assertUnprocessable()->assertJsonValidationErrors('estado');
+    $this->patch(route('management.orders.shipment.update', $envio), [
+        'transportista' => 'Reparto local', 'numero_seguimiento' => 'GUIA-QA-135',
+    ])->assertRedirect();
+    $this->patch($movimiento, ['estado' => 'despachado'])->assertRedirect();
+    expect($pedido->fresh()->estado)->toBe('Enviado');
+    $this->get(route('management.orders'))->assertOk()->assertSee('Despachado');
+    $this->patchJson(route('management.orders.shipment.update', $envio), [
+        'transportista' => 'Reparto local', 'numero_seguimiento' => null,
+    ])->assertUnprocessable()->assertJsonValidationErrors('numero_seguimiento');
+    $this->patchJson($revision, ['revision_direccion' => 'por_corregir'])->assertUnprocessable()->assertJsonValidationErrors('direccion');
+    $this->patch($movimiento, ['estado' => 'incidencia', 'descripcion' => 'El transportista reprogramó la visita.'])->assertRedirect();
+    $this->get(route('management.orders'))->assertOk()->assertSee('Incidencia de envío');
+    $this->post(route('orders.tracking.search'), $rastreo)->assertOk()->assertSee('El transportista reprogramó la visita.');
+    $this->patch($movimiento, ['estado' => 'en_transito'])->assertRedirect();
+    $this->get(route('management.orders'))->assertOk()->assertSee('En tránsito');
+    $this->patchJson($movimiento, ['estado' => 'entregado'])->assertUnprocessable()->assertJsonValidationErrors('constancia_entrega');
+    $this->patch($movimiento, ['estado' => 'entregado', 'constancia_entrega' => 'POD-QA-135'])->assertRedirect();
+    expect($pedido->fresh()->estado)->toBe('Entregado')
+        ->and($pedido->fresh()->direccion_entrega_snapshot['direccion'])->toBe('Dirección antigua');
+    $this->get($detalle)->assertOk()->assertSee('Av. Corregida 135')->assertSee('POD-QA-135');
+    $this->post(route('orders.tracking.search'), $rastreo)->assertOk()->assertSee('Entrega confirmada por la tienda.')
+        ->assertDontSee('POD-QA-135')->assertDontSee('Av. Corregida 135')->assertDontSee('987654321');
+});
 
 it('muestra cero y un estado vacío cuando no hay envíos para la sede', function (): void {
     prepararEsquemaEnviosParaPrueba();

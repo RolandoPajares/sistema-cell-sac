@@ -128,34 +128,6 @@
                             </td>
                             <td>
                                 <a class="tc-il__button" href="{{ route('management.inventory.preview.shipments.show', $envio) }}" aria-label="Ver detalle de {{ $envio->codigo }}"><i class="bi bi-eye" aria-hidden="true"></i> Ver detalle</a>
-{{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
-                                @if (Route::has('management.inventory.shipments.status.update'))
-                                <details>
-                                    <summary class="tc-il__button">Actualizar</summary>
-{{-- formulario que recopila datos y los envia a la ruta indicada. --}}
-                                    <form method="POST" action="{{ route('management.inventory.shipments.status.update', $envio) }}">
-{{-- proteccion CSRF que valida el origen del formulario. --}}
-                                        @csrf
-{{-- metodo HTTP que permite simular PUT, PATCH o DELETE desde el formulario. --}}
-                                        @method('PATCH')
-                                        <label>Estado
-                                            <select name="estado" required>
-{{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
-                                                @foreach (['pendiente' => 'Pendiente', 'preparando' => 'Preparando', 'despachado' => 'Despachado', 'en_transito' => 'En tránsito', 'entregado' => 'Entregado', 'incidencia' => 'Incidencia', 'cancelado' => 'Cancelado'] as $status => $label)
-                                                <option value="{{ $status }}" @selected($envio->estado === $status)>{{ $label }}</option>
-                                                @endforeach
-                                            </select>
-                                        </label>
-                                        <label>Descripción
-                                            <textarea name="descripcion" maxlength="500" rows="2" placeholder="Motivo o detalle del evento"></textarea>
-                                        </label>
-                                        <button type="submit" class="tc-il__button tc-il__button--primary">Registrar estado</button>
-                                    </form>
-                                </details>
-{{-- alternativa del condicional cuando la condicion anterior no se cumple. --}}
-                                @else
-                                <span aria-label="Actualización pendiente de integración">Pendiente de ruta</span>
-                                @endif
                             </td>
                         </tr>
                         @empty

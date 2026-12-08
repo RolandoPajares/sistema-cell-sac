@@ -52,9 +52,12 @@ class FinalizarCompraRequest extends FormRequest
             // Valida el campo 'correo' con las reglas definidas en la instruccion siguiente.
             'correo' => ['required_if:user_id,guest', 'nullable', 'email:rfc', 'max:160'],
             // Valida el campo 'telefono' con las reglas definidas en la instruccion siguiente.
-            'telefono' => ['nullable', 'string', 'max:30'],
+            'telefono' => ['required_with:departamento,provincia,distrito', 'nullable', 'string', 'regex:/^\+?(?:[ ()-]*[0-9]){7,15}[ ()-]*$/D', 'max:30'],
             // Valida el campo 'direccion' con las reglas definidas en la instruccion siguiente.
-            'direccion' => ['required_if:user_id,guest', 'nullable', 'string', 'max:255'],
+            'direccion' => ['required_if:user_id,guest', 'required_with:departamento,provincia,distrito', 'nullable', 'string', 'min:8', 'max:255'],
+            'departamento' => ['required_with:provincia,distrito', 'nullable', 'string', 'min:2', 'max:100'],
+            'provincia' => ['required_with:departamento,distrito', 'nullable', 'string', 'min:2', 'max:100'],
+            'distrito' => ['required_with:departamento,provincia', 'nullable', 'string', 'min:2', 'max:100'],
             // Valida el campo 'referencia' con las reglas definidas en la instruccion siguiente.
             'referencia' => ['nullable', 'string', 'max:500'],
             // Valida el campo 'medio_pago_id' con las reglas definidas en la instruccion siguiente.

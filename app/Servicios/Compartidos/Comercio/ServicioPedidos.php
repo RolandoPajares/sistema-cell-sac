@@ -11,6 +11,7 @@ use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use App\Servicios\Gestion\InventarioLogistica\ServicioInventario;
 use App\Servicios\Publico\Comercio\ServicioCarrito;
+use App\Servicios\Publico\Comercio\ServicioMercadoPago;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -137,10 +138,7 @@ class ServicioPedidos
             // Crea y guarda en $order el registro gestionado por este servicio.
             $order = Pedido::create([
                 'usuario_id' => $user->id,
-                'direccion_entrega_snapshot' => [
-                    'direccion' => $delivery['direccion'] ?? null,
-                    'referencia' => $delivery['referencia'] ?? null,
-                ],
+                'direccion_entrega_snapshot' => array_intersect_key($delivery, array_flip(EnvioPedido::CAMPOS_DESTINO)),
                 'canal' => 'ecommerce',
                 'subtotal' => $subtotalCents / 100,
                 'descuento' => $descuentoCupon['descuento_centimos'] / 100,
@@ -254,7 +252,7 @@ class ServicioPedidos
             $order = Pedido::create([
                 'usuario_id' => null, 'cliente_invitado_nombre' => $guest['nombre'], 'cliente_invitado_correo' => $guest['correo'],
                 'cliente_invitado_telefono' => $guest['telefono'] ?? null, 'token_acceso_publico' => $tokenHash,
-                'direccion_entrega_snapshot' => ['direccion' => $guest['direccion'], 'referencia' => $guest['referencia'] ?? null],
+                'direccion_entrega_snapshot' => array_intersect_key($guest, array_flip(EnvioPedido::CAMPOS_DESTINO)),
                 'canal' => 'ecommerce', 'subtotal' => $subtotalCents / 100, 'descuento' => $discount['descuento_centimos'] / 100,
                 'cupon_id' => $discount['cupon_id'], 'cupon_codigo' => $couponCode,
                 'total' => ($subtotalCents - $discount['descuento_centimos']) / 100, 'estado' => 'Pendiente', 'creado_en' => now(), ...$location,
@@ -303,12 +301,28 @@ class ServicioPedidos
 
             // Guarda en $before el resultado necesario para continuar la operacion.
             $before = $lockedOrder->estado;
+            if ($lockedOrder->canal === 'ecommerce' && Schema::hasTable('envios_pedidos') && $status !== $before) {
+                abort_if(in_array($status, ['Enviado', 'Entregado'], true)
+                    || ($status !== 'Cancelado' && in_array($before, ['Enviado', 'Entregado'], true)),
+                    422, 'Registra el despacho y la entrega desde Datos de envío.');
+            }
             // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
             if ($status === 'Cancelado' && $before !== 'Cancelado') {
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
                 abort_if(in_array($before, ['Enviado', 'Entregado'], true), 409, 'El pedido ya fue enviado o entregado y requiere un proceso de devolución.');
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-                abort_if(Schema::hasTable('pagos') && DB::table('pagos')->where('pedido_id', $lockedOrder->id)->exists(), 409, 'El pedido tiene registros de pago que requieren conciliación.');
+                if (Schema::hasTable('pagos')) {
+                    $pagos = DB::table('pagos')->where('pedido_id', $lockedOrder->id);
+                    if (Schema::hasTable('intentos_pago')) {
+                        $pagos->where(function ($query): void {
+                            $query->where('estado', '!=', 'rechazado')->orWhereNotExists(
+                                DB::table('intentos_pago')->select('id')->whereColumn('pago_id', 'pagos.id')
+                                    ->where('proveedor', ServicioMercadoPago::CODIGO)->where('estado', 'rechazado'),
+                            );
+                        });
+                    }
+                    abort_if($pagos->exists(), 409, 'El pedido tiene registros de pago que requieren conciliación.');
+                }
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
                 abort_if(Schema::hasTable('ventas') && DB::table('ventas')->where('pedido_id', $lockedOrder->id)->exists(), 409, 'El pedido está vinculado a una venta.');
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
@@ -347,7 +361,7 @@ class ServicioPedidos
         }, 3);
     }
 
-    public function registrarPagoPendiente(Pedido $order, ?int $paymentMethodId, ?int $userId): void
+    public function registrarPagoPendiente(Pedido $order, ?int $paymentMethodId, ?int $userId, bool $esMercadoPago = false): void
     {
         // Registra el pago pendiente asociado al pedido y medio seleccionado.
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
@@ -355,7 +369,7 @@ class ServicioPedidos
             return;
         }
 
-        DB::transaction(function () use ($order, $paymentMethodId, $userId): void {
+        DB::transaction(function () use ($order, $paymentMethodId, $userId, $esMercadoPago): void {
             $order = Pedido::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
 
             // Prepara en $exists la consulta que obtiene o modifica los datos necesarios.
@@ -367,7 +381,10 @@ class ServicioPedidos
             }
 
             // Prepara en $methodExists la consulta que obtiene o modifica los datos necesarios.
-            $methodExists = DB::table('medios_pago')->where('id', $paymentMethodId)->where('activo', true)->exists();
+            $method = DB::table('medios_pago')->where('id', $paymentMethodId);
+            $methodExists = $esMercadoPago
+                ? $method->where('codigo', ServicioMercadoPago::CODIGO)->exists()
+                : $method->where('activo', true)->where('codigo', '!=', ServicioMercadoPago::CODIGO)->exists();
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
             abort_unless($methodExists, 422, 'El medio de pago no está disponible.');
             DB::table('pagos')->insert([

@@ -11,12 +11,15 @@ use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Comercio\ServicioPedidos;
 use App\Servicios\Compartidos\Exportacion\ExportadorTabular;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Publico\Comercio\ServicioMercadoPago;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -114,12 +117,15 @@ class PedidoController extends Controller
     {
         // Guarda en $filters el resultado necesario para continuar esta operacion.
         $filters = $this->filtrosAdministracion($request);
-        // Guarda en $orders el resultado necesario para continuar esta operacion.
+        $relaciones = ['user:id,nombre,correo,rol', 'details.product:id,nombre,marca,url_imagen'];
+        $sedesParaEditarEnvios = [];
+        if (Schema::hasTable('envios_pedidos')) {
+            $relaciones[] = 'shipment:id,pedido_id,sede_id,estado,despachado_en,destino_historico';
+            $sedesParaEditarEnvios = $this->authorization->authorizedSiteIds($request->user(), 'gestion.pedidos.actualizar');
+        }
+
         $orders = $this->consultaPedidosAdministracion($request, $filters)
-            ->with([
-                'user:id,nombre,correo,rol',
-                'details.product:id,nombre,marca,url_imagen',
-            ])
+            ->with($relaciones)
             ->latest('creado_en')
             ->latest('id')
             ->paginate($filters['por_pagina'])
@@ -135,8 +141,6 @@ class PedidoController extends Controller
         $todayOrders = $this->pedidosEnAlcance($request)->whereDate('creado_en', today())->count();
         // Guarda en $yesterdayOrders el resultado necesario para continuar esta operacion.
         $yesterdayOrders = $this->pedidosEnAlcance($request)->whereDate('creado_en', today()->subDay())->count();
-        // Guarda en $paidOrders el resultado necesario para continuar esta operacion.
-        $paidOrders = null;
         // Guarda en $pendingOrders el resultado necesario para continuar esta operacion.
         $pendingOrders = $this->contarEstados($statusCounts, ['Pendiente']);
         // Guarda en $shippingOrders el resultado necesario para continuar esta operacion.
@@ -156,16 +160,31 @@ class PedidoController extends Controller
         $resumenCliente = $this->resumenCliente($request, $totalOrders);
         // Guarda en $recentOrders el resultado necesario para continuar esta operacion.
         $recentOrders = $this->pedidosEnAlcance($request)
-            ->with(['user:id,nombre,correo', 'details.product:id,nombre,marca,url_imagen'])
+            ->with($relaciones)
             ->latest('creado_en')
             ->latest('id')
             ->limit(5)
             ->get();
-        // Guarda en $presentationOrders el resultado necesario para continuar esta operacion.
-        $presentationOrders = $orders->getCollection()
-            ->concat($recentOrders)
-            ->unique('id')
-            ->mapWithKeys(fn (Pedido $order): array => [$order->id => $this->presentacionPedido($order)])
+        $pedidosVisibles = $orders->getCollection()->concat($recentOrders)->unique('id');
+        $paidOrders = null;
+        $estadosPago = collect();
+        if (Schema::hasTable('intentos_pago')) {
+            $intentos = DB::table('intentos_pago')
+                ->join('pedidos', fn (JoinClause $join): JoinClause => $join
+                    ->on('pedidos.id', '=', 'intentos_pago.pedido_id')
+                    ->on('pedidos.empresa_id', '=', 'intentos_pago.empresa_id'))
+                ->where('intentos_pago.proveedor', ServicioMercadoPago::CODIGO);
+            $resumenPagos = (clone $intentos)
+                ->whereIn('pedidos.id', $this->pedidosEnAlcance($request)->select('pedidos.id'))
+                ->selectRaw('COUNT(*) as intentos, COUNT(DISTINCT CASE WHEN intentos_pago.estado = ? THEN pedidos.id END) as aprobados', ['aprobado'])
+                ->first();
+            $paidOrders = $resumenPagos->intentos > 0 ? (int) $resumenPagos->aprobados : null;
+            $estadosPago = $intentos->whereIn('pedidos.id', $pedidosVisibles->pluck('id'))
+                ->orderBy('intentos_pago.id')->pluck('intentos_pago.estado', 'pedidos.id');
+        }
+
+        $presentationOrders = $pedidosVisibles
+            ->mapWithKeys(fn (Pedido $order): array => [$order->id => $this->presentacionPedido($order, $estadosPago->get($order->id))])
             ->all();
 
         // Devuelve la vista 'gestion.comercial.pedidos.listar' con los datos preparados por este controlador.
@@ -174,6 +193,7 @@ class PedidoController extends Controller
             'layout' => 'layouts.panel.principal',
             'canAccessAdminOrders' => true,
             'filters' => $filters,
+            'sedesParaEditarEnvios' => $sedesParaEditarEnvios,
             'totalOrders' => $totalOrders,
             'todayOrders' => $todayOrders,
             'todayOrdersTrend' => $this->porcentajeTendencia($todayOrders, $yesterdayOrders),
@@ -196,10 +216,20 @@ class PedidoController extends Controller
     }
 
     /** @return array{status:array{label:string,class:string},shipping:array{label:string,class:string},payment:array{label:string,class:string},initials:string,image:?string,date:string,time:string,datetime:string,activity_icon:string} */
-    private function presentacionPedido(Pedido $order): array
+    private function presentacionPedido(Pedido $order, ?string $estadoPago = null): array
     {
         // Guarda en $status el resultado necesario para continuar esta operacion.
         $status = $this->estadoPresentacion((string) $order->estado);
+        $envio = $order->relationLoaded('shipment') ? $order->shipment : null;
+        if ($envio !== null && ! in_array($order->estado, ['Entregado', 'Cancelado'], true)) {
+            $status = match (true) {
+                $envio->estado === 'incidencia' => ['label' => 'Incidencia de envío', 'class' => 'pending'],
+                $envio->estado === 'en_transito' => ['label' => 'En tránsito', 'class' => 'sent'],
+                $envio->estado === 'despachado' => ['label' => 'Despachado', 'class' => 'sent'],
+                $envio->despachado_en === null && data_get($envio->destino_historico, 'revision_direccion') === 'por_corregir' => ['label' => 'Dirección por corregir', 'class' => 'pending'],
+                default => $status,
+            };
+        }
         // Guarda en $product el resultado necesario para continuar esta operacion.
         $product = $order->details->first()?->product;
         // Guarda en $localDate el resultado necesario para continuar esta operacion.
@@ -208,7 +238,12 @@ class PedidoController extends Controller
         return [
             'status' => $status,
             'shipping' => $this->envioPara((string) $order->estado),
-            'payment' => ['label' => 'No verificado', 'class' => 'muted'],
+            'payment' => match ($estadoPago) {
+                'aprobado' => ['label' => 'Pagado', 'class' => 'delivered'],
+                'iniciado', 'pendiente' => ['label' => 'Pendiente de pago', 'class' => 'pending'],
+                'rechazado' => ['label' => 'Intento cerrado', 'class' => 'cancelled'],
+                default => ['label' => 'No verificado', 'class' => 'muted'],
+            },
             'initials' => $this->inicialesPara($order->user?->nombre ?: $order->cliente_invitado_nombre),
             'image' => $this->imagenProducto($product?->url_imagen),
             'date' => $this->fechaPedido($order->creado_en),
@@ -379,9 +414,14 @@ class PedidoController extends Controller
             || $this->authorization->allowsGlobal($request->user(), 'gestion.ventas.consultar')
             || $this->authorization->allowsGlobal($request->user(), 'gestion.cotizaciones.consultar');
 
+        $order->load('details.product', 'payments.medioPago');
+        if (Schema::hasTable('envios_pedidos')) {
+            $order->load('shipment');
+        }
+
         // Devuelve la vista 'publico.comercio.confirmacion' con los datos preparados por este controlador.
         return view('publico.comercio.confirmacion', [
-            'order' => $order->load('details.product', 'user', 'payments.medioPago'),
+            'order' => $order,
             'isPanel' => $isPanel,
             'statusOptions' => ['Pendiente', 'En proceso', 'Enviado', 'Entregado', 'Cancelado'],
         ]);
@@ -396,23 +436,20 @@ class PedidoController extends Controller
      */
     public function pdf(Request $request, Pedido $order): Response|StreamedResponse
     {
-        if ($request->user() !== null) {
+        if (! $order->permiteSeguimientoInvitado($request->query('token'))) {
+            abort_if($request->user() === null, 404);
             $order->loadMissing('user');
             $this->authorize('view', $order);
-        } else {
-            $token = $request->string('token')->toString();
-            abort_unless(preg_match('/^[a-f0-9]{64}$/', $token) === 1, 404);
-            abort_unless($order->usuario_id === null && hash_equals((string) $order->token_acceso_publico, hash('sha256', 'guest:'.$token)), 404);
         }
 
         $order->load('details.product');
         $shipping = Schema::hasTable('envios_pedidos')
             ? EnvioPedido::query()->where('pedido_id', $order->getKey())->first()
             : null;
-        $address = $order->direccion_entrega_snapshot ?? [];
+        $address = $shipping?->direccionOperativa($order) ?? $order->direccion_entrega_snapshot ?? [];
+        $ubicacion = implode(', ', array_filter([$address['distrito'] ?? null, $address['provincia'] ?? null, $address['departamento'] ?? null]));
         $customer = $order->user?->nombre ?: ($order->cliente_invitado_nombre ?: 'Cliente invitado');
         $email = $order->user?->correo ?: ($order->cliente_invitado_correo ?: 'Sin correo');
-        $trackingCode = $shipping?->codigo ?: 'CELL-'.str_pad((string) $order->getKey(), 6, '0', STR_PAD_LEFT);
         $rows = $order->details->map(fn ($line): array => [
             $line->product?->nombre ?: 'Producto no disponible',
             (int) $line->cantidad,
@@ -420,25 +457,32 @@ class PedidoController extends Controller
             'S/ '.number_format((float) $line->precio_unitario * (int) $line->cantidad, 2),
         ])->all();
 
-        return $this->exporter->download('pdf', 'pedido-'.$order->id, ['Producto', 'Cantidad', 'Precio unitario', 'Subtotal'], $rows, [
+        $response = $this->exporter->download('pdf', 'pedido-'.$order->id, ['Producto', 'Cantidad', 'Precio unitario', 'Subtotal'], $rows, [
             'brand' => 'TECHNOLOGY CELL',
             'company' => 'CELL SAC — Technology CELL',
-            'title' => 'DETALLE DEL PEDIDO #'.$order->id,
-            'subtitle' => 'Comprobante de compra y seguimiento.',
+            'title' => 'DETALLE DEL PEDIDO '.$order->numeroPublico(),
+            'subtitle' => 'Resumen de compra y datos para el seguimiento.',
             'module' => 'Comercio',
             'report_name' => 'Detalle del pedido',
             'generated_by' => $customer,
             'scope' => 'Correo: '.$email,
             'observations' => [
                 'Fecha: '.($order->creado_en?->format('d/m/Y H:i') ?? 'No disponible'),
-                'Código de seguimiento: '.$trackingCode,
+                'Número para rastrear el pedido: '.$order->numeroPublico(),
+                'Correo para rastrear el pedido: '.$email,
+                'Código interno de envío: '.($shipping?->codigo ?: 'Por asignar'),
+                'Guía del transportista: '.($shipping?->numero_seguimiento ?: 'Por asignar'),
                 'Dirección de entrega: '.($address['direccion'] ?? 'Por coordinar'),
+                'Ubicación: '.($ubicacion ?: 'Por confirmar'),
                 'Referencia: '.($address['referencia'] ?? 'Sin referencia'),
                 'Estado: '.$order->estado,
             ],
             'summary_row' => ['TOTAL', '', '', 'S/ '.number_format((float) $order->total, 2)],
             'orientation' => 'portrait',
         ]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     /**

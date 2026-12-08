@@ -21,7 +21,14 @@ final class ActualizarEstadoEnvioPedidoRequest extends FormRequest
     // Comprueba si el usuario actual tiene autorizacion para enviar esta solicitud.
     public function authorize(): bool
     {
-        return $this->user() !== null && app(ServicioAutorizacion::class)->allows($this->user(), 'gestion.inventario.ajustar');
+        return $this->user() !== null && app(ServicioAutorizacion::class)->allows($this->user(), $this->permisoEdicion());
+    }
+
+    public function permisoEdicion(): string
+    {
+        return $this->routeIs('management.orders.shipment.status.update')
+            ? 'gestion.pedidos.actualizar'
+            : 'gestion.inventario.ajustar';
     }
 
     /**
@@ -41,6 +48,7 @@ final class ActualizarEstadoEnvioPedidoRequest extends FormRequest
             'identificador_externo' => ['nullable', 'string', 'max:160', 'regex:/\A[A-Za-z0-9._:-]+\z/'],
             // Valida el campo 'ocurrido_en' con las reglas definidas en la instruccion siguiente.
             'ocurrido_en' => ['nullable', 'date'],
+            'constancia_entrega' => ['required_if:estado,entregado', 'nullable', 'string', 'min:5', 'max:160'],
         ];
     }
 }

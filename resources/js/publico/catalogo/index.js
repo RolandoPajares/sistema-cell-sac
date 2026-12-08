@@ -11,7 +11,7 @@ import { get } from "../../nucleo/http.js";
     const plantilla = document.querySelector("#catalog-product-template");
     const formatoPrecio = (valor) =>
         `S/ ${Number(valor).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-   
+
     // Valida destinos recibidos desde la API antes de asignarlos a href o src.
     const urlSegura = (valor, permitirExterna = false) => {
         try {

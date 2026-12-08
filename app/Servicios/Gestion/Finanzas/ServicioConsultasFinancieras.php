@@ -181,7 +181,7 @@ class ServicioConsultasFinancieras
                 ->where('activo', true)->where('tipo', 'Devolución')->where('estado', 'Resuelta')
                 ->whereNotNull('resolucion')->orderByDesc('id')->limit(100)->get(['id', 'codigo']),
             'cobros' => Pago::query()->where('empresa_id', $companyId)->where('sede_id', $siteId)
-                ->where('tipo', 'cobro')->whereNotIn('estado', ['pendiente', 'anulado'])
+                ->where('tipo', 'cobro')->whereNotIn('estado', ['pendiente', 'anulado', 'rechazado'])
                 ->whereDoesntHave('reembolso')->orderByDesc('id')->limit(100)->get(['id', 'codigo', 'importe', 'moneda']),
         ];
     }

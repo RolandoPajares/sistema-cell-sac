@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 final class EnvioPedido extends Model
 {
+    public const CAMPOS_DESTINO = ['direccion', 'referencia', 'departamento', 'provincia', 'distrito', 'telefono'];
+
     // Usa la tabla 'envios_pedidos' como origen de los registros de este modelo.
     protected $table = 'envios_pedidos';
 
@@ -53,6 +55,17 @@ final class EnvioPedido extends Model
     public function pedido(): BelongsTo
     {
         return $this->belongsTo(Pedido::class, 'pedido_id');
+    }
+
+    /** @return array<string, mixed> */
+    public function direccionOperativa(?Pedido $pedido): array
+    {
+        $campos = array_flip(self::CAMPOS_DESTINO);
+
+        return array_replace(
+            array_intersect_key($pedido?->direccion_entrega_snapshot ?? [], $campos),
+            array_intersect_key($this->destino_historico ?? [], $campos),
+        );
     }
 
     /**
