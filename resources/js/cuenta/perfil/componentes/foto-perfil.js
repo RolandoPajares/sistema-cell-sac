@@ -29,10 +29,33 @@ if (dialog && openButton) {
     });
 }
 
-// Evento: escucha el evento change y ejecuta la funcion asociada cuando ocurre.
-photoInput?.addEventListener('change', () => {
-    // Condicional: evalua "photoInput.files?.length > 0" para decidir si ejecuta el bloque siguiente.
-    if (photoInput.files?.length > 0) {
-        photoInput.form?.requestSubmit();
-    }
-});
+if (photoInput) {
+    const photoForm = photoInput.form;
+    const submit = photoForm.querySelector('[data-profile-photo-submit]');
+    const photoError = photoForm.querySelector('[data-profile-photo-error]');
+    const photoName = photoForm.querySelector('[data-profile-photo-name]');
+    const formatos = ['image/jpeg', 'image/png', 'image/webp'];
+
+    submit.disabled = !photoInput.files.length;
+    photoInput.addEventListener('change', () => {
+        const archivo = photoInput.files[0];
+        let error = '';
+        if (archivo?.type && !formatos.includes(archivo.type)) {
+            error = 'Selecciona una imagen JPG, PNG o WebP.';
+        } else if (archivo?.size > 2 * 1024 * 1024) {
+            error = 'La fotografía puede pesar hasta 2 MB.';
+        }
+
+        photoInput.setCustomValidity(error);
+        photoInput.setAttribute('aria-invalid', String(Boolean(error)));
+        photoError.textContent = error;
+        photoError.hidden = !error;
+        photoName.textContent = archivo?.name ?? '';
+        submit.disabled = !archivo || Boolean(error);
+    });
+
+    photoForm.addEventListener('submit', () => {
+        submit.disabled = true;
+        submit.textContent = 'Guardando…';
+    });
+}

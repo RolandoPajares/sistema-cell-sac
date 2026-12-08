@@ -37,35 +37,44 @@
                 @csrf
                 <div class="contacto-dos-campos">
                     <div class="form-group">
-                        <label for="contact-name">Nombre</label>
+                        <label for="contact-name">Nombres y apellidos</label>
                         <div class="contacto-campo">
                             <i class="bi bi-person"></i>
                             <input
                                 id="contact-name"
                                 name="nombre"
                                 class="input"
-                                value="{{ old('nombre', auth()->user()?->nombre) }}"
+                                value="{{ is_string(old('nombre')) ? old('nombre') : $contactDefaults['nombre'] }}"
+                                @error('nombre') aria-invalid="true" aria-describedby="contact-name-error" @enderror
                                 required
                                 maxlength="120"
-                                placeholder="Tu nombre completo"
+                                pattern="{{ \App\Rules\NombreCompleto::PATRON }}"
+                                title="{{ \App\Rules\NombreCompleto::MENSAJE }}"
+                                autocomplete="name"
+                                placeholder="Ej. María Pérez"
                             >
                         </div>
+                        @error('nombre') <span id="contact-name-error" class="text-danger">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="form-group">
-                        <label for="contact-email">Correo o teléfono</label>
+                        <label for="contact-email">Correo o celular</label>
                         <div class="contacto-campo">
                             <i class="bi bi-envelope"></i>
                             <input
                                 id="contact-email"
                                 name="contacto"
                                 class="input"
-                                value="{{ old('contacto', auth()->user()?->correo) }}"
+                                value="{{ is_string(old('contacto')) ? old('contacto') : $contactDefaults['contacto'] }}"
+                                @error('contacto') aria-invalid="true" aria-describedby="contact-email-error" @enderror
                                 required
                                 maxlength="160"
+                                pattern="(?:[^.\s@]+(?:\.[^.\s@]+)*@[^.\s@]+(?:\.[^.\s@]+)+|{{ \App\Rules\CelularPeruano::PATRON }})"
+                                title="Escribe un correo válido o un celular de 9 dígitos que empiece en 9."
                                 placeholder="ejemplo@correo.com o 9XX XXX XXX"
                             >
                         </div>
+                        @error('contacto') <span id="contact-email-error" class="text-danger">{{ $message }}</span> @enderror
                     </div>
                 </div>
                 <div class="form-group">
@@ -76,11 +85,13 @@
                             id="contact-message"
                             name="mensaje"
                             rows="5"
+                            @error('mensaje') aria-invalid="true" aria-describedby="contact-message-error" @enderror
                             required
                             maxlength="2000"
                             placeholder="Ej.: ¿Tienen disponible el Samsung Galaxy A55 en color azul?"
-                        >{{ old('mensaje') }}</textarea>
+                        >{{ is_string(old('mensaje')) ? old('mensaje') : '' }}</textarea>
                     </div>
+                    @error('mensaje') <span id="contact-message-error" class="text-danger">{{ $message }}</span> @enderror
                 </div>
 
                 <div class="contacto-enviar">

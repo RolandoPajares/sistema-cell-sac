@@ -113,12 +113,58 @@ it('applies a valid coupon once and records the discounted total', function () {
         'activo' => true,
     ]);
 
-    $this->actingAs($user)->withSession(['cart' => [$product->id => 1], 'coupon_code' => $coupon->codigo, 'checkout_token' => $checkoutToken])
-        ->post(route('checkout'), ['checkout_token' => $checkoutToken])
+    $this->actingAs($user)->withSession(['cart' => [$product->id => 1], 'checkout_token' => $checkoutToken])
+        ->from(route('cart.index'))
+        ->post(route('cart.coupon'), ['codigo' => 'sale10'])
+        ->assertRedirect(route('cart.index'))
+        ->assertSessionHas('coupon_code', 'SALE10');
+
+    $this->get(route('cart.index'))->assertOk()
+        ->assertSee('data-cart-discount>- S/ 10.00', false)
+        ->assertSee('data-cart-grand-total>S/ 90.00', false);
+    $this->patchJson(route('cart.update', $product), ['cantidad' => 2])->assertOk()
+        ->assertJson(['cart_total' => 200, 'cart_discount' => 20, 'cart_grand_total' => 180]);
+    $this->patchJson(route('cart.update', $product), ['cantidad' => 1])->assertOk();
+    $this->get(route('checkout.form'))->assertOk()
+        ->assertSee('data-checkout-total>S/ 90.00', false);
+    expect((int) $coupon->fresh()->usos)->toBe(0);
+
+    $this->post(route('checkout'), ['checkout_token' => $checkoutToken])
         ->assertRedirect();
 
     $this->assertDatabaseHas('pedidos', ['subtotal' => 100, 'descuento' => 10, 'total' => 90, 'cupon_id' => $coupon->id]);
     expect((int) $coupon->fresh()->usos)->toBe(1);
+});
+
+it('rechaza un cupón por debajo del mínimo y permite retirarlo sin consumirlo', function (): void {
+    $user = SpanishAccessFixture::user('cliente_minorista');
+    $alcance = SpanishAccessFixture::organization();
+    $product = productForCellSac(['precio' => 100, 'existencias' => 3]);
+    $checkoutToken = bin2hex(random_bytes(32));
+    $cupon = Cupon::create([
+        'empresa_id' => $alcance['empresa_id'],
+        'codigo' => 'MINIMO150',
+        'tipo_descuento' => 'porcentaje',
+        'valor' => 10,
+        'minimo_compra' => 150,
+        'usos' => 0,
+        'inicia_en' => now()->subHour(),
+        'finaliza_en' => now()->addDay(),
+        'activo' => true,
+    ]);
+
+    $this->actingAs($user)->withSession(['cart' => [$product->id => 2], 'checkout_token' => $checkoutToken])
+        ->from(route('cart.index'))
+        ->post(route('cart.coupon'), ['codigo' => $cupon->codigo])
+        ->assertSessionHas('coupon_code', $cupon->codigo);
+    $this->patchJson(route('cart.update', $product), ['cantidad' => 1])->assertOk()
+        ->assertJson(['cart_total' => 100, 'cart_discount' => 0, 'cart_grand_total' => 100, 'cart_coupon_error' => 'El pedido no alcanza el mínimo del cupón.']);
+    $this->get(route('checkout.form'))->assertOk()->assertSee('Revisar el cupón en el carrito');
+    $this->postJson(route('checkout'), ['checkout_token' => $checkoutToken])->assertUnprocessable()->assertJsonValidationErrors('codigo');
+    expect(Pedido::count())->toBe(0)->and((int) $cupon->fresh()->usos)->toBe(0);
+
+    $this->from(route('cart.index'))->post(route('cart.coupon'), ['accion' => 'quitar'])
+        ->assertRedirect(route('cart.index'))->assertSessionMissing('coupon_code');
 });
 
 it('returns an error when a public coupon does not exist', function () {

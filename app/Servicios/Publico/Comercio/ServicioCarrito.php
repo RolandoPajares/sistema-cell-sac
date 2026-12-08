@@ -4,6 +4,16 @@ namespace App\Servicios\Publico\Comercio;
 
 final class ServicioCarrito
 {
+    public const MAX_CANTIDAD = 100;
+
+    /**
+     * @param  array<int|string, mixed>  $carrito
+     */
+    public function contarUnidades(array $carrito): int
+    {
+        return array_sum(array_column($this->normalizar($carrito), 'cantidad'));
+    }
+
     /**
      * Normaliza las líneas del carrito a la estructura que consumen checkout y ventas.
      *

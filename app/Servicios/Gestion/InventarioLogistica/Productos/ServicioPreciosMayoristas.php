@@ -241,6 +241,25 @@ class ServicioPreciosMayoristas
             ->orderByDesc('vigente_desde')->orderByDesc('id')->first();
     }
 
+    /**
+     * @param  Collection<int, Producto>  $productos
+     * @return Collection<int, string>
+     */
+    public function preciosCotizables(Collection $productos): Collection
+    {
+        $precios = collect();
+
+        foreach ($productos->groupBy('empresa_id') as $empresaId => $catalogo) {
+            $vigentes = $this->preciosVigentes((int) $empresaId, $catalogo->pluck('id')->all());
+
+            foreach ($catalogo as $producto) {
+                $precios->put($producto->id, (string) ($vigentes->get($producto->id)?->precio ?? $producto->effective_price));
+            }
+        }
+
+        return $precios;
+    }
+
     /** @param array<int, int> $productosIds
      * @return Collection<int, PrecioMayorista>
      */

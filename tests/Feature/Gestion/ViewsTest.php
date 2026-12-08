@@ -117,11 +117,13 @@ it('rejects a quotation that mixes a customer company with another company produ
     $productoAjeno = Producto::factory()->create(['empresa_id' => $otraEmpresaId]);
 
     $this->actingAs($admin)
+        ->from(route('management.quotations'))
         ->post(route('quotations.store'), [
             'cliente_id' => $customer->id,
             'items' => [['producto_id' => $productoAjeno->id, 'cantidad' => 1]],
         ])
-        ->assertUnprocessable();
+        ->assertRedirect(route('management.quotations'))
+        ->assertSessionHasErrors('items.0.producto_id');
 
     expect(DB::table('cotizaciones')->where('cliente_id', $customer->id)->count())->toBe(0);
 });
@@ -249,10 +251,12 @@ it('downloads a real quotation PDF and records a manually confirmed email send o
         ->and(DB::table('registros_auditoria')->where('accion', 'cotizacion.envio_manual_registrado')->where('entidad_id', $quotation->id)->count())->toBe(1);
 });
 
-it('converts an approved quotation to a draft and confirms its inventory movement once', function () {
+it('converts an approved quotation to a draft with a customer-owned order and confirms its inventory movement once', function () {
     $admin = SpanishAccessFixture::user('administrador');
+    $owner = SpanishAccessFixture::user('cliente_mayorista');
     $scope = SpanishAccessFixture::organization();
     $customer = Cliente::create([
+        'usuario_id' => $owner->id,
         'tipo' => 'mayorista',
         'documento' => 'RUC-900005',
         'nombre_contacto' => 'Cliente de conversion',
@@ -289,6 +293,8 @@ it('converts an approved quotation to a draft and confirms its inventory movemen
     $pedidoId = (int) $venta->pedido_id;
     expect($quotation->fresh()->estado)->toBe('Convertida')
         ->and($venta->estado)->toBe('borrador')
+        ->and((int) $venta->usuario_id)->toBe($admin->id)
+        ->and((int) DB::table('pedidos')->where('id', $pedidoId)->value('usuario_id'))->toBe($owner->id)
         ->and(DB::table('pedidos')->where('id', $pedidoId)->value('estado'))->toBe('Pendiente')
         ->and(DB::table('pedidos')->where('id', $pedidoId)->value('canal'))->toBe('presencial')
         ->and(DB::table('pedidos')->where('id', $pedidoId)->value('tipo_venta'))->toBe('fisica')
@@ -303,6 +309,10 @@ it('converts an approved quotation to a draft and confirms its inventory movemen
         ->and(DB::table('movimientos_inventario')->where('documento_tipo', 'venta')->where('documento_id', (string) $venta->id)->where('tipo_movimiento', 'salida')->count())->toBe(1)
         ->and(DB::table('registros_auditoria')->where('accion', 'cotizacion.convertida_en_venta_borrador')->where('entidad_id', $quotation->id)->count())->toBe(1)
         ->and(DB::table('registros_auditoria')->where('accion', 'venta.confirmada_desde_cotizacion')->where('entidad_id', $venta->id)->count())->toBe(1);
+
+    $this->actingAs($owner)->get(route('orders.index'))
+        ->assertOk()->assertViewHas('orders', fn ($orders): bool => $orders->getCollection()->sole()->id === $pedidoId);
+    $this->get(route('orders.show', $pedidoId))->assertOk();
 });
 
 it('associates available serialized devices to a sale exactly once during confirmation', function () {

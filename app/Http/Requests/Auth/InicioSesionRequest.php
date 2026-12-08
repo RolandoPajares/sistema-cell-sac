@@ -34,7 +34,7 @@ class InicioSesionRequest extends FormRequest
             // Valida el campo 'correo' con las reglas definidas en la instruccion siguiente.
             'correo' => ['required', 'email', 'max:160'],
             // Valida el campo 'password' con las reglas definidas en la instruccion siguiente.
-            'password' => ['required', 'string'],
+            'password' => ['required', 'string', 'max:4096'],
             // Valida el campo 'remember' con las reglas definidas en la instruccion siguiente.
             'remember' => ['sometimes', 'boolean'],
         ];

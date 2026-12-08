@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Gestion\InventarioLogistica\EnviosEntregas;
 
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Gestion\InventarioLogistica\EnviosEntregas\ServicioEnviosPedidos;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -41,14 +42,22 @@ final class ActualizarEstadoEnvioPedidoRequest extends FormRequest
     {
         return [
             // Valida el campo 'estado' con las reglas definidas en la instruccion siguiente.
-            'estado' => ['required', Rule::in(['pendiente', 'preparando', 'despachado', 'en_transito', 'entregado', 'incidencia', 'cancelado'])],
+            'estado' => ['required', Rule::in(ServicioEnviosPedidos::estados())],
             // Valida el campo 'descripcion' con las reglas definidas en la instruccion siguiente.
-            'descripcion' => ['nullable', 'string', 'max:500'],
+            'descripcion' => ['required_if:estado,incidencia', 'nullable', 'string', 'max:500'],
             // Valida el campo 'identificador_externo' con las reglas definidas en la instruccion siguiente.
             'identificador_externo' => ['nullable', 'string', 'max:160', 'regex:/\A[A-Za-z0-9._:-]+\z/'],
             // Valida el campo 'ocurrido_en' con las reglas definidas en la instruccion siguiente.
-            'ocurrido_en' => ['nullable', 'date'],
+            'ocurrido_en' => ['nullable', 'date', 'before_or_equal:now'],
             'constancia_entrega' => ['required_if:estado,entregado', 'nullable', 'string', 'min:5', 'max:160'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'descripcion.required_if' => 'Describe qué ocurrió para registrar la incidencia.',
+            'ocurrido_en.before_or_equal' => 'La fecha del movimiento no puede estar en el futuro.',
         ];
     }
 }

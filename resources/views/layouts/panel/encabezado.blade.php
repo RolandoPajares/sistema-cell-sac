@@ -6,19 +6,26 @@
     <button class="icon-btn admin-menu-toggle" type="button" aria-label="Abrir menú del panel" aria-controls="adminSidebar" aria-expanded="false" data-admin-sidebar-toggle>
         <i class="bi bi-list"></i>
     </button>
-    <label class="admin-global-search">
-        <i class="bi bi-search" aria-hidden="true"></i>
-        <input type="search" data-admin-global-search placeholder="Buscar productos, clientes, campañas..." aria-label="Buscar productos, clientes o campañas">
-    </label>
+    @if ($panelIsAdministrator)
+        <label class="admin-global-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" data-admin-global-search placeholder="Buscar productos, clientes, campañas..." aria-label="Buscar productos, clientes o campañas">
+        </label>
+    @else
+        <form class="admin-global-search" method="get" action="{{ route('catalog.index') }}" role="search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" name="q" maxlength="160" placeholder="Buscar en el catálogo" aria-label="Buscar productos en el catálogo">
+        </form>
+    @endif
     <a class="admin-ai-button" href="{{ route('assistant.private') }}" aria-label="Asistente IA"><i class="bi bi-stars" aria-hidden="true"></i><span>Asistente IA</span></a>
 {{-- vista parcial reutilizada con los datos necesarios para este bloque. --}}
     @include('layouts.panel.notificaciones')
-    <button class="admin-topbar-icon" type="button" aria-label="Ayuda"><i class="bi bi-question-circle" aria-hidden="true"></i></button>
+    <a class="admin-topbar-icon" href="{{ route('pages.faq') }}" aria-label="Ayuda"><i class="bi bi-question-circle" aria-hidden="true"></i></a>
     <details class="admin-user-menu">
         <summary class="admin-user" aria-label="Abrir menú de usuario">
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
-            @if ($panelUser?->foto_perfil)
-                <img class="admin-avatar admin-avatar--photo" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($panelUser->foto_perfil) }}" alt="">
+            @if ($panelPhotoUrl = $panelUser?->urlFotografia())
+                <img class="admin-avatar admin-avatar--photo" src="{{ $panelPhotoUrl }}" alt="">
 {{-- alternativa del condicional cuando la condicion anterior no se cumple. --}}
             @else
                 <span class="admin-avatar">{{ $panelUserInitials }}</span>

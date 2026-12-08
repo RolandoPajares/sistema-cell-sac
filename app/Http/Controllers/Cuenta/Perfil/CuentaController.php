@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Servicios\Compartidos\Paneles\ServicioPaneles;
 use App\Servicios\Cuenta\Perfil\ServicioPerfil;
+use App\Servicios\Publico\Comercio\ServicioCarrito;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 /**
@@ -33,7 +33,7 @@ class CuentaController extends Controller
      * @param  mixed  $request  Parámetro recibido por la operación.
      * @return View Resultado de la operación.
      */
-    public function dashboard(Request $request): View|RedirectResponse
+    public function dashboard(Request $request, ServicioCarrito $carrito): View|RedirectResponse
     {
         // Obtiene en $user la informacion de la solicitud o del usuario actual.
         $user = $request->user();
@@ -48,7 +48,7 @@ class CuentaController extends Controller
         // Devuelve la vista 'paneles.dashboard' con los datos preparados por este controlador.
         return view('paneles.dashboard', $this->panelService->roleDashboard(
             $user,
-            (array) $request->session()->get('cart', []),
+            $carrito->contarUnidades((array) $request->session()->get('cart', [])),
         ));
     }
 
@@ -88,7 +88,9 @@ class CuentaController extends Controller
         // Guarda en $customer el resultado necesario para continuar esta operacion.
         $customer = $user->customer;
         // Agrupa en $profileValues los datos que se utilizaran en la siguiente operacion.
-        $profileValues = [$user->nombre, $user->correo, $profile?->telefono, $profile?->documento, $user->foto_perfil, $preferences['idioma'] ?? null, ...array_values($dynamicValues)];
+        $photoUrl = $user->urlFotografia();
+        $direccionEntrega = $user->direccionEntrega();
+        $profileValues = [$user->nombre, $user->correo, $profile?->telefono, $profile?->documento, $photoUrl, $preferences['idioma'] ?? null, ...array_values($dynamicValues)];
         // Guarda en $initials el resultado necesario para continuar esta operacion.
         $initials = mb_strtoupper(collect(preg_split('/\s+/', trim((string) $user->nombre)) ?: [])
             ->map(static fn (string $part): string => mb_substr($part, 0, 1))
@@ -112,7 +114,8 @@ class CuentaController extends Controller
             'phone' => $profile?->telefono ?: 'No registrado',
             'document' => $profile?->documento ?: 'No registrado',
             'primarySite' => $perfil->sedePrincipalPara($user) ?: 'No registrada',
-            'photoUrl' => $user->foto_perfil ? Storage::disk('public')->url($user->foto_perfil) : null,
+            'photoUrl' => $photoUrl,
+            'direccionEntrega' => $direccionEntrega,
             'avatarRoute' => 'management.account.avatar',
             'avatarDeleteRoute' => 'management.account.avatar.delete',
             'securityRoute' => 'management.account.security',

@@ -183,7 +183,7 @@ class InventarioController extends Controller
     public function adjustLegacy(AjustarInventarioRequest $request): RedirectResponse
     {
         // Guarda en $product el resultado necesario para continuar esta operacion.
-        $product = Producto::findOrFail((int) $request->input('producto_id'));
+        $product = Producto::findOrFail((int) $request->validated('producto_id'));
 
         return $this->adjust($request, $product);
     }

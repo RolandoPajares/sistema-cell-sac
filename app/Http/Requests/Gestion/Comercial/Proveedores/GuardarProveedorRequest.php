@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Gestion\Comercial\Proveedores;
 
+use App\Rules\CelularPeruano;
+use App\Rules\NombreCompleto;
+use App\Rules\TelefonoComercial;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,18 +22,21 @@ class GuardarProveedorRequest extends FormRequest
     // Ajusta o limpia los datos recibidos antes de aplicar las reglas de validacion.
     protected function prepareForValidation(): void
     {
-        if (trim((string) $this->input('nombre')) !== '') {
+        if ($this->input('nombre') !== null) {
             return;
         }
 
-        $nombre = $this->input('tipo_persona') === 'juridica'
-            ? trim((string) $this->input('razon_social'))
-            : trim(implode(' ', array_filter([
-                trim((string) $this->input('nombres')),
-                trim((string) $this->input('apellidos')),
-            ])));
+        if ($this->input('tipo_persona') === 'juridica') {
+            $this->merge(['nombre' => $this->input('razon_social')]);
 
-        $this->merge(['nombre' => $nombre]);
+            return;
+        }
+
+        $nombres = $this->input('nombres');
+        $apellidos = $this->input('apellidos');
+        if (is_string($nombres) && filled($nombres) && is_string($apellidos) && filled($apellidos)) {
+            $this->merge(['nombre' => trim($nombres).' '.trim($apellidos)]);
+        }
     }
 
     /**
@@ -52,9 +58,11 @@ class GuardarProveedorRequest extends FormRequest
     // Define las reglas que validan todos los campos recibidos por este formulario.
     public function rules(): array
     {
+        $empresa = $this->input('tipo_persona') === 'juridica';
+
         return [
             // Valida el campo 'nombre' con las reglas definidas en la instruccion siguiente.
-            'nombre' => ['required', 'string', 'max:160'],
+            'nombre' => ['bail', 'required', 'string', 'max:160', Rule::when(! $empresa, [new NombreCompleto])],
             // Valida el campo 'tipo_persona' con las reglas definidas en la instruccion siguiente.
             'tipo_persona' => ['required', Rule::in(['natural', 'juridica'])],
             // Valida el campo 'tipo_documento' con las reglas definidas en la instruccion siguiente.
@@ -66,9 +74,9 @@ class GuardarProveedorRequest extends FormRequest
                 'regex:/^[0-9]+$/', Rule::unique('proveedores', 'ruc'),
             ],
             // Valida el campo 'correo' con las reglas definidas en la instruccion siguiente.
-            'correo' => ['required', 'email', 'max:160'],
+            'correo' => ['bail', 'required', 'string', 'max:160', 'email:filter'],
             // Valida el campo 'telefono' con las reglas definidas en la instruccion siguiente.
-            'telefono' => ['nullable', 'string', 'max:30'],
+            'telefono' => ['bail', 'nullable', 'string', 'max:30', $empresa ? new TelefonoComercial : new CelularPeruano],
             // Valida el campo 'ciudad' con las reglas definidas en la instruccion siguiente.
             'ciudad' => ['nullable', 'string', 'max:80'],
         ];

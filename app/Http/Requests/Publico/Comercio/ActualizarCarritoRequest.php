@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Publico\Comercio;
 
+use App\Servicios\Publico\Comercio\ServicioCarrito;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -30,6 +31,6 @@ class ActualizarCarritoRequest extends FormRequest
     // Define las reglas que validan todos los campos recibidos por este formulario.
     public function rules(): array
     {
-        return ['cantidad' => ['required', 'integer', 'min:0', 'max:100']];
+        return ['cantidad' => ['required', 'integer', 'min:0', 'max:'.ServicioCarrito::MAX_CANTIDAD]];
     }
 }

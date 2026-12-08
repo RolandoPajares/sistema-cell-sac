@@ -15,6 +15,8 @@ use Illuminate\Validation\Rule;
  */
 class GuardarProductoRequest extends FormRequest
 {
+    public const REGLAS_PRECIO = ['bail', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'];
+
     /**
      * Determina si la operación cumple las condiciones de autorización o validación.
      *
@@ -48,13 +50,13 @@ class GuardarProductoRequest extends FormRequest
             // Valida el campo 'categoria_id' con las reglas definidas en la instruccion siguiente.
             'categoria_id' => ['required', 'integer', Rule::exists('categorias', 'id')->where('empresa_id', $alcance['empresa_id'])],
             // Valida el campo 'precio' con las reglas definidas en la instruccion siguiente.
-            'precio' => ['required', 'numeric', 'min:0'],
+            'precio' => ['required', ...self::REGLAS_PRECIO],
             // Valida el campo 'precio_original' con las reglas definidas en la instruccion siguiente.
-            'precio_original' => ['nullable', 'numeric', 'min:0'],
+            'precio_original' => ['nullable', ...self::REGLAS_PRECIO],
             // Valida el campo 'existencias' con las reglas definidas en la instruccion siguiente.
             'existencias' => ['nullable', 'integer', 'min:0', 'max:4294967295'],
             // Valida el campo 'precio_oferta' con las reglas definidas en la instruccion siguiente.
-            'precio_oferta' => ['nullable', 'numeric', 'min:0', 'lte:precio'],
+            'precio_oferta' => ['nullable', ...self::REGLAS_PRECIO, 'lte:precio'],
             // Valida el campo 'url_imagen' con las reglas definidas en la instruccion siguiente.
             'url_imagen' => ['nullable', 'string', 'max:255'],
             // Valida el campo 'imagen' con las reglas definidas en la instruccion siguiente.

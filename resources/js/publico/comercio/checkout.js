@@ -42,23 +42,73 @@
         addSummaryRow('Correo', controlValue('correo') || document.querySelector('.checkout-identity-summary span')?.textContent?.trim() || 'Cuenta activa');
         addSummaryRow('Entrega', controlValue('direccion'));
         addSummaryRow('Distrito, provincia y departamento', ['distrito', 'provincia', 'departamento'].map(controlValue).filter(Boolean).join(', '));
-        addSummaryRow('Teléfono de entrega', controlValue('telefono'));
+        addSummaryRow('Celular de entrega', controlValue('telefono'));
         addSummaryRow('Referencia', controlValue('referencia'));
         addSummaryRow('Medio de pago', form.elements.namedItem('medio_pago_id')?.selectedOptions?.[0]?.textContent?.trim() || 'Pendiente de coordinación');
-        addSummaryRow('Total', document.querySelector('.cart-total strong')?.textContent?.trim() || '');
+        addSummaryRow('Total', document.querySelector('[data-checkout-total]')?.textContent?.trim() || '');
+    };
+
+    const showFieldError = (control, message) => {
+        const error = document.getElementById(control.getAttribute('aria-describedby'));
+        if (!error || !control.hasAttribute('data-checkout-format-error')) {
+            return false;
+        }
+
+        error.textContent = message;
+        error.hidden = !message;
+        if (message) {
+            control.setAttribute('aria-invalid', 'true');
+        } else {
+            control.removeAttribute('aria-invalid');
+        }
+
+        return true;
     };
 
     const validateStep = (step) => {
         const controls = [...step.querySelectorAll('input, select, textarea')];
-        const invalid = controls.find((control) => !control.checkValidity());
+        const invalid = controls.filter((control) => {
+            if (control instanceof HTMLInputElement && control.type !== 'hidden') {
+                const value = control.value.trim();
+                if (value !== control.value) {
+                    control.value = value;
+                }
+            }
+            const valid = control.checkValidity();
+            const { patternMismatch, typeMismatch, valueMissing } = control.validity;
+            const message = (valueMissing && control.dataset.checkoutRequiredError)
+                || ((patternMismatch || typeMismatch) && control.dataset.checkoutFormatError)
+                || control.validationMessage;
+            showFieldError(control, valid ? '' : message);
+            return !valid;
+        })[0];
 
         if (invalid) {
-            invalid.reportValidity();
+            if (invalid.dataset.checkoutFormatError) {
+                invalid.focus();
+            } else {
+                invalid.reportValidity();
+            }
             return false;
         }
 
         return true;
     };
+
+    form.addEventListener('input', (event) => {
+        if (event.target.matches('[data-checkout-format-error]') && event.target.validity.valid) {
+            showFieldError(event.target, '');
+        }
+    });
+
+    form.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement) || currentStep >= steps.length - 1) {
+            return;
+        }
+
+        event.preventDefault();
+        actions[currentStep]?.querySelector('[data-checkout-next]')?.click();
+    });
 
     const showStep = (index) => {
         currentStep = Math.min(Math.max(index, 0), steps.length - 1);
@@ -73,6 +123,11 @@
         progressItems.forEach((item, itemIndex) => {
             item.classList.toggle('is-active', itemIndex <= currentStep);
             item.classList.toggle('is-current', itemIndex === currentStep);
+            if (itemIndex === currentStep) {
+                item.setAttribute('aria-current', 'step');
+            } else {
+                item.removeAttribute('aria-current');
+            }
         });
 
         if (currentName === 'confirmation') {
@@ -99,4 +154,5 @@
     });
 
     showStep(Number(form.dataset.checkoutInitialStep) || 0);
+    steps[currentStep]?.querySelector('[aria-invalid="true"]')?.focus();
 })();

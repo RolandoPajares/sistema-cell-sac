@@ -22,15 +22,17 @@ final class AgregarEncabezadosSeguridad
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
-        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        if (! $response->headers->has('Referrer-Policy')) {
+            $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        }
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
         $response->headers->set('X-Download-Options', 'noopen');
-        $response->headers->set('X-Robots-Tag', 'noindex, follow');
+        $indexable = $request->routeIs('home', 'catalog.show', 'catalog.category', 'pages.about', 'pages.contact', 'pages.claims', 'pages.privacy', 'pages.terms', 'pages.faq')
+            || ($request->routeIs('catalog.index') && $request->query->all() === []);
 
-        if ($request->routeIs('home', 'catalog.show', 'catalog.category', 'pages.about', 'pages.contact', 'pages.claims', 'pages.privacy', 'pages.terms', 'pages.faq')
-            || ($request->routeIs('catalog.index') && $request->query->all() === [])) {
-            $response->headers->remove('X-Robots-Tag');
+        if (! $indexable && ! $response->headers->has('X-Robots-Tag')) {
+            $response->headers->set('X-Robots-Tag', 'noindex, follow');
         }
 
         $contentSecurityPolicy = (string) config('security.content_security_policy', '');

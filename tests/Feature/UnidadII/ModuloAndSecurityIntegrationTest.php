@@ -178,6 +178,22 @@ it('mantiene la consulta y las operaciones de categorías dentro de la empresa a
         ->assertNotFound();
 });
 
+it('rechaza datos personales inválidos de clientes y proveedores naturales', function (): void {
+    $administrador = SpanishAccessFixture::user('administrador');
+    $datosContacto = ['correo' => 'personal@correo', 'telefono' => '9876543210'];
+
+    $this->actingAs($administrador)->postJson(route('management.customers.store'), $datosContacto + [
+        'tipo' => 'minorista', 'tipo_documento' => 'dni', 'documento' => '12345678', 'nombre_contacto' => '3455',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['nombre_contacto', 'correo', 'telefono']);
+
+    $this->postJson(route('management.suppliers.store'), $datosContacto + [
+        'tipo_persona' => 'natural', 'tipo_documento' => 'dni', 'ruc' => '12345678', 'nombre' => '3455',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['nombre', 'correo', 'telefono']);
+
+    $this->assertDatabaseMissing('clientes', ['documento' => '12345678']);
+    $this->assertDatabaseMissing('proveedores', ['ruc' => '12345678']);
+});
+
 it('completes the administrator client lifecycle', function (): void {
     $administrator = SpanishAccessFixture::user('administrador');
 

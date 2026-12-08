@@ -17,7 +17,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -54,53 +56,59 @@ class PaginaController extends Controller
     /**
      * Ejecuta la operación contact definida por la clase PaginaController.
      *
-     * @return View Resultado de la operación.
+     * @return Response Resultado de la operación.
      */
-    public function contact(Request $request): View
+    public function contact(Request $request): Response
     {
         // Obtiene en $user la informacion de la solicitud o del usuario actual.
         $user = $request->user();
 
         // Devuelve la vista 'publico.paginas.contacto' con los datos preparados por este controlador.
-        return view('publico.paginas.contacto', [
+        return response()->view('publico.paginas.contacto', [
             'contactDefaults' => [
                 'nombre' => $user?->nombre,
                 'contacto' => $user?->correo,
             ],
             ...$this->metadatosPagina('Contacto | Technology Cell', 'Ponte en contacto con Technology Cell para recibir atención sobre productos, pedidos y servicios.', 'Contacto'),
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     /**
      * Muestra el libro de reclamaciones informativo de la tienda.
      */
-    public function claimsBook(Request $request): View
+    public function claimsBook(Request $request): Response
     {
         $user = $request->user();
         $customer = $user?->customer;
+        $tipoDocumento = strtoupper((string) $customer?->tipo_documento);
+        $documentoAdmitido = in_array($tipoDocumento, ['DNI', 'CE'], true);
 
-        return view('publico.paginas.libro-reclamaciones', [
+        return response()->view('publico.paginas.libro-reclamaciones', [
+            'reclamacionesDisponibles' => $this->servicioLibroReclamaciones->disponible(),
             'claimsDefaults' => [
                 'nombre' => $user?->nombre,
-                'documento' => $customer?->documento,
+                'tipo_documento' => $documentoAdmitido ? $tipoDocumento : 'DNI',
+                'documento' => $documentoAdmitido ? $customer->documento : null,
                 'domicilio' => null,
                 'telefono' => $customer?->telefono,
                 'correo' => $user?->correo ?? $customer?->correo,
             ],
             'claimConfirmation' => $request->session()->get('reclamacion_constancia'),
             ...$this->metadatosPagina('Libro de reclamaciones | Technology Cell', 'Registra una queja o reclamo y recibe una constancia imprimible.', 'Libro de reclamaciones'),
-        ]);
+        ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
     public function storeClaim(GuardarReclamacionRequest $request): RedirectResponse
     {
+        abort_unless($this->servicioLibroReclamaciones->disponible(), 503, 'El registro de reclamaciones no está disponible en este momento.');
+
         $reclamacion = $this->servicioLibroReclamaciones->registrar($request->validated(), $request->user()?->customer?->id);
         if ($reclamacion->correo_confirmacion_solicitado) {
             try {
                 Mail::to($reclamacion->correo_electronico)->send(new ConfirmacionReclamacion($reclamacion));
                 $reclamacion->update(['correo_confirmacion_enviado' => true]);
             } catch (\Throwable $exception) {
-                report($exception);
+                Log::warning('No se pudo enviar el acuse de reclamación.', ['excepcion' => $exception::class]);
             }
         }
 
@@ -112,11 +120,16 @@ class PaginaController extends Controller
         ]);
     }
 
-    public function claimReceipt(string $codigo, string $token): View
+    public function claimReceipt(string $codigo, string $token): Response
     {
+        abort_unless(Schema::hasTable('reclamaciones'), 404);
+
         $reclamacion = Reclamacion::query()->where('codigo', $codigo)->where('token_acceso_publico', $token)->firstOrFail();
 
-        return view('publico.paginas.reclamacion-constancia', compact('reclamacion'));
+        return response()->view('publico.paginas.reclamacion-constancia', compact('reclamacion'))
+            ->header('Cache-Control', 'private, no-store')
+            ->header('Referrer-Policy', 'no-referrer')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     /**

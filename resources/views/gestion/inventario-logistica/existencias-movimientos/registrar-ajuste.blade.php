@@ -25,7 +25,7 @@
 
         <label class="admin-form-group">
             <span>Cantidad</span>
-            <input type="number" name="cantidad" min="0" required>
+            <input type="number" name="cantidad" min="0" max="{{ \App\Servicios\Gestion\InventarioLogistica\ServicioInventario::MAX_EXISTENCIAS_PRODUCTO }}" required>
         </label>
 
         <label class="admin-form-group is-full">

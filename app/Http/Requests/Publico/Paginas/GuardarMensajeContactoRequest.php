@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Publico\Paginas;
 
+use App\Rules\CelularPeruano;
+use App\Rules\NombreCompleto;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -32,11 +35,23 @@ class GuardarMensajeContactoRequest extends FormRequest
     {
         return [
             // Valida el campo 'nombre' con las reglas definidas en la instruccion siguiente.
-            'nombre' => ['required', 'string', 'max:120'],
+            'nombre' => ['bail', 'required', 'string', 'max:120', new NombreCompleto],
             // Valida el campo 'contacto' con las reglas definidas en la instruccion siguiente.
-            'contacto' => ['required', 'string', 'max:160'],
+            'contacto' => [
+                'bail', 'required', 'string', 'max:160',
+                function (string $attribute, string $contacto, Closure $fail): void {
+                    if (! CelularPeruano::esValido($contacto) && filter_var($contacto, FILTER_VALIDATE_EMAIL) === false) {
+                        $fail('Escribe un correo electrónico válido o un celular peruano de 9 dígitos que empiece en 9.');
+                    }
+                },
+            ],
             // Valida el campo 'mensaje' con las reglas definidas en la instruccion siguiente.
-            'mensaje' => ['required', 'string', 'max:5000'],
+            'mensaje' => ['required', 'string', 'max:2000'],
         ];
+    }
+
+    public function attributes(): array
+    {
+        return ['nombre' => 'nombre', 'contacto' => 'correo o teléfono', 'mensaje' => 'mensaje'];
     }
 }

@@ -3,6 +3,8 @@
 .agents
 .codex
 .ai
+.backups
+database/schema_originales_*
 .env
 .env.*
 !.env.railway.example

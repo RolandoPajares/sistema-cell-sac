@@ -9,6 +9,9 @@ use App\Http\Requests\Gestion\Comercial\Clientes\ImportarClientesRequest;
 use App\Models\Clientes\Cliente;
 use App\Models\Comercio\Pedido;
 use App\Models\User;
+use App\Rules\CelularPeruano;
+use App\Rules\NombreCompleto;
+use App\Rules\TelefonoComercial;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Exportacion\ExportadorTabular;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
@@ -19,6 +22,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -277,14 +281,15 @@ class ClienteController extends Controller
                 // Guarda en $row el resultado necesario para continuar esta operacion.
                 $row = array_pad(array_slice($values, 0, count($requiredHeaders)), count($requiredHeaders), null);
                 $payload = array_combine($requiredHeaders, array_map(static fn ($value): string => trim((string) $value), $row));
+                $empresa = filled($payload['razon_social']);
                 // Guarda en $validator el resultado necesario para continuar esta operacion.
                 $validator = Validator::make($payload, [
                     'tipo' => ['required', 'in:minorista,mayorista'],
                     'documento' => ['required', 'string', 'max:20'],
                     'razon_social' => ['nullable', 'string', 'max:160'],
-                    'nombre_contacto' => ['required', 'string', 'max:160'],
-                    'correo' => ['required', 'email', 'max:160'],
-                    'telefono' => ['nullable', 'string', 'max:30'],
+                    'nombre_contacto' => ['bail', 'required', 'string', 'max:160', Rule::when(! $empresa, [new NombreCompleto])],
+                    'correo' => ['bail', 'required', 'string', 'max:160', 'email:filter'],
+                    'telefono' => ['bail', 'nullable', 'string', 'max:30', $empresa ? new TelefonoComercial : new CelularPeruano],
                     'ciudad' => ['nullable', 'string', 'max:80'],
                 ]);
                 // Detiene la solicitud si se cumple la validacion de seguridad indicada.
@@ -349,6 +354,41 @@ class ClienteController extends Controller
 
         // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
         return back()->with('status', 'Cliente actualizado.');
+    }
+
+    public function habilitarMayorista(Request $request, Cliente $customer, RegistradorAuditoria $audit): RedirectResponse
+    {
+        $usuario = $request->user();
+        abort_unless($usuario instanceof User, 403);
+        $this->autorizacion->assertAllowed($usuario, 'gestion.clientes.actualizar');
+
+        DB::transaction(function () use ($request, $customer, $usuario, $audit): void {
+            $cliente = $this->consultaClientesEnAlcance($usuario, 'gestion.clientes.actualizar')
+                ->whereKey($customer->getKey())->lockForUpdate()->firstOrFail();
+
+            abort_unless(
+                $cliente->tipo === 'mayorista'
+                    && $cliente->usuario_id !== null
+                    && $cliente->empresa()->where('activo', true)->exists()
+                    && strtolower((string) $cliente->tipo_documento) === 'ruc'
+                    && preg_match('/^[0-9]{11}$/D', (string) $cliente->documento) === 1,
+                409,
+                'La habilitación requiere un mayorista con cuenta asociada, empresa activa y RUC de 11 dígitos.',
+            );
+
+            if ($cliente->activo) {
+                return;
+            }
+
+            $cliente->update(['activo' => true]);
+            $audit->record(
+                $usuario->id, 'customer.wholesale_enabled', 'clientes', $cliente->id,
+                ['activo' => false], ['activo' => true], $request->ip(),
+                scope: ['empresa_id' => (int) $cliente->empresa_id],
+            );
+        }, 3);
+
+        return back()->with('status', 'Perfil mayorista habilitado. El cliente ya puede consultar precios y enviar cotizaciones.');
     }
 
     /**

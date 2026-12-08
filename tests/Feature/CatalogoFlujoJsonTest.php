@@ -6,6 +6,7 @@ use App\Models\Catalogo\Producto;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Tests\SpanishAccessFixture;
 
 it('entrega productos y facetas paginadas para el renderizado JSON', function (): void {
     $categoria = Categoria::factory()->create(['nombre' => 'Celulares']);
@@ -37,6 +38,19 @@ it('aísla favoritos y reseñas por identidad autenticada incluso con identifica
     $this->actingAs($segundo)->postJson(route('catalog.review.store', $producto), ['valoracion' => 2, 'usuario_id' => $primero->id])->assertOk();
     $this->actingAs($primero)->postJson(route('catalog.review.store', $producto), ['valoracion' => 4, 'usuario_id' => $segundo->id])->assertOk();
     expect(DB::table('productos_resenas')->where('producto_id', $producto->id)->orderBy('usuario_id')->pluck('valoracion')->all())->toBe([4, 2]);
+});
+
+it('oculta productos de una tienda desactivada también en el detalle y las acciones', function (): void {
+    $empresaId = SpanishAccessFixture::organization()['empresa_id'];
+    $producto = Producto::factory()->create(['empresa_id' => $empresaId, 'activo' => true]);
+    $usuario = User::factory()->create();
+    DB::table('empresas')->where('id', $empresaId)->update(['activo' => false]);
+
+    $this->get(route('catalog.show', $producto))->assertNotFound();
+    $this->postJson(route('cart.add', $producto), ['cantidad' => 1])->assertNotFound();
+    $this->actingAs($usuario)->postJson(route('catalog.favorite', $producto))->assertNotFound();
+    $this->postJson(route('catalog.review.store', $producto), ['valoracion' => 5])->assertNotFound();
+    $this->assertDatabaseCount('productos_favoritos', 0)->assertDatabaseCount('productos_resenas', 0);
 });
 
 it('rechaza reseñas JSON inválidas sin persistir cambios', function (): void {

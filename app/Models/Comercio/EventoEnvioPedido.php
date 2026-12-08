@@ -37,6 +37,23 @@ final class EventoEnvioPedido extends Model
         ];
     }
 
+    public function descripcionPublica(): string
+    {
+        if (in_array($this->descripcion, ['Datos del transportista actualizados.', 'Dirección confirmada por la tienda.', 'La tienda necesita confirmar los datos de entrega.'], true)) {
+            return $this->descripcion;
+        }
+
+        return match ($this->estado) {
+            'preparando' => 'El pedido está en preparación.',
+            'despachado' => 'La tienda despachó el pedido.',
+            'en_transito' => 'El envío está en camino.',
+            'incidencia' => 'La tienda está revisando una incidencia con el envío.',
+            'entregado' => 'Entrega confirmada por la tienda.',
+            'cancelado' => 'El envío fue cancelado.',
+            default => 'El seguimiento del envío se actualizó.',
+        };
+    }
+
     /**
      * Ejecuta la operación envio definida por la clase EventoEnvioPedido.
      *

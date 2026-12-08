@@ -14,6 +14,8 @@ use App\Servicios\Publico\Comercio\ServicioCarrito;
 use App\Servicios\Publico\Comercio\ServicioMercadoPago;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Define la responsabilidad de la clase ServicioPedidos dentro de su módulo.
@@ -243,8 +245,14 @@ class ServicioPedidos
                 abort_if($linea['cantidad'] > $this->inventoryService->disponibilidadPublica($product, $variantId), 422, 'Stock insuficiente.');
                 // Guarda en $priceCents el resultado necesario para continuar la operacion.
                 $priceCents = (int) round((float) $product->effective_price * 100, 0, PHP_ROUND_HALF_UP);
-                $subtotalCents += $priceCents * $linea['cantidad'];
-                $items[] = [$product, $variantId, $linea['cantidad'], $priceCents];
+                $cantidad = $linea['cantidad'];
+                abort_if($cantidad > self::MAX_ITEM_QUANTITY, 422, 'Cantidad de carrito inválida.');
+
+                $lineCents = $priceCents * $cantidad;
+                abort_if($lineCents < 0 || $subtotalCents > self::MAX_ORDER_TOTAL_CENTS - $lineCents, 422, 'El pedido supera el total permitido.');
+
+                $subtotalCents += $lineCents;
+                $items[] = [$product, $variantId, $cantidad, $priceCents];
             }
             // Guarda en $discount el resultado necesario para continuar la operacion.
             $discount = $this->descuentoPara($couponCode, $subtotalCents, $location['empresa_id']);
@@ -416,32 +424,82 @@ class ServicioPedidos
         );
     }
 
-    /** @return array{descuento_centimos:int,cupon_id:?int} */
-    private function descuentoPara(?string $couponCode, int $subtotalCents, int $empresaId): array
+    /** @return array{descuento:float,total:float,errorCupon:?string} */
+    public function resumenDescuento(?string $codigo, float $subtotal, ?User $usuario): array
     {
-        // Calcula el descuento aplicable sin superar el subtotal del pedido.
-        // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
+        $subtotalCentimos = (int) round($subtotal * 100, 0, PHP_ROUND_HALF_UP);
+        $descuento = 0;
+        $errorCupon = null;
+
+        if ($codigo !== null && $codigo !== '' && $subtotalCentimos > 0) {
+            try {
+                $descuento = $this->estimarDescuento($codigo, $subtotalCentimos, $usuario);
+            } catch (ValidationException $exception) {
+                $errorCupon = $exception->errors()['codigo'][0];
+            }
+        }
+
+        return [
+            'descuento' => $descuento / 100,
+            'total' => ($subtotalCentimos - $descuento) / 100,
+            'errorCupon' => $errorCupon,
+        ];
+    }
+
+    private function estimarDescuento(string $codigo, int $subtotalCentimos, ?User $usuario): int
+    {
+        try {
+            $ubicacion = $usuario === null
+                ? $this->inventoryService->ubicacionPublica()
+                : $this->authorization->operationLocation($usuario);
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 503) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages(['codigo' => 'No hay una tienda disponible para aplicar el cupón.']);
+        }
+
+        if ($ubicacion['empresa_id'] === null) {
+            throw ValidationException::withMessages(['codigo' => 'No hay una tienda disponible para aplicar el cupón.']);
+        }
+
+        return $this->descuentoPara($codigo, $subtotalCentimos, (int) $ubicacion['empresa_id'], consumir: false)['descuento_centimos'];
+    }
+
+    /** @return array{descuento_centimos:int,cupon_id:?int} */
+    private function descuentoPara(?string $couponCode, int $subtotalCents, int $empresaId, bool $consumir = true): array
+    {
         if ($couponCode === null || $couponCode === '') {
             return ['descuento_centimos' => 0, 'cupon_id' => null];
         }
 
-        // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_unless(Schema::hasColumn('cupones', 'empresa_id'), 503,
-            'Los cupones no están disponibles hasta configurar su empresa propietaria.');
-        // Guarda en $coupon el resultado de la consulta ejecutada.
-        $coupon = Cupon::where('empresa_id', $empresaId)->where('codigo', $couponCode)->lockForUpdate()->first();
-        // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_unless($coupon && $coupon->activo && $coupon->inicia_en <= now() && $coupon->finaliza_en >= now(), 422, 'El cupón venció o fue desactivado.');
-        // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_if($coupon->limite_usos !== null && $coupon->usos >= $coupon->limite_usos, 422, 'El cupón agotó sus usos.');
-        // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_if($subtotalCents < (int) round((float) $coupon->minimo_compra * 100), 422, 'El pedido no alcanza el mínimo del cupón.');
+        if (! Schema::hasColumn('cupones', 'empresa_id')) {
+            throw ValidationException::withMessages(['codigo' => 'El descuento por cupón no está disponible en esta tienda.']);
+        }
+
+        $coupon = Cupon::where('empresa_id', $empresaId)->where('codigo', $couponCode)
+            ->when($consumir, fn ($query) => $query->lockForUpdate())->first();
+
+        if (! $coupon || ! $coupon->activo || $coupon->inicia_en > now() || $coupon->finaliza_en < now()) {
+            throw ValidationException::withMessages(['codigo' => 'El cupón no está vigente.']);
+        }
+
+        if ($coupon->limite_usos !== null && $coupon->usos >= $coupon->limite_usos) {
+            throw ValidationException::withMessages(['codigo' => 'El cupón agotó sus usos.']);
+        }
+
+        if ($subtotalCents < (int) round((float) $coupon->minimo_compra * 100)) {
+            throw ValidationException::withMessages(['codigo' => 'El pedido no alcanza el mínimo del cupón.']);
+        }
 
         $discountCents = $coupon->tipo_descuento === 'porcentaje'
             ? (int) round($subtotalCents * ((float) $coupon->valor / 100), 0, PHP_ROUND_HALF_UP)
             : (int) round((float) $coupon->valor * 100, 0, PHP_ROUND_HALF_UP);
 
-        $coupon->increment('usos');
+        if ($consumir) {
+            $coupon->increment('usos');
+        }
 
         return ['descuento_centimos' => min($discountCents, $subtotalCents), 'cupon_id' => (int) $coupon->getKey()];
     }
