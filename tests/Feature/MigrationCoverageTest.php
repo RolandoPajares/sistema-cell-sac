@@ -9,14 +9,27 @@ use Illuminate\Support\Facades\Mail;
 use Tests\SpanishAccessFixture;
 
 it('exposes the public modules migrated from the legacy application', function () {
+    $this->withoutExceptionHandling();
+
     foreach ([
         'home',
         'pages.about',
         'pages.contact',
+        'pages.claims',
+        'pages.privacy',
+        'pages.terms',
+        'pages.faq',
         'catalog.index',
+        'catalog.menu',
         'recommendations',
         'smart.optimizer',
         'assistant',
+        'seo.robots',
+        'seo.sitemap',
+        'seo.merchant-feed',
+        'login',
+        'register',
+        'password.request',
     ] as $route) {
         $this->get(route($route))->assertOk();
     }
@@ -45,10 +58,7 @@ it('queues contact confirmation only for email contacts', function (): void {
         'mensaje' => 'Consulta con confirmación.',
     ])->assertRedirect();
 
-    Mail::assertQueued(ConfirmacionMensajeContacto::class, function (ConfirmacionMensajeContacto $mail): bool {
-        return $mail->nombre === 'Cliente con correo'
-            && $mail->mensaje === 'Consulta con confirmación.';
-    });
+    Mail::assertQueued(ConfirmacionMensajeContacto::class, fn (ConfirmacionMensajeContacto $mail): bool => $mail->hasTo('correo@example.test'));
 
     $this->post(route('pages.contact.store'), [
         'nombre' => 'Cliente telefónico',

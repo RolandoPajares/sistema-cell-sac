@@ -12,11 +12,6 @@ class ConfirmacionMensajeContacto extends Mailable implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(
-        public readonly string $nombre,
-        public readonly string $mensaje,
-    ) {}
-
     public function envelope(): Envelope
     {
         return new Envelope(subject: 'Recibimos tu consulta - Technology Cell');

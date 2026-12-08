@@ -4,6 +4,7 @@ namespace App\Servicios\Publico\Paginas;
 
 use App\Mail\ConfirmacionMensajeContacto;
 use App\Models\Comunicacion\MensajeContacto;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -25,12 +26,9 @@ class ServicioContacto
 
         if (filter_var($mensaje->contacto, FILTER_VALIDATE_EMAIL) !== false) {
             try {
-                Mail::to($mensaje->contacto)->queue(new ConfirmacionMensajeContacto(
-                    nombre: $mensaje->nombre,
-                    mensaje: $mensaje->mensaje,
-                ));
+                Mail::to($mensaje->contacto)->queue(new ConfirmacionMensajeContacto);
             } catch (Throwable $exception) {
-                report($exception);
+                Log::warning('No se pudo enviar el acuse del formulario de contacto.', ['excepcion' => $exception::class]);
             }
         }
 
