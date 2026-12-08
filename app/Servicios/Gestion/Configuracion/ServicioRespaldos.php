@@ -52,8 +52,8 @@ final class ServicioRespaldos
         // Guarda en $base el resultado necesario para continuar la operacion.
         $base = (string) ($conexion['database'] ?? '');
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
-        if ($base !== 'md_tecnologia_digital_cell') {
-            throw new \RuntimeException('El respaldo solo está permitido para md_tecnologia_digital_cell.');
+        if ($base === '') {
+            throw new \RuntimeException('El respaldo requiere una base de datos MariaDB configurada.');
         }
 
         // Guarda en $directorio el resultado necesario para continuar la operacion.

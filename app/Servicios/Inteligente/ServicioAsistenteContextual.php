@@ -49,7 +49,7 @@ final class ServicioAsistenteContextual
                 : 'Ventas confirmadas del mes en tu alcance: '.$totales->map(fn (float $total, string $moneda): string => $moneda.' '.number_format($total, 2))->join('; ').'.';
         }
         $ia = config('services.gemini.private_enabled') && config('services.gemini.confidential_data')
-            ? $this->gemini->responderConHerramientas($consulta, ['ambito' => 'privado', 'usuario_id' => (int) $usuario->getKey(), 'herramientas' => $nombres], $definiciones, fn (string $nombre, array $argumentos): array => $this->herramientas->ejecutarPrivada($usuario, $nombre, $argumentos), $historial)
+            ? $this->gemini->responderConHerramientas($consulta, ['ambito' => 'privado', 'herramientas' => $nombres], $definiciones, fn (string $nombre, array $argumentos): array => $this->herramientas->ejecutarPrivada($usuario, $nombre, $argumentos), $historial)
             : null;
         $this->auditar($usuario, 'privado', implode(',', $nombres), $nombres !== []);
 

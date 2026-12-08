@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\InicioSesionRequest;
 use App\Http\Requests\Auth\RegistroRequest;
+use App\Http\Requests\Auth\RestablecerContrasenaRequest;
+use App\Http\Requests\Auth\SolicitarRestablecimientoContrasenaRequest;
 use App\Models\Clientes\Cliente;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
@@ -13,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -55,6 +58,58 @@ class AutenticacionController extends Controller
 
         // Devuelve la vista 'auth.register' con los datos preparados por este controlador.
         return view('auth.register');
+    }
+
+    public function requestPasswordResetForm(): View
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function sendPasswordResetLink(SolicitarRestablecimientoContrasenaRequest $request): RedirectResponse
+    {
+        Password::broker()->sendResetLink([
+            'correo' => mb_strtolower($request->string('correo')->trim()->toString()),
+        ]);
+
+        return back()->with('status', 'Si la cuenta existe, recibirás instrucciones para restablecer tu contraseña.');
+    }
+
+    public function resetPasswordForm(string $token, Request $request): View
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'correo' => mb_strtolower($request->string('email')->trim()->toString()),
+        ]);
+    }
+
+    public function resetPassword(RestablecerContrasenaRequest $request, RegistradorAuditoria $audit): RedirectResponse
+    {
+        $data = $request->validated();
+        $status = Password::broker()->reset([
+            'correo' => mb_strtolower($data['correo']),
+            'token' => $data['token'],
+            'password' => $data['password'],
+            'password_confirmation' => $data['password_confirmation'],
+        ], function (User $user, string $password) use ($audit, $request): void {
+            DB::transaction(function () use ($user, $password, $audit, $request): void {
+                $user->forceFill(['password' => $password])->save();
+
+                if (Schema::hasTable('sesiones_usuarios')) {
+                    DB::table('sesiones_usuarios')
+                        ->where('usuario_id', $user->getKey())
+                        ->whereNull('revocada_en')
+                        ->update(['revocada_en' => now(), 'actualizado_en' => now()]);
+                }
+
+                $audit->record($user->getKey(), 'restablecer_contrasena', 'usuarios', $user->getKey(), null, ['cambio' => true], $request->ip());
+            });
+        });
+
+        if ($status === Password::PASSWORD_RESET) {
+            return redirect()->route('login')->with('status', 'Contraseña restablecida. Ya puedes iniciar sesión.');
+        }
+
+        return back()->withErrors(['correo' => 'El enlace de recuperación no es válido o ya expiró.'])->withInput(['correo' => $data['correo']]);
     }
 
     /**

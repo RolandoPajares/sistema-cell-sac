@@ -23,6 +23,9 @@ class VerificarPreparacionProduccion extends Command
         $checks['Extensión fileinfo'] = extension_loaded('fileinfo');
         $checks['Extensión openssl'] = extension_loaded('openssl');
         $checks['Extensión ZIP'] = extension_loaded('zip');
+        $gdInfo = function_exists('gd_info') ? gd_info() : [];
+        $checks['GD con soporte WebP'] = ! app()->environment('production')
+            || (function_exists('imagewebp') && ($gdInfo['WebP Support'] ?? false) === true);
         $checks['Assets compilados'] = is_file(public_path('build/manifest.json'));
         $checks['Enlace public/storage'] = is_dir(public_path('storage'));
         $checks['Storage framework escribible'] = is_writable(storage_path('framework'));

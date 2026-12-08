@@ -38,7 +38,7 @@
     @endif
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
     @unless ($supports_difference_reconciliation)
-        <div class="tc-il__notice" role="status"><i class="bi bi-info-circle" aria-hidden="true"></i><strong>Conciliación pendiente</strong><span>El esquema aún no registra cantidades devueltas; la migración independiente sigue sin ejecutarse.</span></div>
+        <div class="tc-il__notice" role="status"><i class="bi bi-info-circle" aria-hidden="true"></i><strong>Conciliación pendiente</strong><span>El esquema aún no registra cantidades devueltas; la actualizacion SQL independiente sigue sin ejecutarse.</span></div>
     @endunless
 
     <div class="tc-il__metrics">

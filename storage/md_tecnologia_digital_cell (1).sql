@@ -1280,7 +1280,12 @@ CREATE TABLE `pantallas` (
 
 CREATE TABLE `pedidos` (
   `id` int(10) UNSIGNED NOT NULL,
-  `usuario_id` bigint(20) UNSIGNED NOT NULL,
+  `usuario_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `cliente_invitado_nombre` varchar(160) DEFAULT NULL,
+  `cliente_invitado_correo` varchar(160) DEFAULT NULL,
+  `cliente_invitado_telefono` varchar(30) DEFAULT NULL,
+  `token_acceso_publico` char(64) DEFAULT NULL,
+  `direccion_entrega_snapshot` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`direccion_entrega_snapshot`)),
   `total` decimal(10,2) NOT NULL,
   `subtotal` decimal(10,2) NOT NULL DEFAULT 0.00,
   `descuento` decimal(10,2) NOT NULL DEFAULT 0.00,
@@ -1316,6 +1321,51 @@ CREATE TABLE `perfiles_inteligentes_productos` (
   `puntuacion_valor` tinyint(3) UNSIGNED NOT NULL DEFAULT 70,
   `actualizado_en` timestamp NULL DEFAULT NULL
 ) ;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `perfil_campos`
+--
+
+CREATE TABLE `perfil_campos` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `codigo` varchar(80) NOT NULL,
+  `etiqueta` varchar(120) NOT NULL,
+  `tipo` varchar(30) NOT NULL DEFAULT 'text',
+  `opciones` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`opciones`)),
+  `orden` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  `creado_en` datetime NOT NULL DEFAULT current_timestamp(),
+  `actualizado_en` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Estructura de tabla para la tabla `roles_perfil_campos`
+--
+
+CREATE TABLE `roles_perfil_campos` (
+  `rol_id` bigint(20) UNSIGNED NOT NULL,
+  `perfil_campo_id` bigint(20) UNSIGNED NOT NULL,
+  `visible` tinyint(1) NOT NULL DEFAULT 1,
+  `editable` tinyint(1) NOT NULL DEFAULT 0,
+  `requerido` tinyint(1) NOT NULL DEFAULT 0,
+  `creado_en` datetime NOT NULL DEFAULT current_timestamp(),
+  `actualizado_en` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Estructura de tabla para la tabla `usuarios_perfil_campos`
+--
+
+CREATE TABLE `usuarios_perfil_campos` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `usuario_id` bigint(20) UNSIGNED NOT NULL,
+  `perfil_campo_id` bigint(20) UNSIGNED NOT NULL,
+  `valor` text DEFAULT NULL,
+  `creado_en` datetime NOT NULL DEFAULT current_timestamp(),
+  `actualizado_en` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1923,7 +1973,7 @@ CREATE TABLE `vista_kardex_existencias` (
 --
 DROP TABLE IF EXISTS `vista_existencias_disponibles`;
 
-CREATE ALGORITHM=UNDEFINED DEFINER=`Rolando`@`localhost` SQL SECURITY DEFINER VIEW `vista_existencias_disponibles`  AS SELECT `e`.`empresa_id` AS `empresa_id`, `e`.`sede_id` AS `sede_id`, `e`.`almacen_id` AS `almacen_id`, `e`.`variante_id` AS `variante_id`, `e`.`producto_id` AS `producto_id`, coalesce(`k`.`cantidad_kardex`,0) AS `cantidad_kardex`, `e`.`cantidad_fisica` AS `cantidad_proyectada`, `e`.`cantidad_reservada` AS `cantidad_reservada`, `e`.`cantidad_fisica`- `e`.`cantidad_reservada` AS `cantidad_disponible`, CASE WHEN coalesce(`k`.`movimientos_sin_interpretar`,0) = 0 THEN coalesce(`k`.`cantidad_kardex`,0) - `e`.`cantidad_fisica` ELSE NULL END AS `diferencia_proyeccion`, coalesce(`k`.`movimientos_sin_interpretar`,0) AS `movimientos_sin_interpretar` FROM (`existencias_almacen` `e` left join `vista_kardex_existencias` `k` on(`k`.`almacen_id` = `e`.`almacen_id` and `k`.`producto_id` = `e`.`producto_id` and `k`.`variante_id` <=> `e`.`variante_id` and `k`.`sede_id` = `e`.`sede_id` and `k`.`empresa_id` = `e`.`empresa_id`)) ;
+CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `vista_existencias_disponibles`  AS SELECT `e`.`empresa_id` AS `empresa_id`, `e`.`sede_id` AS `sede_id`, `e`.`almacen_id` AS `almacen_id`, `e`.`variante_id` AS `variante_id`, `e`.`producto_id` AS `producto_id`, coalesce(`k`.`cantidad_kardex`,0) AS `cantidad_kardex`, `e`.`cantidad_fisica` AS `cantidad_proyectada`, `e`.`cantidad_reservada` AS `cantidad_reservada`, `e`.`cantidad_fisica`- `e`.`cantidad_reservada` AS `cantidad_disponible`, CASE WHEN coalesce(`k`.`movimientos_sin_interpretar`,0) = 0 THEN coalesce(`k`.`cantidad_kardex`,0) - `e`.`cantidad_fisica` ELSE NULL END AS `diferencia_proyeccion`, coalesce(`k`.`movimientos_sin_interpretar`,0) AS `movimientos_sin_interpretar` FROM (`existencias_almacen` `e` left join `vista_kardex_existencias` `k` on(`k`.`almacen_id` = `e`.`almacen_id` and `k`.`producto_id` = `e`.`producto_id` and `k`.`variante_id` <=> `e`.`variante_id` and `k`.`sede_id` = `e`.`sede_id` and `k`.`empresa_id` = `e`.`empresa_id`)) ;
 
 -- --------------------------------------------------------
 
@@ -1932,7 +1982,7 @@ CREATE ALGORITHM=UNDEFINED DEFINER=`Rolando`@`localhost` SQL SECURITY DEFINER VI
 --
 DROP TABLE IF EXISTS `vista_kardex_existencias`;
 
-CREATE ALGORITHM=UNDEFINED DEFINER=`Rolando`@`localhost` SQL SECURITY DEFINER VIEW `vista_kardex_existencias`  AS SELECT `movimientos_inventario`.`empresa_id` AS `empresa_id`, `movimientos_inventario`.`sede_id` AS `sede_id`, `movimientos_inventario`.`almacen_id` AS `almacen_id`, `movimientos_inventario`.`variante_id` AS `variante_id`, `movimientos_inventario`.`producto_id` AS `producto_id`, sum(case when `movimientos_inventario`.`tipo_movimiento` = 'entrada' and `movimientos_inventario`.`cantidad` >= 0 then `movimientos_inventario`.`cantidad` when `movimientos_inventario`.`tipo_movimiento` = 'salida' and `movimientos_inventario`.`cantidad` >= 0 then -`movimientos_inventario`.`cantidad` when `movimientos_inventario`.`tipo_movimiento` = 'ajuste' then `movimientos_inventario`.`cantidad` else 0 end) AS `cantidad_kardex`, sum(case when `movimientos_inventario`.`tipo_movimiento` not in ('entrada','salida','ajuste') or `movimientos_inventario`.`tipo_movimiento` in ('entrada','salida') and `movimientos_inventario`.`cantidad` < 0 then 1 else 0 end) AS `movimientos_sin_interpretar` FROM `movimientos_inventario` WHERE `movimientos_inventario`.`almacen_id` is not null GROUP BY `movimientos_inventario`.`empresa_id`, `movimientos_inventario`.`sede_id`, `movimientos_inventario`.`almacen_id`, `movimientos_inventario`.`variante_id`, `movimientos_inventario`.`producto_id` ;
+CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `vista_kardex_existencias`  AS SELECT `movimientos_inventario`.`empresa_id` AS `empresa_id`, `movimientos_inventario`.`sede_id` AS `sede_id`, `movimientos_inventario`.`almacen_id` AS `almacen_id`, `movimientos_inventario`.`variante_id` AS `variante_id`, `movimientos_inventario`.`producto_id` AS `producto_id`, sum(case when `movimientos_inventario`.`tipo_movimiento` = 'entrada' and `movimientos_inventario`.`cantidad` >= 0 then `movimientos_inventario`.`cantidad` when `movimientos_inventario`.`tipo_movimiento` = 'salida' and `movimientos_inventario`.`cantidad` >= 0 then -`movimientos_inventario`.`cantidad` when `movimientos_inventario`.`tipo_movimiento` = 'ajuste' then `movimientos_inventario`.`cantidad` else 0 end) AS `cantidad_kardex`, sum(case when `movimientos_inventario`.`tipo_movimiento` not in ('entrada','salida','ajuste') or `movimientos_inventario`.`tipo_movimiento` in ('entrada','salida') and `movimientos_inventario`.`cantidad` < 0 then 1 else 0 end) AS `movimientos_sin_interpretar` FROM `movimientos_inventario` WHERE `movimientos_inventario`.`almacen_id` is not null GROUP BY `movimientos_inventario`.`empresa_id`, `movimientos_inventario`.`sede_id`, `movimientos_inventario`.`almacen_id`, `movimientos_inventario`.`variante_id`, `movimientos_inventario`.`producto_id` ;
 
 --
 -- Índices para tablas volcadas
@@ -2593,6 +2643,7 @@ ALTER TABLE `pantallas`
 --
 ALTER TABLE `pedidos`
   ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `un_pedidos_token_acceso_publico` (`token_acceso_publico`),
   ADD UNIQUE KEY `un_pedidos_id_empresa_sede` (`id`,`empresa_id`,`sede_id`),
   ADD KEY `ind_pedidos_usuario_fecha` (`usuario_id`,`creado_en`),
   ADD KEY `ind_pedidos_estado_fecha` (`estado`,`creado_en`),
@@ -2613,6 +2664,28 @@ ALTER TABLE `pedidos`
 --
 ALTER TABLE `perfiles_inteligentes_productos`
   ADD PRIMARY KEY (`producto_id`);
+
+--
+-- Indices de la tabla `perfil_campos`
+--
+ALTER TABLE `perfil_campos`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `un_perfil_campos_codigo` (`codigo`),
+  ADD KEY `ind_perfil_campos_activo_orden` (`activo`,`orden`);
+
+--
+-- Indices de la tabla `roles_perfil_campos`
+--
+ALTER TABLE `roles_perfil_campos`
+  ADD PRIMARY KEY (`rol_id`,`perfil_campo_id`),
+  ADD KEY `ind_roles_perfil_campos_campo_visible` (`perfil_campo_id`,`visible`);
+
+--
+-- Indices de la tabla `usuarios_perfil_campos`
+--
+ALTER TABLE `usuarios_perfil_campos`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `un_usuarios_perfil_campos_usuario_campo` (`usuario_id`,`perfil_campo_id`);
 
 --
 -- Indices de la tabla `permisos`
@@ -3847,6 +3920,17 @@ ALTER TABLE `pedidos`
 --
 ALTER TABLE `perfiles_inteligentes_productos`
   ADD CONSTRAINT `cf_perfil_producto` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE;
+
+--
+-- Filtros para las tablas de campos de perfil
+--
+ALTER TABLE `roles_perfil_campos`
+  ADD CONSTRAINT `cf_roles_perfil_campos_campo` FOREIGN KEY (`perfil_campo_id`) REFERENCES `perfil_campos` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `cf_roles_perfil_campos_rol` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `usuarios_perfil_campos`
+  ADD CONSTRAINT `cf_usuarios_perfil_campos_campo` FOREIGN KEY (`perfil_campo_id`) REFERENCES `perfil_campos` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `cf_usuarios_perfil_campos_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE;
 
 --
 -- Filtros para la tabla `permisos`

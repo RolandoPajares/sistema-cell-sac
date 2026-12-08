@@ -217,9 +217,9 @@ class ServicioCompras
                 abort_if(DB::table('pagos')->where('compra_id', $bloqueada->id)->exists(), 409, 'La compra tiene pagos asociados y no puede editarse directamente.');
             }
             // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
-            if (Schema::hasTable('cuentas_pagar')) {
+            if (Schema::hasTable('cuentas_por_pagar')) {
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-                abort_if(DB::table('cuentas_pagar')->where('compra_id', $bloqueada->id)->exists(), 409, 'La compra tiene una cuenta por pagar asociada y requiere conciliación.');
+                abort_if(DB::table('cuentas_por_pagar')->where('compra_id', $bloqueada->id)->exists(), 409, 'La compra tiene una cuenta por pagar asociada y requiere conciliación.');
             }
 
             // Prepara en $proveedor la consulta que obtiene o modifica los datos necesarios.

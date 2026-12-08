@@ -376,7 +376,7 @@ class ServicioTransferenciasExistencias
     {
         $this->authorization->assertAllowed($actor, 'gestion.inventario.transferir');
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_unless(Schema::hasColumn('detalles_transferencias_existencias', 'cantidad_devuelta'), 503, 'La conciliacion requiere autorizar y ejecutar la migracion independiente de transferencias.');
+        abort_unless(Schema::hasColumn('detalles_transferencias_existencias', 'cantidad_devuelta'), 503, 'La conciliacion requiere autorizar y ejecutar la actualizacion SQL de transferencias.');
 
         return $this->transicionar($transfer, $actor, 'return', $data['clave_idempotencia'], $ip, function (TransferenciaExistencia $locked) use ($data, $actor): array {
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
@@ -450,7 +450,7 @@ class ServicioTransferenciasExistencias
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
         abort_unless(Schema::hasColumn('detalles_transferencias_existencias', 'cantidad_devuelta')
             && Schema::hasColumn('detalles_transferencias_existencias', 'cantidad_conciliada'), 503,
-            'La conciliacion cuantificada requiere autorizar y ejecutar la migracion independiente de transferencias.');
+            'La conciliacion cuantificada requiere autorizar y ejecutar la actualizacion SQL de transferencias.');
 
         return $this->transicionar($transfer, $actor, 'reconcile', $data['clave_idempotencia'], $ip, function (TransferenciaExistencia $locked) use ($data, $actor): array {
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.

@@ -26,19 +26,23 @@ class CatalogoController extends ApiController
      */
     public function index(FiltroCatalogoRequest $request, ServicioCatalogo $catalogService): AnonymousResourceCollection
     {
-        // Guarda en $products el resultado necesario para continuar esta operacion.
+        // El servicio construye la consulta ORM; el controlador solo coordina la respuesta.
+        // En el ejemplo de la exposición, validated() entrega q=Samsung al servicio.
         $products = $catalogService
-            // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
             ->query($request->validated())
             ->paginate($request->integer('per_page', 20))
             ->withQueryString();
+
+        // Completa cada producto con la disponibilidad que necesita la tarjeta del catálogo.
         $catalogService->agregarDisponibilidad($products->getCollection(), $request->user());
 
+        // Prepara las opciones y conteos de filtros que viajarán junto con los productos.
         $filters = $request->validated();
         $options = $catalogService->filterOptions();
         $facets = $catalogService->facets($filters, $options);
         $options = $catalogService->contextualizarOpciones($options, $facets, $filters);
 
+        // Delega la transformación de cada producto al Resource y agrega los filtros al JSON.
         return $this->paginated($products, RecursoProducto::class, [
             'filters' => [
                 'categories' => $options['categories']->map(fn ($category): array => [
@@ -77,8 +81,8 @@ class CatalogoController extends ApiController
      */
     public function show(Request $request, Producto $product, ServicioCatalogo $catalogService): RecursoDetalleProducto
     {
-        // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless($product->activo, 404);
+        // El detalle público solo está disponible para productos activos.
+        abort_unless(Producto::query()->active()->whereKey($product->getKey())->exists(), 404);
 
         return new RecursoDetalleProducto($catalogService->detalle($product, $request->user()));
     }

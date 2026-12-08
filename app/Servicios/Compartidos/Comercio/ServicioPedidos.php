@@ -355,24 +355,28 @@ class ServicioPedidos
             return;
         }
 
-        // Prepara en $exists la consulta que obtiene o modifica los datos necesarios.
-        $exists = DB::table('pagos')->where('pedido_id', $order->getKey())
-            ->whereNotIn('estado', ['anulado', 'rechazado'])->exists();
-        // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
-        if ($exists) {
-            return;
-        }
+        DB::transaction(function () use ($order, $paymentMethodId, $userId): void {
+            $order = Pedido::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
 
-        // Prepara en $methodExists la consulta que obtiene o modifica los datos necesarios.
-        $methodExists = DB::table('medios_pago')->where('id', $paymentMethodId)->where('activo', true)->exists();
-        // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_unless($methodExists, 422, 'El medio de pago no está disponible.');
-        DB::table('pagos')->insert([
-            'empresa_id' => $order->empresa_id, 'sede_id' => $order->sede_id,
-            'codigo' => 'PED-'.$order->id.'-'.strtoupper(bin2hex(random_bytes(4))), 'tipo' => 'cobro', 'estado' => 'pendiente',
-            'medio_pago_id' => $paymentMethodId, 'usuario_id' => $userId, 'pedido_id' => $order->id,
-            'moneda' => 'PEN', 'importe' => $order->total, 'fecha_pago' => now(), 'creado_en' => now(),
-        ]);
+            // Prepara en $exists la consulta que obtiene o modifica los datos necesarios.
+            $exists = DB::table('pagos')->where('pedido_id', $order->getKey())
+                ->whereNotIn('estado', ['anulado', 'rechazado'])->lockForUpdate()->exists();
+            // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
+            if ($exists) {
+                return;
+            }
+
+            // Prepara en $methodExists la consulta que obtiene o modifica los datos necesarios.
+            $methodExists = DB::table('medios_pago')->where('id', $paymentMethodId)->where('activo', true)->exists();
+            // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
+            abort_unless($methodExists, 422, 'El medio de pago no está disponible.');
+            DB::table('pagos')->insert([
+                'empresa_id' => $order->empresa_id, 'sede_id' => $order->sede_id,
+                'codigo' => 'PED-'.$order->id.'-'.strtoupper(bin2hex(random_bytes(4))), 'tipo' => 'cobro', 'estado' => 'pendiente',
+                'medio_pago_id' => $paymentMethodId, 'usuario_id' => $userId, 'pedido_id' => $order->id,
+                'moneda' => 'PEN', 'importe' => $order->total, 'fecha_pago' => now(), 'creado_en' => now(),
+            ]);
+        }, 3);
     }
 
     /** @param array{empresa_id:int,sede_id:int,almacen_id:int} $location */

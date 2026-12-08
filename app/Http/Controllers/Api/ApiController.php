@@ -12,6 +12,7 @@ abstract class ApiController extends Controller
     /** @param class-string<JsonResource> $resource */
     protected function paginated(LengthAwarePaginator $items, string $resource, array $additional = []): AnonymousResourceCollection
     {
+        // Envuelve la colección paginada en el Resource y conserva meta, enlaces y datos adicionales.
         return $resource::collection($items)->additional($additional);
     }
 }

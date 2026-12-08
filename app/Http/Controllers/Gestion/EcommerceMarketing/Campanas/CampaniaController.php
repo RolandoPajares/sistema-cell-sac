@@ -11,6 +11,7 @@ use App\Models\Marketing\EventoCampania;
 use App\Models\Marketing\SegmentoCliente;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Exportacion\ExportadorTabular;
+use App\Servicios\Compartidos\Imagenes\ServicioImagenesWebp;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -93,7 +94,7 @@ class CampaniaController extends Controller
      * @param  mixed  $autorizacion  Parámetro recibido por la operación.
      * @return RedirectResponse Resultado de la operación.
      */
-    public function store(GuardarCampaniaRequest $request, RegistradorAuditoria $audit, ServicioAutorizacion $autorizacion): RedirectResponse
+    public function store(GuardarCampaniaRequest $request, RegistradorAuditoria $audit, ServicioAutorizacion $autorizacion, ServicioImagenesWebp $imagenes): RedirectResponse
     {
         // Guarda en $empresaId el resultado necesario para continuar esta operacion.
         $empresaId = $autorizacion->activeCompanyId();
@@ -104,7 +105,7 @@ class CampaniaController extends Controller
         // Guarda en $segmentIds el resultado necesario para continuar esta operacion.
         $segmentIds = $data['segmentos'] ?? [];
         // Guarda en $data el resultado necesario para continuar esta operacion.
-        $data = $this->datosCampania($data, $request);
+        $data = $this->datosCampania($data, $request, $imagenes);
 
         $campaign = Campania::create($data + ['empresa_id' => $empresaId, 'activo' => true, 'creado_en' => now(), 'actualizado_en' => now()]);
         $campaign->segments()->sync($segmentIds);
@@ -196,7 +197,7 @@ class CampaniaController extends Controller
      * @param  mixed  $autorizacion  Parámetro recibido por la operación.
      * @return RedirectResponse Resultado de la operación.
      */
-    public function update(ActualizarCampaniaRequest $request, Campania $campaign, RegistradorAuditoria $audit, ServicioAutorizacion $autorizacion): RedirectResponse
+    public function update(ActualizarCampaniaRequest $request, Campania $campaign, RegistradorAuditoria $audit, ServicioAutorizacion $autorizacion, ServicioImagenesWebp $imagenes): RedirectResponse
     {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
         abort_unless($campaign->empresa_id !== null && (int) $campaign->empresa_id === $autorizacion->activeCompanyId(), 404);
@@ -205,7 +206,7 @@ class CampaniaController extends Controller
         // Guarda en $segmentIds el resultado necesario para continuar esta operacion.
         $segmentIds = $data['segmentos'] ?? [];
         // Guarda en $data el resultado necesario para continuar esta operacion.
-        $data = $this->datosCampania($data, $request);
+        $data = $this->datosCampania($data, $request, $imagenes);
         // Guarda en $before el resultado necesario para continuar esta operacion.
         $before = $campaign->only(['nombre', 'titulo', 'ubicacion', 'inicia_en', 'finaliza_en', 'activo']);
         $campaign->update($data + ['actualizado_en' => now()]);
@@ -371,13 +372,13 @@ class CampaniaController extends Controller
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function datosCampania(array $data, GuardarCampaniaRequest $request): array
+    private function datosCampania(array $data, GuardarCampaniaRequest $request, ServicioImagenesWebp $imagenes): array
     {
         unset($data['segmentos'], $data['imagen']);
 
         // Comprueba la condicion $request->hasFile('imagen') antes de ejecutar este bloque.
         if ($request->hasFile('imagen')) {
-            $data['url_imagen'] = 'storage/'.$request->file('imagen')->store('campanas', 'public');
+            $data['url_imagen'] = 'storage/'.$imagenes->guardarCampania($request->file('imagen'));
         }
 
         return $data;

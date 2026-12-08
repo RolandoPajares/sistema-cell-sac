@@ -34,7 +34,6 @@ export default defineConfig({
                 'resources/js/cuenta/perfil/perfil.js',
                 'resources/js/vistas-inline-migradas.js',
                 'resources/js/gestion/vistas-interactivas.js',
-                'resources/js/gestion/vistas-interactivas.js',
                 'resources/js/gestion/comercial/clientes/index.js',
                 'resources/js/gestion/comercial/proveedores/index.js',
                 'resources/js/gestion/comercial/compras/index.js',

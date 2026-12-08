@@ -1,6 +1,6 @@
 # Guía de despliegue (pendiente de infraestructura)
 
-1. Verificar PHP 8.3+, Composer, Node/Vite, MariaDB y extensiones.
+1. Verificar PHP 8.4.1+ (el pipeline usa PHP 8.5), Composer, Node/Vite, MariaDB y extensiones.
 2. Instalar dependencias en staging y compilar assets.
 3. Configurar `.env` mediante secretos, `APP_ENV=production`, `APP_DEBUG=false`, key segura y DB de mínimos privilegios.
 4. Respaldar; probar restauración; ejecutar migraciones incrementales en staging.

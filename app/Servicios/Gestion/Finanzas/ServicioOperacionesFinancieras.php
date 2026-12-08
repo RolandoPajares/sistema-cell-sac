@@ -16,6 +16,7 @@ use App\Models\Finanzas\SesionCaja;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Gestion\Configuracion\ServicioConfiguracionSistema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -224,8 +225,6 @@ class ServicioOperacionesFinancieras
     {
         // Guarda en $permission el resultado necesario para continuar la operacion.
         $permission = 'gestion.pagos.actualizar';
-        // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_unless($this->authorization->allowsGlobal($actor, 'gestion.seguridad.consultar'), 403);
         $this->authorization->assertAllowed($actor, $permission);
         // Guarda en $countedCents el resultado necesario para continuar la operacion.
         $countedCents = $this->centimos($countedAmount);
@@ -248,9 +247,16 @@ class ServicioOperacionesFinancieras
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
             abort_unless($method->requiere_caja && ! $method->requiere_banco && $locked->sesion_caja_id !== null,
                 409, 'Este pago no corresponde a efectivo en caja.');
-            // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-            abort_unless($countedCents === $this->centimos($locked->importe), 422,
-                'El efectivo contado no coincide con el importe del pago.');
+            $paymentCents = $this->centimos($locked->importe);
+            if ($countedCents !== $paymentCents) {
+                $differenceCents = abs($countedCents - $paymentCents);
+                $tolerance = (string) (app(ServicioConfiguracionSistema::class)
+                    ->consultarConfiguracion('finanzas', (int) $locked->empresa_id, (int) $locked->sede_id)['tolerancia_pago'] ?? '0');
+                $classification = $differenceCents <= $this->centimos($tolerance)
+                    ? 'dentro_tolerancia' : 'sobre_tolerancia';
+
+                abort(422, "El efectivo contado no coincide con el importe del pago (diferencia {$classification}). La tolerancia es informativa y no modifica el importe ni cancela la diferencia.");
+            }
             $direction = $locked->tipo === 'cobro' ? 'entrada' : 'salida';
             // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
             if ($locked->estado === 'registrado') {

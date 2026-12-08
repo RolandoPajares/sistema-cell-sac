@@ -15,6 +15,7 @@
     const summary = form.querySelector('[data-checkout-summary]');
     const stepNames = ['identification', 'delivery', 'payment', 'confirmation'];
     let currentStep = 0;
+    let submitting = false;
 
     const controlValue = (name) => form.elements.namedItem(name)?.value?.trim() || '';
 
@@ -94,6 +95,19 @@
         if (previous) {
             showStep(currentStep - 1);
         }
+    });
+
+    form.addEventListener('submit', (event) => {
+        if (submitting) {
+            event.preventDefault();
+            return;
+        }
+
+        submitting = true;
+        form.setAttribute('aria-busy', 'true');
+        form.querySelectorAll('[type="submit"]').forEach((button) => {
+            button.disabled = true;
+        });
     });
 
     showStep(0);

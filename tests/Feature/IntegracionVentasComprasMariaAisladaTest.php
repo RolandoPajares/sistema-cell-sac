@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\IsolatedMariaDatabase;
 
-it('tests the migration and commercial transactions exclusively on an isolated MariaDB', function (): void {
+it('tests SQL schema upgrade and commercial transactions exclusively on isolated MariaDB', function (): void {
     $pipe = getenv('TECHNOLOGY_CELL_QA_PIPE');
     $root = getenv('TECHNOLOGY_CELL_QA_ROOT');
     $database = getenv('TECHNOLOGY_CELL_QA_DATABASE');
@@ -41,8 +41,7 @@ it('tests the migration and commercial transactions exclusively on an isolated M
     DB::table('almacenes')->insert(['id' => 1, 'sede_id' => 1, 'codigo' => 'previo', 'nombre' => 'Almacén sintético']);
     DB::table('ventas')->insert(['id' => 1, 'empresa_id' => 1, 'sede_id' => 1, 'almacen_id' => 1, 'codigo' => 'ANTERIOR', 'total' => '12.34']);
     $original = (array) DB::table('ventas')->where('id', 1)->first();
-    $migration = require database_path('migrations/2026_11_03_192348_agregar_canal_y_observaciones_a_ventas.php');
-    $migration->up();
+    IsolatedMariaDatabase::applySql($pdo, $resolvedRoot, $pipe, $database, base_path('database/schema/actualizar_bd_cell.sql'));
     $actual = (array) DB::table('ventas')->where('id', 1)->first();
     expect(array_intersect_key($actual, $original))->toBe($original)
         ->and($actual['canal'])->toBeNull()->and($actual['observaciones'])->toBeNull();

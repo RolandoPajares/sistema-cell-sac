@@ -59,7 +59,7 @@ class ServicioVentas
     {
         $this->autorizacion->assertAllowed($actor, 'gestion.ventas.crear');
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_unless(Schema::hasColumns('ventas', ['canal', 'observaciones']), 503, 'La migración de canal y observaciones está pendiente de autorización y aplicación.');
+        abort_unless(Schema::hasColumns('ventas', ['canal', 'observaciones']), 503, 'La actualizacion SQL de canal y observaciones está pendiente de autorización y aplicación.');
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
         abort_unless($datos['tipo_venta'] === 'fisica' && preg_match('/\A[a-f0-9]{64}\z/', $token) === 1, 422, 'La solicitud de venta no es válida.');
         // Guarda en $ubicacion el resultado necesario para continuar la operacion.

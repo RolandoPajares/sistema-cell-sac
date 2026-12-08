@@ -53,10 +53,29 @@ final class IsolatedMariaDatabase
 
         $pdo = new PDO('mysql:host=.;port=1;unix_socket=\\\\.\\pipe\\'.$pipe.';dbname='.$database.';charset=utf8mb4', 'root', '', [PDO::ATTR_TIMEOUT => 1]);
         $tables = $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '".$database."' AND TABLE_TYPE = 'BASE TABLE'")->fetchColumn();
-        if ((int) $tables !== 97) {
-            throw new RuntimeException('El SQL aislado no produjo las 97 tablas esperadas.');
+        if ((int) $tables !== 100) {
+            throw new RuntimeException('El SQL aislado no produjo las 100 tablas esperadas.');
         }
 
         return [$pdo, $database];
+    }
+
+    public static function applySql(PDO $server, string $root, string $pipe, string $database, string $path): void
+    {
+        $identity = $server->query('SELECT @@basedir')->fetchColumn();
+        $client = is_string($identity) ? realpath($identity.DIRECTORY_SEPARATOR.'bin'.DIRECTORY_SEPARATOR.'mysql.exe') : false;
+        $sql = is_file($path) ? file_get_contents($path) : false;
+        if ($client === false || $sql === false) {
+            throw new RuntimeException('No se pudo preparar la importación SQL sintética.');
+        }
+
+        $import = new Process([
+            $client, '--no-defaults', '--protocol=pipe', '--socket='.$pipe, '-uroot',
+            '--default-character-set=utf8mb4', '--database='.$database,
+        ], base_path(), null, $sql, 180);
+        $import->run();
+        if (! $import->isSuccessful()) {
+            throw new RuntimeException('Falló la aplicación SQL aislada: '.$import->getErrorOutput());
+        }
     }
 }

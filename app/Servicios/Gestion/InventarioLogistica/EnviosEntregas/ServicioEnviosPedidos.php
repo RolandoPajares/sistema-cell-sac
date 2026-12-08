@@ -19,6 +19,17 @@ use Illuminate\Support\Facades\DB;
  */
 final class ServicioEnviosPedidos
 {
+    /** @var array<string, list<string>> */
+    private const TRANSICIONES_PERMITIDAS = [
+        'pendiente' => ['pendiente', 'preparando', 'despachado', 'incidencia', 'cancelado'],
+        'preparando' => ['preparando', 'despachado', 'incidencia', 'cancelado'],
+        'despachado' => ['despachado', 'en_transito', 'incidencia'],
+        'en_transito' => ['en_transito', 'entregado', 'incidencia'],
+        'incidencia' => ['incidencia', 'preparando', 'cancelado'],
+        'entregado' => ['entregado'],
+        'cancelado' => ['cancelado'],
+    ];
+
     /**
      * Inicializa la instancia con las dependencias y el estado requeridos.
      *
@@ -69,6 +80,7 @@ final class ServicioEnviosPedidos
 
             // Guarda en $status el resultado necesario para continuar la operacion.
             $status = (string) $datos['estado'];
+            abort_unless(in_array($status, self::TRANSICIONES_PERMITIDAS[(string) $locked->estado] ?? [], true), 409, 'La transiciÃ³n de estado del envÃ­o no estÃ¡ permitida.');
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
             abort_if(in_array($locked->estado, ['entregado', 'cancelado'], true) && $locked->estado !== $status, 409, 'El envío ya se encuentra en un estado terminal.');
             // Guarda en $occurredAt el resultado necesario para continuar la operacion.

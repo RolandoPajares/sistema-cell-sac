@@ -198,6 +198,7 @@ test('lista y filtra únicamente las cajas visibles por sede', function (): void
     DB::table('sedes')->insert(['id' => 3, 'empresa_id' => 1, 'codigo' => 'ARE', 'nombre' => 'Arequipa', 'activa' => true]);
     Caja::factory()->create(['sede_id' => 1, 'codigo' => 'CAJA-01', 'nombre' => 'Principal']);
     Caja::factory()->create(['sede_id' => 3, 'codigo' => 'CAJA-03', 'nombre' => 'Externa']);
+    DB::table('roles')->where('id', 1)->update(['alcance_permitido' => 'sede']);
     DB::table('roles_permisos')->where('permiso_id', 3)->update(['alcance' => 'sede']);
     DB::table('usuarios_sedes_roles')->insert(['usuario_id' => 7, 'sede_id' => 1, 'rol_id' => 1, 'activo' => true]);
 
@@ -282,6 +283,37 @@ test('detecta diferencia de arqueo y cierra solo con efectivo conforme', functio
         ->and(DB::table('registros_auditoria')->where('accion', 'caja.cerrada')->count())->toBe(1);
     expect(fn () => $service->registrarMovimiento($closed, 'entrada', '1.00', 'Tardío',
         '55555555-5555-4555-8555-555555555555', $actor, null))->toThrow(HttpException::class);
+});
+
+test('clasifica la diferencia de arqueo con la tolerancia del alcance sin cambiar el saldo', function (): void {
+    [$service, $actor] = prepareCajaFixture();
+    Schema::create('configuraciones_sistema', function (Blueprint $table): void {
+        $table->id();
+        $table->unsignedBigInteger('empresa_id');
+        $table->unsignedBigInteger('sede_id')->nullable();
+        $table->string('grupo');
+        $table->string('clave');
+        $table->json('valor_json');
+    });
+    DB::table('configuraciones_sistema')->insert([
+        'empresa_id' => 1, 'sede_id' => null, 'grupo' => 'finanzas',
+        'clave' => 'tolerancia_arqueo', 'valor_json' => json_encode(['valor' => '0.05']),
+    ]);
+
+    $box = Caja::factory()->create(['sede_id' => 1, 'codigo' => 'CAJA-TOL']);
+    $session = $service->abrirSesion($box, '100.00', '11111111-1111-4111-8111-111111111111', $actor, null);
+    DB::table('sesiones_caja')->where('id', $session->id)->update(['saldo_cierre_declarado' => '100.03']);
+    $session->refresh();
+
+    expect($service->arqueo($session))
+        ->toMatchArray([
+            'saldo_esperado' => '100.00',
+            'diferencia' => '0.03',
+            'clasificacion_diferencia' => 'dentro_tolerancia',
+            'tolerancia_arqueo' => '0.05',
+        ])
+        ->and((string) DB::table('sesiones_caja')->where('id', $session->id)->value('saldo_cierre_declarado'))
+        ->toBe('100.03');
 });
 
 test('revierte una entrada de caja cuando falla el registro de auditoría', function (): void {

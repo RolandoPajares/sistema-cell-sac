@@ -3,7 +3,7 @@
 use App\Models\Catalogo\Producto;
 use App\Models\User;
 
-it('obtiene el detalle completo desde JSON y conserva HTML solo en el modo alternativo', function (): void {
+it('renderiza el detalle comercial desde HTML y conserva el contrato JSON', function (): void {
     $product = Producto::factory()->create([
         'nombre' => 'Modelo de prueba API', 'descripcion' => 'Descripción verificable',
         'marca' => 'Marca QA', 'precio' => 300, 'precio_original' => 400,
@@ -16,7 +16,9 @@ it('obtiene el detalle completo desde JSON y conserva HTML solo en el modo alter
     Producto::factory()->create(['categoria_id' => $product->categoria_id, 'marca' => 'Marca QA']);
 
     $this->get(route('catalog.show', $product))->assertOk()
-        ->assertSee('data-render-mode="api"', false)->assertDontSee('Modelo de prueba API');
+        ->assertSee('data-render-mode="hybrid"', false)
+        ->assertSee('Modelo de prueba API')
+        ->assertSee('S/ 250.00');
     $this->getJson(route('api.v1.catalog.show', $product))->assertOk()
         ->assertJsonPath('data.name', 'Modelo de prueba API')
         ->assertJsonPath('data.description', 'Descripción verificable')
@@ -27,7 +29,9 @@ it('obtiene el detalle completo desde JSON y conserva HTML solo en el modo alter
         ->assertJsonPath('data.is_favorite', false)
         ->assertJsonStructure(['data' => ['gallery', 'related', 'stock', 'sale_price', 'original_price', 'discount', 'rating_average', 'user_rating']]);
     $this->get(route('catalog.show', ['product' => $product, 'render' => 'html']))
-        ->assertOk()->assertSee('Modelo de prueba API')->assertSee('OLED');
+        ->assertOk()->assertSee('data-render-mode="hybrid"', false)
+        ->assertSee('Modelo de prueba API')
+        ->assertSee('OLED');
 });
 
 it('aísla favorito y valoración personales del detalle entre dos cuentas', function (): void {
@@ -54,7 +58,7 @@ it('rechaza productos inactivos y ausentes en ambos flujos', function (): void {
     $this->getJson(route('api.v1.catalog.show', 999999))->assertNotFound();
 });
 
-it('escapa campos de producto en el HTML alternativo y mantiene texto literal en JSON', function (): void {
+it('mantiene los campos literales en JSON y deja el escape al cliente', function (): void {
     $payload = '<img src=x onerror=alert(1)>';
     $product = Producto::factory()->create([
         'nombre' => $payload, 'marca' => $payload, 'descripcion' => $payload,
@@ -62,9 +66,15 @@ it('escapa campos de producto en el HTML alternativo y mantiene texto literal en
     $product->features()->create(['nombre' => $payload, 'valor' => $payload]);
 
     $this->get(route('catalog.show', ['product' => $product, 'render' => 'html']))
-        ->assertOk()->assertSee('&lt;img src=x onerror=alert(1)&gt;', false)
+        ->assertOk()->assertSee('data-render-mode="hybrid"', false)
         ->assertDontSee($payload, false);
     $this->getJson(route('api.v1.catalog.show', $product))->assertOk()
         ->assertJsonPath('data.name', $payload)
         ->assertJsonPath('data.features.0.value', $payload);
+});
+
+it('rechaza rutas de imagen con segmentos fuera del directorio público', function (): void {
+    expect(Producto::urlPublicaDeImagen('assets/../.env'))->toBeNull()
+        ->and(Producto::urlPublicaDeImagen('storage\\..\\..\\.env'))->toBeNull()
+        ->and(Producto::urlPublicaDeImagen('assets/catalogo/telefono.png'))->toBeString();
 });

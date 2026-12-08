@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Publico\Comercio;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Gestion\Comercial\Pedidos\ActualizarEstadoPedidoRequest;
+use App\Models\Catalogo\Producto;
 use App\Models\Comercio\EnvioPedido;
 use App\Models\Comercio\Pedido;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
@@ -261,12 +262,8 @@ class PedidoController extends Controller
 
     private function imagenProducto(?string $path): ?string
     {
-        // Comprueba la condicion ! $path antes de ejecutar este bloque.
-        if (! $path) {
-            return null;
-        }
-
-        return str_starts_with($path, 'http') ? $path : asset(ltrim($path, '/'));
+        // Reutiliza el resolvedor central para servir WebP cuando existe, sin cambiar la referencia persistida.
+        return Producto::urlPublicaDeImagen($path);
     }
 
     private function fechaPedido(?Carbon $date): string

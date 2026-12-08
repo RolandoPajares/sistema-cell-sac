@@ -24,6 +24,10 @@ final class ServicioModeloLocal
             return null;
         }
 
+        if (mb_strlen($consulta) > 300 || preg_match('~(?:password|contrase(?:na|\x{00f1}a)|api[_ -]?key|secret|token\s*[:=]|\.env|<\?php)~iu', $consulta) === 1) {
+            return null;
+        }
+
         $directorio = storage_path('app/private/ia');
         $modelo = $directorio.'/qwen2.5-0.5b-instruct-q4_k_m.gguf';
         $ejecutable = $directorio.'/llama-cpu/llama-completion.exe';

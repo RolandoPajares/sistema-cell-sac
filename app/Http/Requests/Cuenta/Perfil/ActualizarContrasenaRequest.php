@@ -35,7 +35,7 @@ class ActualizarContrasenaRequest extends FormRequest
             // Valida el campo 'password_actual' con las reglas definidas en la instruccion siguiente.
             'password_actual' => ['required', 'current_password'],
             // Valida el campo 'password' con las reglas definidas en la instruccion siguiente.
-            'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()],
+            'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()],
         ];
     }
 }

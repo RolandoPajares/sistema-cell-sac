@@ -21,7 +21,7 @@
                 </div>
             </div>
             <div class="smartmatch-hero-imagen">
-                <img src="{{ asset('assets/cell-legacy/img/publico/inicio/secciones/hero-devices.png') }}" alt="Celulares y accesorios">
+                <img src="{{ asset('assets/cell-legacy/img/publico/inicio/secciones/hero-devices.webp') }}" alt="Celulares y accesorios">
             </div>
         </div>
     </section>

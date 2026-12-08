@@ -23,7 +23,7 @@
             </div>
             <div class="gestion-soporte-actions">
                 <details class="gestion-soporte-export-menu"><summary class="gestion-soporte-button gestion-soporte-button--secondary"><i class="bi bi-download" aria-hidden="true"></i> Exportar</summary><div class="gestion-soporte-export-options"><a href="{{ route('management.support.export', ['format' => 'excel'] + request()->query()) }}">Excel (.xlsx)</a><a href="{{ route('management.support.export', ['format' => 'pdf'] + request()->query()) }}">PDF (.pdf)</a><a href="{{ route('management.support.export', ['format' => 'csv'] + request()->query()) }}">CSV (.csv)</a></div></details>
-                <button class="gestion-soporte-button gestion-soporte-button--secondary" type="button" data-pending-notice="Los reportes se habilitarán cuando exista una fuente de datos integrada."><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Ver reportes</button>
+                <button class="gestion-soporte-button gestion-soporte-button--secondary" type="button" data-pending-open="reportes"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Ver reportes</button>
                 <button class="gestion-soporte-button gestion-soporte-button--primary" type="button" data-pending-open="crear"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo ticket</button>
             </div>
         </div>
@@ -94,11 +94,11 @@
         <button type="button" class="gestion-pendiente-close" data-pending-close aria-label="Cerrar ventana"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </header>
     <div class="gestion-pendiente-modal-body">
-        <div class="gestion-pendiente-modal-notice"><i class="bi bi-info-circle" aria-hidden="true"></i><div><strong>Vista preparada para integración</strong><p>No hay un registro real seleccionado. El detalle se poblará desde el backend cuando se conecte este módulo.</p></div></div>
+        <div class="gestion-pendiente-modal-notice"><i class="bi bi-info-circle" aria-hidden="true"></i><div><strong>Detalle del caso seleccionado</strong><p>La información se carga desde el registro de MariaDB.</p></div></div>
         <div class="gestion-pendiente-detail-grid">
 {{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
             @foreach (($module['fields'] ?? []) as $field)
-                <div><small>{{ $field['label'] }}</small><strong>—</strong></div>
+                <div><small>{{ $field['label'] }}</small><strong data-pending-detail="{{ match ($field['label']) { 'Número de ticket' => 'codigo', 'Cliente o proveedor' => 'cliente_nombre', 'Asunto' => 'asunto', 'Prioridad' => 'prioridad', 'Estado' => 'estado', default => 'asunto' } }}">—</strong></div>
             @endforeach
         </div>
     </div>
@@ -111,11 +111,16 @@
         <button type="button" class="gestion-pendiente-close" data-pending-close aria-label="Cerrar ventana"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </header>
     <div class="gestion-pendiente-modal-body">
-        <div class="gestion-pendiente-modal-warning"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><div><strong>Acción no disponible todavía</strong><p>No se eliminó ningún registro. Esta confirmación es visual y quedará conectada cuando exista una operación autorizada del backend.</p></div></div>
+        <div class="gestion-pendiente-modal-warning"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><div><strong>Cerrar caso seleccionado</strong><p>El caso cambiará a estado cerrado y quedará auditado.</p></div></div>
     </div>
-    <footer class="gestion-pendiente-modal-footer"><button type="button" class="gestion-pendiente-secondary" data-pending-close>Cancelar</button><button type="button" class="gestion-pendiente-danger" data-pending-notice="La eliminación permanece pendiente de integración y no modificó ningún dato.">Eliminar cuando se integre</button></footer>
+    <footer class="gestion-pendiente-modal-footer"><form method="POST" action="" data-pending-backend-form>@csrf @method('PATCH')<button type="button" class="gestion-pendiente-secondary" data-pending-close>Cancelar</button><button type="submit" class="gestion-pendiente-danger">Cerrar caso</button></form></footer>
 </div>
 </dialog>
+    <dialog class="gestion-pendiente-modal" data-pending-modal="reportes" aria-labelledby="soporte-reclamos-reportes-title"><div class="gestion-pendiente-modal-shell">
+        <header class="gestion-pendiente-modal-header"><div><h2 id="soporte-reclamos-reportes-title">Reportes de soporte</h2><p>Indicadores calculados desde los casos visibles en el alcance autorizado.</p></div><button type="button" data-pending-close aria-label="Cerrar">×</button></header>
+        <div class="gestion-pendiente-modal-body"><div class="gestion-pendiente-detail-grid"><div><small>Total de casos</small><strong>{{ $module['reportes']['total'] }}</strong></div><div><small>Abiertos</small><strong>{{ $module['reportes']['abiertos'] }}</strong></div><div><small>En proceso</small><strong>{{ $module['reportes']['en_proceso'] }}</strong></div><div><small>Resueltos o cerrados</small><strong>{{ $module['reportes']['resueltos'] }}</strong></div><div><small>Prioridad alta o urgente</small><strong>{{ $module['reportes']['alta_prioridad'] }}</strong></div></div></div>
+        <footer class="gestion-pendiente-modal-footer"><button type="button" class="gestion-pendiente-secondary" data-pending-close>Cerrar</button></footer>
+    </div></dialog>
     <div class="gestion-pendiente-feedback" data-pending-feedback role="status" aria-live="polite" hidden></div>
 </section>
 @endsection

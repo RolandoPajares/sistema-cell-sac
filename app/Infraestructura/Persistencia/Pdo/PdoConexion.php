@@ -14,7 +14,7 @@ final class PdoConexion
     /**
      * Configura el PDO recibido con excepciones, fetch asociativo y prepares nativos.
      *
-     * @param PDO $pdo Conexión PDO que utilizarán los DAOs.
+     * @param  PDO  $pdo  Conexión PDO que utilizarán los DAOs.
      */
     public function __construct(private readonly PDO $pdo)
     {
@@ -29,8 +29,9 @@ final class PdoConexion
      * Si ya existe una transacción externa, conserva su control y solo propaga el
      * resultado o la excepción del callback.
      *
-     * @param Closure $operacion Callback que recibe el PDO configurado.
+     * @param  Closure  $operacion  Callback que recibe el PDO configurado.
      * @return mixed Resultado producido por el callback.
+     *
      * @throws Throwable La excepción original del callback cuando falla la operación.
      */
     public function ejecutarEnTransaccion(Closure $operacion): mixed
@@ -59,7 +60,7 @@ final class PdoConexion
     /**
      * Prepara una sentencia SQL usando la conexión PDO configurada.
      *
-     * @param string $sql SQL con marcadores para parámetros enlazados.
+     * @param  string  $sql  SQL con marcadores para parámetros enlazados.
      * @return \PDOStatement Sentencia preparada.
      */
     public function preparar(string $sql): \PDOStatement

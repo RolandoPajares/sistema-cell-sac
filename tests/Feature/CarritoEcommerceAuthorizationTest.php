@@ -107,16 +107,13 @@ it('permite a un invitado modificar su carrito por json', function (): void {
     expect(session('cart.'.$product->id.'.cantidad'))->toBe(2);
 });
 
-it('muestra a los invitados el formulario publico de compra y no un redireccionamiento al login', function (): void {
-    $product = productoParaCarritoEcommerce();
-
+it('expone al invitado el shell asincrono del catalogo y el contrato de carrito', function (): void {
     $this->get(route('catalog.index', ['render' => 'html']))
         ->assertOk()
-        ->assertSee('action="'.route('cart.add', $product).'"', false)
-        ->assertSee('name="cantidad"', false)
-        ->assertSee('Iniciar sesión')
-        ->assertSee('data-cart-add-trigger', false)
-        ->assertSee('Agregar al carrito');
+        ->assertSee('data-render-mode="hybrid"', false)
+        ->assertSee('data-cart-url-template', false)
+        ->assertSee('data-login-url', false)
+        ->assertSee('catalog-product-template', false);
 });
 
 it('returns 422 for insufficient stock without writing the session', function (): void {

@@ -4,7 +4,6 @@ namespace App\Servicios\Gestion\InventarioLogistica;
 
 use App\Models\Catalogo\Producto;
 use App\Models\Inventario\MovimientoInventario;
-use Illuminate\Support\Str;
 
 final class ServicioPresentacionInventario
 {
@@ -99,8 +98,8 @@ final class ServicioPresentacionInventario
             return null;
         }
 
-        // Devuelve el resultado obtenido mediante el modelo correspondiente.
-        return Str::startsWith($path, ['http://', 'https://']) ? $path : asset(ltrim($path, '/'));
+        // Reutiliza el resolvedor central para servir WebP cuando existe, sin cambiar la referencia persistida.
+        return Producto::urlPublicaDeImagen($path);
     }
 
     public function etiquetaHoy(): string

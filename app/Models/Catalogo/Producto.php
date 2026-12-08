@@ -69,7 +69,18 @@ class Producto extends Model
      */
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('productos.activo', true);
+        // Garantiza que el catálogo público solo consulte productos activos.
+        return $query
+            ->where('productos.activo', true)
+            ->where(function (Builder $companyQuery): void {
+                $companyQuery->whereNull('productos.empresa_id')
+                    ->orWhereExists(function ($activeCompanyQuery): void {
+                        $activeCompanyQuery->selectRaw('1')
+                            ->from('empresas as catalogo_empresas')
+                            ->whereColumn('catalogo_empresas.id', 'productos.empresa_id')
+                            ->where('catalogo_empresas.activo', true);
+                    });
+            });
     }
 
     /**
@@ -194,11 +205,23 @@ class Producto extends Model
         }
 
         $rutaNormalizada = ltrim($rutaImagen, '/');
+        $segmentos = explode('/', str_replace('\\', '/', $rutaNormalizada));
 
-        if (str_starts_with($rutaNormalizada, 'storage/') || str_starts_with($rutaNormalizada, 'assets/')) {
-            return asset($rutaNormalizada);
+        if (in_array('..', $segmentos, true) || in_array('.', $segmentos, true) || str_contains($rutaNormalizada, "\0")) {
+            return null;
         }
 
-        return asset('assets/cell-legacy/'.$rutaNormalizada);
+        if (str_starts_with($rutaNormalizada, 'storage/') || str_starts_with($rutaNormalizada, 'assets/')) {
+            $rutaPublica = $rutaNormalizada;
+        } else {
+            $rutaPublica = 'assets/cell-legacy/'.$rutaNormalizada;
+        }
+
+        $rutaWebp = preg_replace('/\.(jpe?g|png)$/i', '.webp', $rutaPublica);
+        if (is_string($rutaWebp) && is_file(public_path($rutaWebp))) {
+            $rutaPublica = $rutaWebp;
+        }
+
+        return asset($rutaPublica);
     }
 }

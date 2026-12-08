@@ -235,6 +235,10 @@ it('updates the authenticated profile and password using the imported user colum
         ->and($user->fresh()->correo)->toBe('nuevo@example.test');
 
     $this->put(route('account.password'), [
+        'password_actual' => 'ContraseñaIncorrecta123', 'password' => 'NuevaClave123', 'password_confirmation' => 'NuevaClave123',
+    ])->assertSessionHasErrors('password_actual');
+
+    $this->put(route('account.password'), [
         'password_actual' => 'ClaveSegura123', 'password' => 'NuevaClave123', 'password_confirmation' => 'NuevaClave123',
     ])->assertRedirect();
     expect(Hash::check('NuevaClave123', $user->fresh()->resumen_contrasena))->toBeTrue();
@@ -692,7 +696,13 @@ it('lists current role assignments and creates a site user without trusting the 
     DB::table('usuarios_roles')->insert(['usuario_id' => $admin->id, 'rol_id' => $adminRole]);
     $this->withoutVite();
 
-    $this->actingAs($admin)->get(route('management.users'))->assertOk()->assertSee('Sin rol vigente');
+    $this->actingAs($admin)->get(route('management.users'))
+        ->assertOk()
+        ->assertSee('Sin rol vigente')
+        ->assertDontSee('Editar usuario')
+        ->assertDontSee('data-open-user-edit');
+    $this->actingAs($admin)->patch(route('management.users.activate', $admin), ['activo' => false])
+        ->assertStatus(422);
     $this->post(route('management.users.store'), [
         'nombre' => 'Marketing', 'correo' => 'marketing@example.test', 'rol' => 'marketing',
         'password' => 'ClaveSegura123', 'password_confirmation' => 'ClaveSegura123',
@@ -790,6 +800,20 @@ it('limits a site role to its active assignment and never treats it as global', 
     DB::table('usuarios_sedes_roles')->where('usuario_id', $user->id)->update(['vigente_hasta' => now()->subDay()]);
     expect($authorization->hasRole($user, 'ventas_minoristas'))->toBeFalse()
         ->and($authorization->allows($user, 'gestion.pedidos.consultar'))->toBeFalse();
+});
+
+it('does not promote a malformed site role permission to global access', function (): void {
+    $user = User::create(['nombre' => 'Prueba', 'correo' => 'prueba@example.test', 'password' => 'ClaveSegura123']);
+    DB::table('empresas')->insert(['id' => 1, 'codigo' => 'empresa_prueba', 'activo' => true]);
+    DB::table('modulos')->insert(['id' => 1, 'habilitado' => true]);
+    DB::table('roles')->insert(['id' => 1, 'codigo' => 'rol_sede', 'nombre' => 'Rol de sede', 'alcance_permitido' => 'sede', 'activo' => true]);
+    DB::table('permisos')->insert(['id' => 1, 'modulo_id' => 1, 'codigo' => 'gestion.pedidos.consultar', 'activo' => true]);
+    DB::table('roles_permisos')->insert(['rol_id' => 1, 'permiso_id' => 1, 'alcance' => 'empresa']);
+    DB::table('usuarios_roles')->insert(['usuario_id' => $user->id, 'rol_id' => 1, 'activo' => true]);
+    $authorization = app(ServicioAutorizacion::class);
+
+    expect($authorization->allows($user, 'gestion.pedidos.consultar'))->toBeFalse()
+        ->and($authorization->allowsGlobal($user, 'gestion.pedidos.consultar'))->toBeFalse();
 });
 
 it('excludes buyers with revoked RBAC roles from sales order access despite their legacy role', function (): void {
@@ -927,6 +951,20 @@ it('reads only authorized site balances and never substitutes the legacy product
         ['empresa_id' => 1, 'sede_id' => 2, 'almacen_id' => 2, 'producto_id' => 3, 'cantidad_fisica' => 8],
         ['empresa_id' => 2, 'sede_id' => 3, 'almacen_id' => 3, 'producto_id' => 4, 'cantidad_fisica' => 9],
     ]);
+    if (! Schema::hasTable('configuraciones_sistema')) {
+        Schema::create('configuraciones_sistema', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('empresa_id');
+            $table->unsignedBigInteger('sede_id')->nullable();
+            $table->string('grupo');
+            $table->string('clave');
+            $table->json('valor_json');
+        });
+    }
+    DB::table('configuraciones_sistema')->insert([
+        'empresa_id' => 1, 'sede_id' => 1, 'grupo' => 'inventario', 'clave' => 'stock_minimo_alerta',
+        'valor_json' => json_encode(['valor' => 10]),
+    ]);
 
     $inventario = app(ServicioInventario::class);
     $alcance = $inventario->alcanceConsulta($usuario);
@@ -936,7 +974,9 @@ it('reads only authorized site balances and never substitutes the legacy product
         ->and($productos->pluck('id')->all())->toBe([1, 2])
         ->and((int) $productos[0]->existencias_alcance)->toBe(3)
         ->and((int) $productos[1]->existencias_alcance)->toBe(0)
-        ->and($inventario->resumenConsulta($alcance))->toBe(['productos' => 1, 'sin_existencias' => 3, 'valor_catalogo' => 30.0])
+        ->and($inventario->resumenConsulta($alcance))->toBe([
+            'productos' => 1, 'sin_existencias' => 3, 'bajo_stock_minimo' => 4, 'valor_catalogo' => 30.0,
+        ])
         ->and($inventario->productosParaConsulta($alcance, ['estado' => 'sin_existencias'])->count())->toBe(1)
         ->and($inventario->productosParaConsulta($alcance, ['estado' => 'con_existencias'])->count())->toBe(1)
         ->and($inventario->productosParaConsulta($alcance, ['estado' => 'sin_existencias'], true)->count())->toBe(3)
@@ -944,6 +984,7 @@ it('reads only authorized site balances and never substitutes the legacy product
             'productos_activos' => 4,
             'productos_con_existencias' => 1,
             'productos_sin_existencias' => 3,
+            'productos_bajo_stock_minimo' => 4,
             'valor_inventario' => 24.0,
             'productos_en_oferta' => 2,
         ]);
@@ -1973,7 +2014,9 @@ it('shows operational warehouse availability in the public catalog and API witho
     ]);
 
     $this->get(route('catalog.index', ['render' => 'html']))->assertOk()
-        ->assertSee('4 unidades disponibles')->assertSee('Equipo sin stock')->assertSee('Agotado');
+        ->assertSee('data-render-mode="hybrid"', false)
+        ->assertSee('data-catalog-api-url', false)
+        ->assertSee('catalog-product-template', false);
     $this->getJson(route('api.v1.catalog.index'))->assertOk()
         ->assertJsonPath('data.0.stock', 4)
         ->assertJsonPath('data.1.stock', 0)

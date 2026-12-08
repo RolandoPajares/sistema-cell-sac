@@ -484,6 +484,26 @@ it('completa desde los formularios el flujo de categoría, producto, inventario 
         ->and(DB::table('movimientos_inventario')->where('producto_id', $producto->id)->where('documento_tipo', 'anulacion_venta')->count())->toBe(1);
 });
 
+it('rechaza formatos de imagen no permitidos para la portada del producto', function (): void {
+    Storage::fake('public');
+    $administrador = SpanishAccessFixture::user('administrador');
+    $alcance = SpanishAccessFixture::organization();
+    $categoria = Categoria::factory()->create(['empresa_id' => $alcance['empresa_id']]);
+
+    $this->actingAs($administrador)
+        ->post(route('management.products.store'), [
+            'marca' => 'Marca de prueba',
+            'nombre' => 'Producto con SVG no permitido',
+            'categoria_id' => $categoria->id,
+            'precio' => 20,
+            'existencias' => 0,
+            'imagen' => UploadedFile::fake()->createWithContent('portada.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
+        ])
+        ->assertSessionHasErrors('imagen');
+
+    $this->assertDatabaseMissing('productos', ['nombre' => 'Producto con SVG no permitido']);
+});
+
 it('sincroniza la portada del producto con la galería SQL al crear y actualizar', function (): void {
     Storage::fake('public');
     $administrador = SpanishAccessFixture::user('administrador');
@@ -528,10 +548,9 @@ it('sincroniza la portada del producto con la galería SQL al crear y actualizar
         'ruta_imagen' => $rutaPortadaActual,
         'orden' => 0,
     ]);
-    $this->actingAs($administrador)
-        ->get(route('catalog.show', ['product' => $producto, 'render' => 'html']))
+    $this->getJson(route('api.v1.catalog.show', $producto))
         ->assertOk()
-        ->assertSee(asset($rutaPortadaActual), false);
+        ->assertJsonPath('data.image_url', asset($rutaPortadaActual));
     $this->assertDatabaseHas('referencias_imagenes_productos', [
         'producto_id' => $producto->id,
         'ruta_imagen' => $rutaPortadaAnterior,

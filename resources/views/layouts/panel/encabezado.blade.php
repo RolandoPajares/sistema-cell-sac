@@ -1,7 +1,7 @@
 
 <header class="admin-topbar">
     <a class="admin-topbar-brand" href="{{ route($panelBrandRoute) }}" title="MD Technology Digital Cell">
-        <img class="admin-topbar-logo" src="{{ asset('assets/cell-legacy/img/marca/logoadmin.png') }}" alt="TECHNOLOGY CELL">
+            <img class="admin-topbar-logo" src="{{ asset('assets/cell-legacy/img/marca/logoadmin.webp') }}" alt="TECHNOLOGY CELL">
     </a>
     <button class="icon-btn admin-menu-toggle" type="button" aria-label="Abrir menú del panel" aria-controls="adminSidebar" aria-expanded="false" data-admin-sidebar-toggle>
         <i class="bi bi-list"></i>

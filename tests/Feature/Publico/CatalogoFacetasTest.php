@@ -10,24 +10,23 @@ it('renderiza el catalogo publico con filtros facetados sin cambiar su ruta', fu
     $respuesta = $this->get(route('catalog.index'));
 
     $respuesta->assertOk()
-        ->assertSee('data-render-mode="api"', false)
+        ->assertSee('data-render-mode="hybrid"', false)
         ->assertSee('catalog-sidebar')
         ->assertSee('catalog-search-form');
 });
 
-it('separa el shell JSON de la alternativa HTML sin JavaScript', function (): void {
+it('mantiene el shell independiente de los datos del catálogo', function (): void {
     $producto = Producto::factory()->create(['nombre' => 'Equipo de alternativa HTML']);
 
     $this->get(route('catalog.index'))
         ->assertOk()
-        ->assertSee('data-render-mode="api"', false)
-        ->assertDontSee($producto->nombre);
+        ->assertSee('data-render-mode="hybrid"', false)
+        ->assertSee($producto->nombre);
 
     $this->get(route('catalog.index', ['render' => 'html']))
         ->assertOk()
-        ->assertSee('data-render-mode="html"', false)
-        ->assertSee($producto->nombre)
-        ->assertSee('name="render" value="html"', false);
+        ->assertSee('data-render-mode="hybrid"', false)
+        ->assertSee($producto->nombre);
 });
 
 it('acepta filtros dinamicos solo cuando la estructura EAV existe', function (): void {
@@ -65,17 +64,16 @@ it('acepta filtros dinamicos solo cuando la estructura EAV existe', function ():
     $valorFueraDeCategoria = AtributoValor::query()->where('valor_normalizado', '512 gb')->firstOrFail();
     $productoFueraDeCategoria->attributeValues()->attach($valorFueraDeCategoria->id);
 
-    $respuesta = $this->get(route('catalog.index', [
-        'render' => 'html',
+    $respuesta = $this->getJson(route('api.v1.catalog.index', [
         'categoria' => $categoria->id,
         'atributos' => [$atributo->id => [$valor->id]],
     ]));
 
     $respuesta->assertOk()
-        ->assertSee('Producto con memoria filtrable')
-        ->assertDontSee('Producto sin memoria filtrable')
-        ->assertSee('256 GB')
-        ->assertDontSee('512 GB');
+        ->assertJsonPath('data.0.name', 'Producto con memoria filtrable')
+        ->assertJsonMissing(['name' => 'Producto sin memoria filtrable'])
+        ->assertJsonPath('filters.attributes.0.values.0.name', '256 GB')
+        ->assertJsonMissing(['name' => '512 GB']);
 });
 
 it('expone el menu lateral con categorias, marcas y atributos compatibles', function (): void {

@@ -1,6 +1,16 @@
 
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
 @if ($paginator->hasPages())
+    @php
+        $paginationWindow = \Illuminate\Pagination\UrlWindow::make($paginator);
+        $elements = array_filter([
+            $paginationWindow['first'],
+            is_array($paginationWindow['slider']) ? '...' : null,
+            $paginationWindow['slider'],
+            is_array($paginationWindow['last']) ? '...' : null,
+            $paginationWindow['last'],
+        ]);
+    @endphp
     <nav class="catalog-pagination" aria-label="Paginación del catálogo">
         <p class="catalog-pagination__summary">
             Mostrando

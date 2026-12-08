@@ -29,13 +29,13 @@ class ServicioInteligenciaComercial
      */
     public function optimizar(float $budget, string $goal): array
     {
-        $products = $this->celulares()->sortBy(fn(Producto $product): float => (float) $product->effective_price)->values();
+        $products = $this->celulares()->sortBy(fn (Producto $product): float => (float) $product->effective_price)->values();
 
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if ($goal === 'premium') {
-            $products = $products->sortByDesc(fn(Producto $product): float => (float) $product->effective_price)->values();
+            $products = $products->sortByDesc(fn (Producto $product): float => (float) $product->effective_price)->values();
         } elseif ($goal === 'margin') {
-            $products = $products->sortByDesc(fn(Producto $product): float => (float) ($product->perfilInteligencia?->puntuacion_valor ?? 70))->values();
+            $products = $products->sortByDesc(fn (Producto $product): float => (float) ($product->perfilInteligencia?->puntuacion_valor ?? 70))->values();
         }
 
         // Agrupa en $items los datos que se utilizaran en el siguiente paso.
@@ -113,7 +113,7 @@ class ServicioInteligenciaComercial
             $price = (float) $product->effective_price;
             $product->wholesale_price_10 = round($price * .95, 2);
             $product->wholesale_price_50 = round($price * .90, 2);
-            $product->wholesale_image = $product->url_imagen_principal ?: asset('assets/cell-legacy/img/marca/logo.jpeg');
+            $product->wholesale_image = $product->url_imagen_principal ?: asset('assets/cell-legacy/img/marca/logo.webp');
 
             return $product;
         });
@@ -148,7 +148,7 @@ class ServicioInteligenciaComercial
             ->active()
             ->where(function ($query): void {
                 $query->where('categoria', 'like', '%cel%')
-                    ->orWhereHas('category', fn($category): mixed => $category->where('nombre', 'like', '%cel%'))
+                    ->orWhereHas('category', fn ($category): mixed => $category->where('nombre', 'like', '%cel%'))
                     ->orWhere('nombre', 'like', '%iphone%')
                     ->orWhere('nombre', 'like', '%galaxy%');
             })

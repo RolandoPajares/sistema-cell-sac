@@ -50,13 +50,13 @@ Sistema web de gestión comercial e inventario para una empresa de tecnología y
    DB_PASSWORD=tu_contraseña
    ```
 
-4. Crear la base de datos e importar el esquema incluido:
+4. Crear/importar el esquema desde phpMyAdmin:
 
-   ```bash
-   mysql -h 127.0.0.1 -P 3306 -u tu_usuario -p bd_cell < "storage/md_tecnologia_digital_cell (1).sql"
-   ```
+   - Para una instalacion nueva, crea una base vacia, seleccionala y abre **Importar**. Carga `database/schema/bd_cell.sql`.
+   - Para actualizar una base existente, seleccionala y carga `database/schema/actualizar_bd_cell.sql`. Revisa los resultados de diagnostico antes de continuar; si hay huerfanos, duplicados o valores invalidos, resuelve esos datos y vuelve a ejecutar el archivo. No borra registros para resolver conflictos.
+   - No ejecutes ambos archivos en una base recien creada. El archivo de instalacion ya contiene el esquema completo.
 
-   También se puede importar el archivo desde phpMyAdmin. El archivo contiene el esquema MariaDB del sistema y no incluye contraseñas ni datos personales de usuarios. Esta entrega usa ese esquema base versionado; la importación del SQL es el paso que crea las tablas.
+   No se usa `php artisan migrate` para instalar o actualizar el esquema.
 
 5. Inicializar la empresa y el administrador desde la consola:
 
@@ -81,16 +81,9 @@ Sistema web de gestión comercial e inventario para una empresa de tecnología y
 
 ## Pruebas
 
-Las pruebas usan SQLite en memoria. En Windows, si el entorno tiene una variable `DB_CONNECTION` externa, ejecutar:
+Las pruebas Laravel usan un esquema SQLite sintetico creado por el harness, sin ejecutar migraciones PHP ni conectarse a la base configurada en `.env`. Las comprobaciones de compatibilidad y reentrada SQL de MariaDB requieren la instancia sintetica independiente indicada por las variables `TECHNOLOGY_CELL_QA_*`; no deben apuntar a XAMPP ni a `bd_cell`.
 
-```powershell
-$env:DB_CONNECTION='sqlite'
-$env:DB_DATABASE=':memory:'
-$env:DB_URL=''
-php artisan test --compact
-```
-
-Resultado de verificación del entregable: 297 pruebas ejecutadas, 279 aprobadas y 18 omitidas porque requieren una instancia MariaDB descartable independiente.
+La instalacion nueva se define en `database/schema/bd_cell.sql` (108 tablas y 2 vistas); las modificaciones para bases existentes se definen en `database/schema/actualizar_bd_cell.sql`. El actualizador conserva registros y presenta diagnosticos antes de agregar restricciones. MariaDB ejecuta DDL con commits implicitos, asi que un fallo puede dejar aplicadas instrucciones anteriores; resuelve el conflicto indicado y vuelve a ejecutar el actualizador, que omite columnas, indices y restricciones presentes.
 
 ## Flujo recomendado para la demostración
 

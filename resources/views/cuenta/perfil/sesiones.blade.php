@@ -23,7 +23,7 @@
         @unless ($available)
             {{-- Aviso mostrado si la tabla de sesiones aún no está disponible. --}}
             <div class="admin-alert admin-alert--error" role="status">
-                La migración de seguridad aún no está aplicada; esta lista se habilitará cuando exista el registro de sesiones.
+                La actualizacion SQL de seguridad aún no está aplicada; esta lista se habilitará cuando exista el registro de sesiones.
             </div>
 {{-- alternativa del condicional cuando la condicion anterior no se cumple. --}}
         @else

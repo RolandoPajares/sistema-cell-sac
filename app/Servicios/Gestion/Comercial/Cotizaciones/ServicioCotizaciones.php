@@ -12,6 +12,7 @@ use App\Models\Comercio\Venta;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Gestion\Configuracion\ServicioConfiguracionSistema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -29,6 +30,7 @@ class ServicioCotizaciones
     public function __construct(
         private readonly ServicioAutorizacion $authorization,
         private readonly RegistradorAuditoria $auditoria,
+        private readonly ServicioConfiguracionSistema $configuracion,
     ) {}
 
     /**
@@ -77,7 +79,7 @@ class ServicioCotizaciones
             $products = Producto::query()->whereIn('id', $items->pluck('producto_id'))
                 ->where('empresa_id', $customer->empresa_id)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             // Guarda en $total el resultado necesario para continuar la operacion.
-            $total = 0.0;
+            $total = '0.00';
             // Agrupa en $lines los datos que se utilizaran en el siguiente paso.
             $lines = [];
 
@@ -88,8 +90,9 @@ class ServicioCotizaciones
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
                 abort_unless($product instanceof Producto && $product->activo, 422, 'Producto no disponible.');
                 // Guarda en $price el resultado necesario para continuar la operacion.
-                $price = (float) $product->effective_price;
-                $total += $price * (int) $item['cantidad'];
+                $price = (string) $product->effective_price;
+                $lineTotal = bcmul($price, (string) (int) $item['cantidad'], 2);
+                $total = bcadd($total, $lineTotal, 2);
                 $lines[] = [$product->id, (int) $item['cantidad'], $price];
             }
 
@@ -102,6 +105,7 @@ class ServicioCotizaciones
                 'notas' => $data['notas'] ?? null,
                 'activo' => true,
                 'creado_en' => now(),
+                'vence_en' => $this->fechaVencimiento($customer->empresa_id, $this->authorization->activeSiteIdFor($user)),
                 ...$this->authorization->operationScopeAttributes($user, 'cotizaciones'),
             ]);
 
@@ -145,6 +149,7 @@ class ServicioCotizaciones
             ), 403);
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
             abort_unless(in_array($cotizacionBloqueada->estado, ['Pendiente', 'Enviada'], true), 409, 'Solo se pueden aprobar cotizaciones pendientes o enviadas.');
+            abort_if($cotizacionBloqueada->vence_en !== null && $cotizacionBloqueada->vence_en->isBefore(today()), 409, 'La cotización venció y no puede aprobarse.');
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
             abort_unless($cotizacionBloqueada->cliente_id !== null
                 && $cotizacionBloqueada->customer()->where('activo', true)->where('empresa_id', $cotizacionBloqueada->empresa_id)->exists(), 409, 'La cotizacion requiere un cliente activo de la empresa correspondiente.');
@@ -303,7 +308,7 @@ class ServicioCotizaciones
             $productos = Producto::query()->whereIn('id', $items->pluck('producto_id')->unique())
                 ->where('empresa_id', $bloqueada->empresa_id)->where('activo', true)->lockForUpdate()->get()->keyBy('id');
             // Guarda en $total el resultado necesario para continuar la operacion.
-            $total = 0.0;
+            $total = '0.00';
             // Agrupa en $lineas los datos que se utilizaran en el siguiente paso.
             $lineas = [];
             // Recorre los elementos recibidos para validar o procesar cada registro.
@@ -315,13 +320,18 @@ class ServicioCotizaciones
                 // Guarda en $cantidad el resultado necesario para continuar la operacion.
                 $cantidad = (int) $item['cantidad'];
                 // Guarda en $precio el resultado necesario para continuar la operacion.
-                $precio = (float) $producto->effective_price;
-                $total += $precio * $cantidad;
+                $precio = (string) $producto->effective_price;
+                $total = bcadd($total, bcmul($precio, (string) $cantidad, 2), 2);
                 $lineas[] = [$producto->id, $cantidad, $precio];
             }
 
             $antes = ['cliente_id' => $bloqueada->cliente_id, 'total' => $bloqueada->total, 'notas' => $bloqueada->notas, 'detalle_ids' => $bloqueada->details()->pluck('id')->all()];
-            $bloqueada->update(['cliente_id' => $cliente->id, 'total' => $total, 'notas' => $data['notas'] ?? null]);
+            $bloqueada->update([
+                'cliente_id' => $cliente->id,
+                'total' => $total,
+                'notas' => $data['notas'] ?? null,
+                'vence_en' => $this->fechaVencimiento($bloqueada->empresa_id, $bloqueada->sede_id),
+            ]);
             $bloqueada->details()->delete();
             // Recorre los elementos recibidos para validar o procesar cada registro.
             foreach ($lineas as [$productoId, $cantidad, $precio]) {
@@ -333,6 +343,14 @@ class ServicioCotizaciones
 
             return $bloqueada->fresh(['customer', 'details.product']);
         }, 3);
+    }
+
+    private function fechaVencimiento(int|string $empresaId, ?int $sedeId): string
+    {
+        $dias = (int) ($this->configuracion->consultarConfiguracion('parametros-comerciales', (int) $empresaId, $sedeId)['vigencia_cotizacion'] ?? 15);
+        $dias = min(365, max(1, $dias));
+
+        return today()->addDays($dias)->toDateString();
     }
 
     /**

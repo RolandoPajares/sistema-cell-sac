@@ -58,7 +58,7 @@ class GuardarProductoRequest extends FormRequest
             // Valida el campo 'url_imagen' con las reglas definidas en la instruccion siguiente.
             'url_imagen' => ['nullable', 'string', 'max:255'],
             // Valida el campo 'imagen' con las reglas definidas en la instruccion siguiente.
-            'imagen' => ['nullable', 'image', 'max:5120'],
+            'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             // Valida el campo 'etiqueta' con las reglas definidas en la instruccion siguiente.
             'etiqueta' => ['nullable', 'string', 'max:80'],
             // Valida el campo 'descripcion' con las reglas definidas en la instruccion siguiente.

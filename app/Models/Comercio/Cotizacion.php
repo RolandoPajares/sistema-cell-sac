@@ -19,7 +19,7 @@ class Cotizacion extends Model
     protected $table = 'cotizaciones';
 
     // Define los campos que pueden asignarse de forma masiva desde formularios o servicios.
-    protected $fillable = ['cliente_id', 'creado_por_usuario_id', 'total', 'estado', 'notas', 'activo', 'creado_en', 'empresa_id', 'sede_id'];
+    protected $fillable = ['cliente_id', 'creado_por_usuario_id', 'total', 'estado', 'notas', 'activo', 'creado_en', 'vence_en', 'empresa_id', 'sede_id'];
 
     public $timestamps = false;
 
@@ -30,7 +30,7 @@ class Cotizacion extends Model
      */
     protected function casts(): array
     {
-        return ['total' => 'decimal:2', 'activo' => 'boolean', 'creado_en' => 'datetime'];
+        return ['total' => 'decimal:2', 'activo' => 'boolean', 'creado_en' => 'datetime', 'vence_en' => 'date'];
     }
 
     /**

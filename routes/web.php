@@ -66,6 +66,7 @@ use App\Http\Controllers\Gestion\InventarioLogistica\Marcas\MarcaController;
 use App\Http\Controllers\Gestion\InventarioLogistica\Productos\GestionProductosController;
 use App\Http\Controllers\Gestion\InventarioLogistica\Series\DispositivosController;
 use App\Http\Controllers\Gestion\InventarioLogistica\Transferencias\TransferenciaExistenciaController;
+use App\Http\Controllers\Gestion\Soporte\Reclamos\LibroReclamacionesController;
 use App\Http\Controllers\Gestion\Soporte\Reclamos\SoporteReclamoController;
 use App\Http\Controllers\Inteligente\Asistente\AsistenteController;
 use App\Http\Controllers\Inteligente\Comprador\RecomendacionController;
@@ -89,10 +90,17 @@ use Illuminate\Support\Facades\Route;
 // Rutas públicas de la aplicación.
 // [GET /] Muestra la página de inicio de la tienda. Controlador: InicioController::__invoke(). Nombre: home.
 Route::get('/', InicioController::class)->name('home');
+Route::get('/sitemap.xml', [PaginaController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [PaginaController::class, 'robots'])->name('seo.robots');
 // [GET /catalogo] Abre el catálogo de productos. Controlador: CatalogoController::index(). Nombre: catalog.index.
+// El GET inicial entrega el shell Blade; JavaScript solicita luego los productos a la API.
 Route::get('/catalogo', [CatalogoController::class, 'index'])->name('catalog.index');
+Route::get('/categorias/{category}/{slug}', [CatalogoController::class, 'category'])
+    ->whereNumber('category')->name('catalog.category');
+Route::get('/google/merchant-feed.xml', [PaginaController::class, 'merchantFeed'])->name('seo.merchant-feed');
 Route::get('/catalogo/menu', [CatalogoController::class, 'menu'])->name('catalog.menu');
 // [GET /catalogo/{product}] Muestra el detalle de un producto del catálogo. Controlador: CatalogoController::show(). Nombre: catalog.show. Parámetro(s) numérico(s).
+// El detalle inicial entrega la estructura Blade; sus datos se cargan desde el endpoint JSON.
 Route::get('/catalogo/{product}', [CatalogoController::class, 'show'])->whereNumber('product')->name('catalog.show');
 
 // @MODULO 02 | CATÁLOGO: FAVORITOS Y RESEÑAS
@@ -101,9 +109,11 @@ Route::get('/catalogo/{product}', [CatalogoController::class, 'show'])->whereNum
 // GRUPO AUTENTICADO: auth + middleware personalizados de cuenta y sesión.
 Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (): void {
     // [POST /catalogo/{product}/favorito] Agrega o quita un producto de favoritos. Controlador: CatalogoController::toggleFavorite(). Nombre: catalog.favorite. Parámetro(s) numérico(s).
+    // El controlador delega el cambio del favorito al servicio y devuelve su estado en JSON.
     Route::post('/catalogo/{product}/favorito', [CatalogoController::class, 'toggleFavorite'])
         ->whereNumber('product')->name('catalog.favorite');
     // [POST /catalogo/{product}/resena] Envía una reseña del producto. Controlador: CatalogoController::storeReview(). Nombre: catalog.review.store. Parámetro(s) numérico(s).
+    // El request valida la reseña y el servicio la guarda en el ORM antes de responder.
     Route::post('/catalogo/{product}/resena', [CatalogoController::class, 'storeReview'])
         ->whereNumber('product')->name('catalog.review.store');
     Route::post('/api/v1/me/favoritos', [CatalogoController::class, 'storeFavorite'])
@@ -130,6 +140,8 @@ Route::get('/contacto', [PaginaController::class, 'contact'])->name('pages.conta
 Route::post('/contacto', [PaginaController::class, 'sendContact'])->middleware('throttle:contact')->name('pages.contact.store');
 // [GET /libro-de-reclamaciones] Muestra el libro de reclamaciones. Controlador: PaginaController::claimsBook(). Nombre: pages.claims.
 Route::get('/libro-de-reclamaciones', [PaginaController::class, 'claimsBook'])->name('pages.claims');
+Route::post('/libro-de-reclamaciones', [PaginaController::class, 'storeClaim'])->middleware('throttle:contact')->name('pages.claims.store');
+Route::get('/libro-de-reclamaciones/constancia/{codigo}/{token}', [PaginaController::class, 'claimReceipt'])->where('codigo', 'LR-[0-9]{4}-[0-9]{6}')->where('token', '[a-f0-9]{64}')->name('pages.claims.receipt');
 // [GET /politicas-privacidad] Muestra la política de privacidad. Controlador: PaginaController::privacyPolicy(). Nombre: pages.privacy.
 Route::get('/politicas-privacidad', [PaginaController::class, 'privacyPolicy'])->name('pages.privacy');
 // [GET /terminos-condiciones] Muestra los términos y condiciones. Controlador: PaginaController::terms(). Nombre: pages.terms.
@@ -170,6 +182,10 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/registrarse', [AutenticacionController::class, 'registerForm'])->name('register');
     // [POST /registrarse] Envía los datos para registrar una cuenta. Controlador: AutenticacionController::register(). Nombre: register.store. Límite de solicitudes (throttle).
     Route::post('/registrarse', [AutenticacionController::class, 'register'])->middleware('throttle:register')->name('register.store');
+    Route::get('/recuperar-contrasena', [AutenticacionController::class, 'requestPasswordResetForm'])->name('password.request');
+    Route::post('/recuperar-contrasena', [AutenticacionController::class, 'sendPasswordResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/restablecer-contrasena/{token}', [AutenticacionController::class, 'resetPasswordForm'])->name('password.reset');
+    Route::post('/restablecer-contrasena', [AutenticacionController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.update');
 });
 
 // [POST /cerrar-sesion] Solicita cerrar la sesión. Controlador: AutenticacionController::logout(). Nombre: logout.
@@ -430,8 +446,6 @@ Route::prefix('gestion')->middleware(['auth', 'cuenta.activa', 'sesion.usuario',
         ->whereIn('format', ['pdf', 'excel', 'csv'])->name('users.export');
     // [POST /gestion/usuarios] Envía al controlador la creación/registro de los usuarios. Controlador: GestionUsuariosController::store(). Nombre: management.users.store.
     Route::post('/usuarios', [GestionUsuariosController::class, 'store'])->name('users.store');
-    // [PUT /gestion/usuarios/{user}] Envía una actualización de los usuarios. Controlador: GestionUsuariosController::update(). Nombre: management.users.update. Parámetro(s) numérico(s).
-    Route::put('/usuarios/{user}', [GestionUsuariosController::class, 'update'])->whereNumber('user')->name('users.update');
     // [PATCH /gestion/usuarios/{user}/estado] Solicita activar/desactivar un usuario. Controlador: GestionUsuariosController::updateStatus(). Nombre: management.users.activate. Parámetro(s) numérico(s).
     Route::patch('/usuarios/{user}/estado', [GestionUsuariosController::class, 'updateStatus'])->whereNumber('user')->name('users.activate');
     // [GET /gestion/auditoria] Muestra la auditoría de operaciones. Controlador: PanelAnalisisAuditoriaController::operaciones(). Nombre: management.audit.
@@ -550,6 +564,10 @@ Route::prefix('gestion')->middleware(['auth', 'cuenta.activa', 'sesion.usuario',
     // [GET /gestion/soporte-reclamos/exportar/{format?}] Solicita exportar datos de los casos de soporte. Controlador: SoporteReclamoController::export(). Nombre: management.support.export.
     Route::get('/soporte-reclamos/exportar/{format?}', [SoporteReclamoController::class, 'export'])
         ->whereIn('format', ['pdf', 'excel', 'csv'])->name('support.export');
+
+    Route::get('/reclamaciones', [LibroReclamacionesController::class, 'index'])->withoutMiddleware('permiso:ruta')->middleware('permiso:gestion.soporte.consultar')->name('claims');
+    Route::get('/reclamaciones/{reclamacion}', [LibroReclamacionesController::class, 'show'])->withoutMiddleware('permiso:ruta')->middleware('permiso:gestion.soporte.consultar')->where('reclamacion', 'LR-[0-9]{4}-[0-9]{6}')->name('claims.show');
+    Route::post('/reclamaciones/{reclamacion}/respuesta', [LibroReclamacionesController::class, 'respond'])->withoutMiddleware('permiso:ruta')->middleware('permiso:gestion.soporte.actualizar')->where('reclamacion', 'LR-[0-9]{4}-[0-9]{6}')->name('claims.respond');
 });
 
 // @MODULO 24 | CUENTA PRIVADA: PERFIL, SEGURIDAD Y SESIONES

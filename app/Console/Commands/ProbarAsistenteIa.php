@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Servicios\Inteligente\GeminiService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
-use App\Servicios\Inteligente\GeminiService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Throwable;

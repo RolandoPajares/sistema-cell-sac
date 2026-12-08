@@ -3,7 +3,6 @@
 namespace Tests;
 
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -14,19 +13,14 @@ use Illuminate\Support\Facades\Schema;
  */
 trait RefreshSpanishTestDatabase
 {
-    use LazilyRefreshDatabase {
-        migrateDatabases as migrateLaravelDatabases;
+    protected function setUpRefreshSpanishTestDatabase(): void
+    {
+        $this->initializeTestSchema();
     }
 
-    /**
-     * Ejecuta la operación migrateDatabases definida por la clase RefreshSpanishTestDatabase.
-     *
-     * @return mixed Resultado de la operación.
-     */
-    protected function migrateDatabases()
+    /** Creates the synthetic SQLite schema used by feature tests. */
+    protected function initializeTestSchema(): void
     {
-        $this->migrateLaravelDatabases();
-
         if (DB::getDriverName() !== 'sqlite') {
             return;
         }
@@ -386,6 +380,7 @@ trait RefreshSpanishTestDatabase
                 $table->string('notas', 500)->nullable();
                 $table->boolean('activo')->default(true);
                 $table->timestamp('creado_en')->useCurrent();
+                $table->date('vence_en')->nullable();
                 $table->char('moneda', 3)->default('PEN');
                 $table->unsignedBigInteger('empresa_id')->nullable();
                 $table->unsignedBigInteger('sede_id')->nullable();
@@ -517,7 +512,8 @@ trait RefreshSpanishTestDatabase
                 $table->unique(['producto_id', 'usuario_id']);
                 $table->index(['producto_id', 'valoracion']);
             });
-            (require base_path('database/migrations/2026_12_03_013410_add_rating_range_check_to_productos_resenas_table.php'))->up();
+            DB::statement("CREATE TRIGGER productos_resenas_valoracion_insert BEFORE INSERT ON productos_resenas FOR EACH ROW WHEN NEW.valoracion NOT BETWEEN 1 AND 5 BEGIN SELECT RAISE(ABORT, 'La valoracion debe estar entre 1 y 5'); END");
+            DB::statement("CREATE TRIGGER productos_resenas_valoracion_update BEFORE UPDATE OF valoracion ON productos_resenas FOR EACH ROW WHEN NEW.valoracion NOT BETWEEN 1 AND 5 BEGIN SELECT RAISE(ABORT, 'La valoracion debe estar entre 1 y 5'); END");
         }
 
         if (! Schema::hasTable('perfiles_inteligentes_productos')) {
@@ -1017,6 +1013,81 @@ trait RefreshSpanishTestDatabase
                 $table->string('estado', 30)->default('pendiente');
                 $table->unsignedBigInteger('autorizado_por_usuario_id')->nullable();
                 $table->dateTime('creado_en')->useCurrent();
+            });
+        }
+
+        if (! Schema::hasTable('configuraciones_sistema')) {
+            Schema::create('configuraciones_sistema', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('empresa_id');
+                $table->unsignedBigInteger('sede_id')->nullable();
+                $table->unsignedBigInteger('sede_unicidad')->storedAs('COALESCE(sede_id, 0)');
+                $table->string('grupo', 60);
+                $table->string('clave', 100);
+                $table->json('valor_json');
+                $table->unsignedBigInteger('actualizado_por_usuario_id')->nullable();
+                $table->dateTime('creado_en')->useCurrent();
+                $table->dateTime('actualizado_en')->useCurrent();
+                $table->unique(['empresa_id', 'sede_unicidad', 'grupo', 'clave']);
+            });
+        }
+
+        if (! Schema::hasTable('password_reset_tokens')) {
+            Schema::create('password_reset_tokens', function (Blueprint $table): void {
+                $table->string('email', 160)->primary();
+                $table->string('token');
+                $table->timestamp('created_at')->nullable();
+            });
+        }
+
+        if (! Schema::hasTable('atributos')) {
+            Schema::create('atributos', function (Blueprint $table): void {
+                $table->id();
+                $table->string('nombre', 120);
+                $table->string('tipo_dato', 20)->default('texto');
+                $table->string('unidad_medida', 30)->nullable();
+                $table->boolean('activo')->default(true);
+                $table->boolean('visible')->default(true);
+                $table->boolean('filtrable')->default(true);
+                $table->unsignedInteger('orden')->default(0);
+                $table->string('tipo_control', 20)->default('checkbox');
+                $table->unsignedBigInteger('dependencia_atributo_id')->nullable();
+                $table->unsignedBigInteger('empresa_id')->nullable();
+                $table->timestamp('creado_en', 6)->nullable();
+                $table->timestamp('actualizado_en', 6)->nullable();
+                $table->unique(['empresa_id', 'nombre']);
+            });
+        }
+
+        if (! Schema::hasTable('atributo_valores')) {
+            Schema::create('atributo_valores', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('atributo_id');
+                $table->string('valor', 160);
+                $table->string('valor_normalizado', 160);
+                $table->boolean('activo')->default(true);
+                $table->unsignedInteger('orden')->default(0);
+                $table->timestamp('creado_en', 6)->nullable();
+                $table->timestamp('actualizado_en', 6)->nullable();
+                $table->unique(['atributo_id', 'valor_normalizado']);
+            });
+        }
+
+        if (! Schema::hasTable('categoria_atributo')) {
+            Schema::create('categoria_atributo', function (Blueprint $table): void {
+                $table->unsignedInteger('categoria_id');
+                $table->unsignedBigInteger('atributo_id');
+                $table->boolean('activo')->default(true);
+                $table->unsignedInteger('orden')->default(0);
+                $table->primary(['categoria_id', 'atributo_id']);
+            });
+        }
+
+        if (! Schema::hasTable('producto_atributo_valor')) {
+            Schema::create('producto_atributo_valor', function (Blueprint $table): void {
+                $table->unsignedInteger('producto_id');
+                $table->unsignedBigInteger('atributo_valor_id');
+                $table->primary(['producto_id', 'atributo_valor_id']);
             });
         }
     }

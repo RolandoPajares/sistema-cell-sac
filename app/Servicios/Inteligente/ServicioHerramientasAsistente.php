@@ -55,17 +55,36 @@ final class ServicioHerramientasAsistente
             return ['ok' => false, 'mensaje' => 'Herramienta no disponible.'];
         }
 
+        if (array_diff(array_keys($argumentos), ['consulta']) !== [] || ! is_string($argumentos['consulta'] ?? null)) {
+            return ['ok' => false, 'mensaje' => 'Argumentos de herramienta no válidos.'];
+        }
+
         if (! Schema::hasTable('productos')) {
             return ['ok' => true, 'productos' => []];
         }
 
-        $consulta = trim(mb_substr((string) ($argumentos['consulta'] ?? ''), 0, 120));
+        $consulta = trim(mb_substr($argumentos['consulta'], 0, 120));
         try {
             $productos = $this->buscarProductos($consulta);
             // se cargan antes las caracteristicas y la categoria, porque el proyecto no deja cargarlas una por una
             $productos->loadMissing(['features', 'category']);
         } catch (Throwable) {
             return ['ok' => true, 'productos' => []];
+        }
+
+        $ids = $productos->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
+        $disponibles = collect();
+        if ($ids !== []) {
+            $disponibles = DB::table('existencias_almacen as existencia')
+                ->join('almacenes as almacen', 'almacen.id', '=', 'existencia.almacen_id')
+                ->whereIn('existencia.producto_id', $ids)
+                ->where('almacen.activo', true)
+                ->where('almacen.permite_venta', true)
+                ->whereColumn('existencia.cantidad_fisica', '>', 'existencia.cantidad_reservada')
+                ->distinct()
+                ->pluck('existencia.producto_id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->flip();
         }
 
         return [
@@ -79,7 +98,7 @@ final class ServicioHerramientasAsistente
                 'precio_original' => $producto->precio_original,
                 'descripcion' => $producto->descripcion,
                 'imagen' => $producto->url_imagen_principal,
-                'disponible' => $this->disponibleComercial((int) $producto->id),
+                'disponible' => $disponibles->has((int) $producto->id),
                 'atributos' => $producto->features->mapWithKeys(fn (object $feature): array => [$feature->nombre => $feature->valor])->all(),
             ]))->values()->all(),
         ];
@@ -175,18 +194,6 @@ final class ServicioHerramientasAsistente
         return collect(preg_split('~[^\p{L}\p{N}]+~u', $texto) ?: [])
             ->filter(fn (string $palabra): bool => mb_strlen($palabra) >= 3 && ! ctype_digit($palabra) && ! in_array($palabra, $comunes, true))
             ->unique()->take(5)->values()->all();
-    }
-
-    private function disponibleComercial(int $productoId): bool
-    {
-        if (! Schema::hasTable('existencias_almacen')) {
-            return false;
-        }
-
-        return DB::table('existencias_almacen as existencia')
-            ->join('almacenes as almacen', 'almacen.id', '=', 'existencia.almacen_id')
-            ->where('existencia.producto_id', $productoId)->where('almacen.activo', true)->where('almacen.permite_venta', true)
-            ->whereColumn('existencia.cantidad_fisica', '>', 'existencia.cantidad_reservada')->exists();
     }
 
     /** @param array<string, array<string, string>> $properties */

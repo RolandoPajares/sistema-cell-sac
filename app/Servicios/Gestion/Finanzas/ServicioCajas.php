@@ -10,7 +10,9 @@ use App\Models\Organizacion\Sede;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Gestion\Configuracion\ServicioConfiguracionSistema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -279,7 +281,7 @@ class ServicioCajas
         }, 3);
     }
 
-    /** @return array{entradas:string,salidas:string,saldo_esperado:string,diferencia:?string} */
+    /** @return array{entradas:string,salidas:string,saldo_esperado:string,diferencia:?string,clasificacion_diferencia:string,tolerancia_arqueo:string} */
     public function arqueo(SesionCaja $session): array
     {
         // Prepara en $totals la consulta que obtiene o modifica los datos necesarios.
@@ -293,14 +295,47 @@ class ServicioCajas
         $expense = bcadd((string) ($totals?->salidas ?? '0'), '0', 2);
         // Guarda en $expected el resultado necesario para continuar la operacion.
         $expected = bcsub(bcadd($session->saldo_inicial, $income, 2), $expense, 2);
+        $difference = $session->saldo_cierre_declarado === null
+            ? null : bcsub($session->saldo_cierre_declarado, $expected, 2);
+        $tolerance = $this->toleranciaFinanciera($session, 'tolerancia_arqueo');
+        $classification = $difference === null
+            ? 'sin_declarar'
+            : (bccomp($difference, '0', 2) === 0
+                ? 'sin_diferencia'
+                : (bccomp($this->valorAbsoluto($difference), $tolerance, 2) <= 0
+                    ? 'dentro_tolerancia' : 'sobre_tolerancia'));
 
         return [
             'entradas' => $income,
             'salidas' => $expense,
             'saldo_esperado' => $expected,
-            'diferencia' => $session->saldo_cierre_declarado === null
-                ? null : bcsub($session->saldo_cierre_declarado, $expected, 2),
+            'diferencia' => $difference,
+            'clasificacion_diferencia' => $classification,
+            'tolerancia_arqueo' => $tolerance,
         ];
+    }
+
+    private function toleranciaFinanciera(SesionCaja $session, string $clave): string
+    {
+        if (! Schema::hasTable('configuraciones_sistema')) {
+            return '0.00';
+        }
+
+        $site = DB::table('cajas')->join('sedes', 'sedes.id', '=', 'cajas.sede_id')
+            ->where('cajas.id', $session->caja_id)->first(['sedes.empresa_id', 'sedes.id as sede_id']);
+        if ($site === null) {
+            return '0.00';
+        }
+
+        $amount = (string) (app(ServicioConfiguracionSistema::class)
+            ->consultarConfiguracion('finanzas', (int) $site->empresa_id, (int) $site->sede_id)[$clave] ?? '0');
+
+        return is_numeric($amount) && bccomp($amount, '0', 2) >= 0 ? bcadd($amount, '0', 2) : '0.00';
+    }
+
+    private function valorAbsoluto(string $amount): string
+    {
+        return str_starts_with($amount, '-') ? substr($amount, 1) : $amount;
     }
 
     /**
@@ -435,7 +470,6 @@ class ServicioCajas
     private function verificarAdministrador(User $actor, string $permission): void
     {
         // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_unless($this->authorization->allowsGlobal($actor, 'gestion.seguridad.consultar'), 403);
         $this->authorization->assertAllowed($actor, $permission);
     }
 

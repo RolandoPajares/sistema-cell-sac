@@ -10,7 +10,7 @@
 @section('content')
 <section class="home-hero home-hero-banner">
     <a class="home-hero-banner-link" href="{{ route('catalog.index') }}" aria-label="Ver catálogo de celulares y accesorios">
-        <img class="home-hero-banner-image" src="{{ asset('assets/cell-legacy/img/publico/inicio/banners/bannerInicio.png') }}" alt="Celulares y accesorios de MD Technology Digital Cell">
+        <img class="home-hero-banner-image" src="{{ asset('assets/cell-legacy/img/publico/inicio/banners/bannerInicio.webp') }}" alt="Celulares y accesorios de MD Technology Digital Cell">
     </a>
     <div class="home-hero-banner-content">
         <span class="home-hero-banner-kicker">Tecnología original en Bagua</span>
@@ -50,9 +50,9 @@
             <p>Herramientas con IA y filtros avanzados para encontrar exactamente lo que necesitas.</p>
         </div>
         <div class="smart-home-grid">
-            <a class="smart-tile smart-purple" href="{{ route('recommendations') }}"><span><i class="bi bi-lightbulb-fill" aria-hidden="true"></i></span><div><b>SmartMatch</b></div><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-            <a class="smart-tile smart-gold" href="{{ route('smart.wholesale') }}"><span><i class="bi bi-cash-coin" aria-hidden="true"></i></span><div><b>Modo emprendedor</b></div><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-            <a class="smart-tile smart-blue" href="{{ route('assistant') }}"><span><i class="bi bi-stars" aria-hidden="true"></i></span><div><b>Asistente IA</b></div><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+            <a class="smart-tile smart-purple" href="{{ route('catalog.index') }}"><span><i class="bi bi-search" aria-hidden="true"></i></span><div><b>Busca</b><small>Lo que necesitas</small></div><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+            <a class="smart-tile smart-gold" href="{{ route('recommendations') }}"><span><i class="bi bi-scale" aria-hidden="true"></i></span><div><b>Compara</b><small>Las mejores ofertas</small></div><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+            <a class="smart-tile smart-blue" href="{{ route('smart.wholesale') }}"><span><i class="bi bi-tag-fill" aria-hidden="true"></i></span><div><b>Ahorra</b><small>En cada compra</small></div><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
         </div>
     </div>
 </section>
