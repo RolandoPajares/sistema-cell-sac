@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Gestion\Administracion\Seguridad;
 
+use App\Rules\Auth\ContrasenaCompatibleConHash;
+use App\Rules\CelularPeruano;
+use App\Rules\NombreCompleto;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
@@ -41,15 +44,15 @@ class GuardarUsuarioRequest extends FormRequest
 
         return [
             // Valida el campo 'nombre' con las reglas definidas en la instruccion siguiente.
-            'nombre' => ['required', 'string', 'max:120'],
+            'nombre' => ['bail', 'required', 'string', 'max:120', new NombreCompleto],
             // Valida el campo 'correo' con las reglas definidas en la instruccion siguiente.
-            'correo' => ['required', 'email', 'max:160', Rule::unique('usuarios', 'correo')],
+            'correo' => ['bail', 'required', 'string', 'max:160', 'email:filter', Rule::unique('usuarios', 'correo')],
             // Valida el campo 'rol' con las reglas definidas en la instruccion siguiente.
             'rol' => ['required', Rule::in($this->rolesDisponibles())],
             // Valida el campo 'sede_id' con las reglas definidas en la instruccion siguiente.
             'sede_id' => ['nullable', 'integer', Rule::exists('sedes', 'id')->where('activa', true)],
             // Valida el campo 'password' con las reglas definidas en la instruccion siguiente.
-            'password' => ['required', Password::min(12)->letters()->numbers()],
+            'password' => ['bail', 'required', 'string', new ContrasenaCompatibleConHash, Password::min(12)->letters()->numbers()],
             // Valida el campo 'password_confirmation' con las reglas definidas en la instruccion siguiente.
             'password_confirmation' => ['required', 'same:password'],
             // Valida el campo 'tipo_documento' con las reglas definidas en la instruccion siguiente.
@@ -59,7 +62,7 @@ class GuardarUsuarioRequest extends FormRequest
             // Valida el campo 'razon_social' con las reglas definidas en la instruccion siguiente.
             'razon_social' => [Rule::excludeIf(! $customerRole || $documentType !== 'ruc'), $documentType === 'ruc' ? 'required' : 'nullable', 'string', 'max:160'],
             // Valida el campo 'telefono' con las reglas definidas en la instruccion siguiente.
-            'telefono' => [Rule::excludeIf(! $customerRole), 'nullable', 'string', 'max:30'],
+            'telefono' => ['bail', Rule::excludeIf(! $customerRole), 'nullable', 'string', 'max:21', new CelularPeruano],
             // Valida el campo 'ciudad' con las reglas definidas en la instruccion siguiente.
             'ciudad' => [Rule::excludeIf(! $customerRole), 'nullable', 'string', 'max:80'],
         ];

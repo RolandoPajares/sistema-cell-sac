@@ -4,6 +4,7 @@ namespace App\Http\Requests\Gestion\Administracion\Organizacion;
 
 use App\Models\Organizacion\Sede;
 use App\Models\User;
+use App\Rules\TelefonoComercial;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -49,7 +50,7 @@ class GuardarSedeRequest extends FormRequest
             // Valida el campo 'direccion' con las reglas definidas en la instruccion siguiente.
             'direccion' => ['nullable', 'string', 'max:255'],
             // Valida el campo 'telefono' con las reglas definidas en la instruccion siguiente.
-            'telefono' => ['nullable', 'string', 'max:30'],
+            'telefono' => ['bail', 'nullable', 'string', 'max:30', new TelefonoComercial],
             // Valida el campo 'zona_horaria' con las reglas definidas en la instruccion siguiente.
             'zona_horaria' => ['required', 'string', 'timezone', 'max:64'],
             // Valida el campo 'empresa_id' con las reglas definidas en la instruccion siguiente.

@@ -31,11 +31,15 @@ class FiltroReporteRequest extends FormRequest
     // Define las reglas que validan todos los campos recibidos por este formulario.
     public function rules(): array
     {
+        $hasta = ['bail', 'nullable', 'date_format:Y-m-d'];
+        if ($this->filled('desde')) {
+            $hasta[] = 'after_or_equal:desde';
+        }
+
         return [
-            // Valida el campo 'desde' con las reglas definidas en la instruccion siguiente.
-            'desde' => ['nullable', 'date'],
-            // Valida el campo 'hasta' con las reglas definidas en la instruccion siguiente.
-            'hasta' => ['nullable', 'date', 'after_or_equal:desde'],
+            'desde' => ['nullable', 'date_format:Y-m-d'],
+            'hasta' => $hasta,
+            'vista' => ['nullable', 'string', 'max:20'],
         ];
     }
 }

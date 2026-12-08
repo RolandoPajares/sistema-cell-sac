@@ -31,61 +31,107 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ReporteController extends Controller
 {
+    private const PESTANAS = [
+        'resumen' => ['label' => 'Resumen', 'icon' => 'bi-bar-chart-line'],
+        'ventas' => ['label' => 'Ventas', 'icon' => 'bi-cash-stack'],
+        'pedidos' => ['label' => 'Pedidos', 'icon' => 'bi-cart3'],
+        'productos' => ['label' => 'Productos', 'icon' => 'bi-box-seam'],
+        'inventario' => ['label' => 'Inventario', 'icon' => 'bi-boxes'],
+        'clientes' => ['label' => 'Clientes', 'icon' => 'bi-people'],
+        'campanas' => ['label' => 'Campañas', 'icon' => 'bi-megaphone'],
+    ];
+
     /**
      * Obtiene y prepara la información solicitada para la operación.
      *
      * @param  mixed  $request  Parámetro recibido por la operación.
      * @return View Resultado de la operación.
      */
-    public function index(FiltroReporteRequest $request): View
+    public function index(FiltroReporteRequest $request, ServicioAutorizacion $authorization): View
     {
-        $stockMinimum = $this->stockMinimumFor($request->user());
+        $user = $request->user();
+        $permission = 'gestion.reportes.consultar';
+        $companyWide = $authorization->allowsGlobal($user, $permission);
+        $sites = $companyWide ? [] : $authorization->authorizedSiteIds($user, $permission);
+        $companies = $companyWide
+            ? [$authorization->activeCompanyId()]
+            : DB::table('sedes')->whereIn('id', $sites)->distinct()->pluck('empresa_id')->all();
+        $orders = $authorization->scopeRecordsFor(Pedido::query(), $user, $permission);
+        $movements = $authorization->scopeRecordsFor(MovimientoInventario::query(), $user, $permission);
+        $products = Producto::query()->whereIn('productos.empresa_id', $companies);
+        $categories = Categoria::query()->whereIn('empresa_id', $companies);
+        $campaigns = Campania::query()->whereIn('empresa_id', $companies);
+        $customers = Cliente::query()->whereIn('empresa_id', $companies);
+        $stockColumn = 'productos.existencias';
+
+        if (! $companyWide) {
+            $balances = DB::table('existencias_almacen')
+                ->select('producto_id', 'empresa_id')
+                ->selectRaw('SUM(cantidad_fisica) AS cantidad')
+                ->whereIn('sede_id', $sites)
+                ->whereIn('empresa_id', $companies)
+                ->groupBy('producto_id', 'empresa_id');
+            $products->leftJoinSub($balances, 'stock_reporte', static function ($join): void {
+                $join->on('stock_reporte.producto_id', '=', 'productos.id')
+                    ->on('stock_reporte.empresa_id', '=', 'productos.empresa_id');
+            });
+            $stockColumn = 'COALESCE(stock_reporte.cantidad, 0)';
+
+            $customers->where(static function (Builder $query) use ($orders): void {
+                $query->whereIn('clientes.id', (clone $orders)->select('pedidos.cliente_id'))
+                    ->orWhereIn('clientes.usuario_id', (clone $orders)->select('pedidos.usuario_id'));
+            });
+        }
+
+        $stockMinimum = $this->stockMinimumFor($user);
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $filters = $this->filtrosReporte($request->validated());
         // Guarda en $period el resultado necesario para continuar esta operacion.
         $period = $this->periodo($filters);
         // Guarda en $salesQuery el resultado necesario para continuar esta operacion.
-        $salesQuery = $this->consultaVentas($filters);
+        $salesQuery = $this->consultaVentas($orders, $filters);
         // Guarda en $summary el resultado necesario para continuar esta operacion.
         $summary = (clone $salesQuery)
             ->selectRaw('COALESCE(SUM(total), 0) as total_sales, COUNT(*) as total_orders')
             ->first();
         // Guarda en $details el resultado necesario para continuar esta operacion.
-        $details = $this->consultaDetalles($filters)
-            ->with(['product:id,nombre,categoria,categoria_id,precio,url_imagen', 'product.category:id,nombre'])
+        $details = DetallePedido::query()
+            ->whereIn('pedido_id', (clone $salesQuery)->select('pedidos.id'))
+            ->with([
+                'product' => static fn ($query) => $query->whereIn('empresa_id', $companies)
+                    ->select(['id', 'nombre', 'categoria', 'categoria_id', 'precio', 'url_imagen']),
+                'product.category' => static fn ($query) => $query->whereIn('empresa_id', $companies)->select(['id', 'nombre']),
+            ])
             ->get();
         // Guarda en $trend el resultado necesario para continuar esta operacion.
-        $trend = $this->tendenciaVentas($filters, $period['from'], $period['to']);
-        // Prepara en $campaignMetrics la consulta que obtiene o modifica los registros necesarios.
-        $campaignMetrics = Campania::query()
-            ->whereBetween('creado_en', [$period['from'], $period['to']])
-            ->selectRaw('COALESCE(SUM(vistas), 0) as views, COALESCE(SUM(clics), 0) as clicks')
-            ->first();
+        $trend = $this->tendenciaVentas($salesQuery, $period['from'], $period['to']);
         // Prepara en $activeProducts la consulta que obtiene o modifica los registros necesarios.
-        $activeProducts = Producto::query()->where('activo', true)->count();
+        $activeProducts = (clone $products)->where('activo', true)->count();
         // Agrupa en $productReport los datos que se utilizaran en la siguiente operacion.
         $productReport = [
             'active' => $activeProducts,
-            'inactive' => Producto::query()->where('activo', false)->count(),
-            'categories' => Categoria::query()->count(),
-            'catalog' => Producto::query()
-                ->with('category:id,nombre')
+            'inactive' => (clone $products)->where('activo', false)->count(),
+            'categories' => $categories->count(),
+            'catalog' => (clone $products)
+                ->with(['category' => static fn ($query) => $query->whereIn('empresa_id', $companies)->select(['id', 'nombre'])])
                 ->orderByDesc('creado_en')
                 ->limit(8)
-                ->get(['id', 'nombre', 'marca', 'categoria', 'categoria_id', 'precio', 'existencias', 'activo']),
+                ->select(['id', 'nombre', 'marca', 'categoria', 'categoria_id', 'precio', 'activo'])
+                ->selectRaw($stockColumn.' AS existencias')
+                ->get(),
         ];
         // Guarda en $customerReport el resultado necesario para continuar esta operacion.
-        $customerReport = $this->reporteClientes($filters);
+        $customerReport = $this->reporteClientes($customers, $salesQuery, $companies);
         // Guarda en $inventoryReport el resultado necesario para continuar esta operacion.
-        $inventoryReport = $this->reporteInventario($stockMinimum);
+        $inventoryReport = $this->reporteInventario($products, $movements, $stockColumn, $stockMinimum, $companies);
         // Guarda en $campaignReport el resultado necesario para continuar esta operacion.
-        $campaignReport = $this->reporteCampanias($period['from'], $period['to']);
+        $campaignReport = $this->reporteCampanias($campaigns, $period['from'], $period['to']);
         // Guarda en $categorySales el resultado necesario para continuar esta operacion.
         $categorySales = $this->ventasPorCategoria($details);
         // Guarda en $inventorySummary el resultado necesario para continuar esta operacion.
-        $inventorySummary = $this->resumenInventario();
+        $inventorySummary = $this->resumenInventario($products, $stockColumn, $stockMinimum);
         // Guarda en $orderStatusSummary el resultado necesario para continuar esta operacion.
-        $orderStatusSummary = $this->resumenEstadosPedidos($filters);
+        $orderStatusSummary = $this->resumenEstadosPedidos($orders, $filters);
         $customerReport['top'] = $customerReport['top']
             ->map(static function (Pedido $order): array {
                 // Guarda en $customer el resultado necesario para continuar esta operacion.
@@ -114,7 +160,7 @@ class ReporteController extends Controller
             $request,
         );
         // Guarda en $latestOrders el resultado necesario para continuar esta operacion.
-        $latestOrders = $this->pedidosRecientes($filters)->map(function (Pedido $order) use ($presentation): Pedido {
+        $latestOrders = $this->pedidosRecientes($orders, $filters, $companies)->map(function (Pedido $order) use ($presentation): Pedido {
             // Guarda en $customer el resultado necesario para continuar esta operacion.
             $customer = $order->user?->customer;
             $status = $presentation['orderStatuses'][$order->estado] ?? ['label' => $order->estado, 'class' => 'processing'];
@@ -128,16 +174,18 @@ class ReporteController extends Controller
         // Devuelve la vista 'gestion.analitica.reportes.listar' con los datos preparados por este controlador.
         return view('gestion.analitica.reportes.listar', [
             'filters' => $filters,
+            'companyWide' => $companyWide,
             'activeView' => $this->vistaActiva($request),
             'periodLabel' => $this->etiquetaPeriodo($request, $period['from'], $period['to']),
             'sales' => (float) ($summary?->total_sales ?? 0),
             'orders' => (int) ($summary?->total_orders ?? 0),
             'productsSold' => (int) $details->sum(static fn (DetallePedido $detail): int => (int) $detail->cantidad),
-            'lowStock' => Producto::query()->where('activo', true)->where('existencias', '<=', $stockMinimum)->count(),
+            'lowStock' => (clone $products)->where('activo', true)->whereRaw($stockColumn.' <= ?', [$stockMinimum])->count(),
+            'stockMinimum' => $stockMinimum,
             'activeProducts' => $activeProducts,
             'campaignMetrics' => [
-                'views' => (int) ($campaignMetrics?->views ?? 0),
-                'clicks' => (int) ($campaignMetrics?->clicks ?? 0),
+                'views' => $presentation['campaignViews'],
+                'clicks' => $presentation['campaignClicks'],
             ],
             'salesTrend' => $trend,
             'categorySales' => $categorySales,
@@ -160,7 +208,7 @@ class ReporteController extends Controller
      * @param  array<int, array{name:string,revenue:float,percent:float,color:string}>  $categorySales
      * @param  array<int, array{label:string,count:int,color:string}>  $inventorySummary
      * @param  array{total:int,items:array<int, array{label:string,count:int,color:string}>}  $orderStatusSummary
-     * @param  array{items:Collection<int, Campania>}  $campaignReport
+     * @param  array{locations:Collection<int, Campania>}  $campaignReport
      * @return array<string, mixed>
      */
     private function datosPresentacion(
@@ -190,9 +238,11 @@ class ReporteController extends Controller
             $chartPoints[] = round($x, 2).','.round($y, 2);
             $chartCircles[] = ['x' => round($x, 2), 'y' => round($y, 2)];
         }
+        $campaignViews = (int) $campaignReport['locations']->sum('views');
+        $campaignClicks = (int) $campaignReport['locations']->sum('clicks');
 
         return [
-            'reportTabs' => ['resumen' => ['label' => 'Reportes globales', 'icon' => 'bi-bar-chart-line']],
+            'reportTabs' => self::PESTANAS,
             'chartPoints' => $chartPoints,
             'chartPointsString' => implode(' ', $chartPoints),
             'chartCircles' => $chartCircles,
@@ -218,10 +268,10 @@ class ReporteController extends Controller
                 'Cancelado' => ['label' => 'Cancelado', 'class' => 'cancelled'],
             ],
             'statusTotal' => max(1, $orderStatusSummary['total']),
-            'campaignViews' => (int) $campaignReport['items']->sum('vistas'),
-            'campaignClicks' => (int) $campaignReport['items']->sum('clics'),
-            'campaignConversion' => $this->conversionCampanias($campaignReport['items']),
-            'activeReportView' => $request->string('vista')->toString() ?: 'resumen',
+            'campaignViews' => $campaignViews,
+            'campaignClicks' => $campaignClicks,
+            'campaignConversion' => $campaignViews > 0 ? $campaignClicks / $campaignViews * 100 : 0,
+            'activeReportView' => $this->vistaActiva($request),
         ];
     }
 
@@ -253,17 +303,6 @@ class ReporteController extends Controller
         }
 
         return $segments !== [] ? implode(', ', $segments) : '#e8f0fa 0 100%';
-    }
-
-    /**
-     * @param  Collection<int, Campania>  $campaigns
-     */
-    private function conversionCampanias(Collection $campaigns): float
-    {
-        // Guarda en $views el resultado necesario para continuar esta operacion.
-        $views = (int) $campaigns->sum('vistas');
-
-        return $views > 0 ? ((int) $campaigns->sum('clics') / $views) * 100 : 0;
     }
 
     /**
@@ -308,14 +347,20 @@ class ReporteController extends Controller
      * @param  mixed  $format  Parámetro recibido por la operación.
      * @return Response|StreamedResponse Resultado de la operación.
      */
-    public function export(FiltroReporteRequest $request, ExportadorTabular $exporter, RegistradorAuditoria $audit, string $format = 'csv'): Response|StreamedResponse
-    {
+    public function export(
+        FiltroReporteRequest $request,
+        ExportadorTabular $exporter,
+        RegistradorAuditoria $audit,
+        ServicioAutorizacion $authorization,
+        string $format = 'csv',
+    ): Response|StreamedResponse {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
         abort_unless(in_array($format, ['csv', 'excel', 'pdf'], true), 422, 'Formato de exportación no permitido.');
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $filters = $this->filtrosReporte($request->validated());
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
-        $orders = $this->consultaVentas($request->validated())
+        $query = $authorization->scopeRecordsFor(Pedido::query(), $request->user(), 'gestion.reportes.exportar');
+        $orders = $this->consultaVentas($query, $filters)
             ->select(['id', 'usuario_id', 'subtotal', 'descuento', 'total', 'estado', 'creado_en'])
             ->orderBy('creado_en')
             ->orderBy('id')
@@ -341,7 +386,7 @@ class ReporteController extends Controller
                 'filters' => $filters,
                 'generated_by' => (string) $request->user()->nombre,
                 'role' => 'Usuario autorizado',
-                'scope' => 'Empresa y permisos RBAC vigentes.',
+                'scope' => $authorization->allowsGlobal($request->user(), 'gestion.reportes.exportar') ? 'Empresa autorizada.' : 'Sedes autorizadas.',
                 'indicators' => [['label' => 'Pedidos incluidos', 'value' => count($rows)]],
                 'column_types' => ['integer', 'integer', 'currency', 'currency', 'currency', 'text', 'datetime'],
             ]);
@@ -352,27 +397,16 @@ class ReporteController extends Controller
     }
 
     /**
+     * @param  Builder<Pedido>  $orders
      * @param  array<string, mixed>  $filters
      * @return Builder<Pedido>
      */
-    private function consultaVentas(array $filters): Builder
+    private function consultaVentas(Builder $orders, array $filters): Builder
     {
         return $this->aplicarFiltrosFecha(
-            Pedido::query()->whereNotIn('estado', ['Cancelado', 'Cancelada']),
+            (clone $orders)->whereNotIn('estado', ['Cancelado', 'Cancelada']),
             $filters,
         );
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return Builder<DetallePedido>
-     */
-    private function consultaDetalles(array $filters): Builder
-    {
-        return DetallePedido::query()->whereHas('order', function (Builder $query) use ($filters): void {
-            // Solicita al servicio o dependencia la operacion indicada en esta instruccion.
-            $this->aplicarFiltrosFecha($query->whereNotIn('estado', ['Cancelado', 'Cancelada']), $filters);
-        });
     }
 
     /**
@@ -381,14 +415,11 @@ class ReporteController extends Controller
      */
     private function periodo(array $filters): array
     {
-        // Guarda en $from el resultado necesario para continuar esta operacion.
-        $from = isset($filters['desde'])
-            ? CarbonImmutable::parse((string) $filters['desde'])->startOfDay()
-            : CarbonImmutable::now()->subDays(29)->startOfDay();
-        // Guarda en $to el resultado necesario para continuar esta operacion.
+        $from = isset($filters['desde']) ? CarbonImmutable::parse($filters['desde'])->startOfDay() : null;
         $to = isset($filters['hasta'])
-            ? CarbonImmutable::parse((string) $filters['hasta'])->endOfDay()
-            : CarbonImmutable::now()->endOfDay();
+            ? CarbonImmutable::parse($filters['hasta'])->endOfDay()
+            : max($from?->endOfDay(), CarbonImmutable::now()->endOfDay());
+        $from ??= $to->subDays(29)->startOfDay();
 
         return ['from' => $from, 'to' => $to];
     }
@@ -409,13 +440,12 @@ class ReporteController extends Controller
     }
 
     /**
-     * @param  array<string, mixed>  $filters
+     * @param  Builder<Pedido>  $sales
      * @return array<int, array{label:string,sales:float,orders:int,sales_height:float,orders_height:float}>
      */
-    private function tendenciaVentas(array $filters, CarbonImmutable $from, CarbonImmutable $to): array
+    private function tendenciaVentas(Builder $sales, CarbonImmutable $from, CarbonImmutable $to): array
     {
-        // Guarda en $rows el resultado necesario para continuar esta operacion.
-        $rows = $this->consultaVentas($filters)
+        $rows = (clone $sales)
             ->selectRaw('DATE(creado_en) as day, COALESCE(SUM(total), 0) as sales, COUNT(*) as orders')
             ->groupByRaw('DATE(creado_en)')
             ->orderBy('day')
@@ -524,27 +554,32 @@ class ReporteController extends Controller
     }
 
     /**
+     * @param  Builder<Producto>  $products
      * @return array<int, array{label:string,count:int,color:string}>
      */
-    private function resumenInventario(): array
+    private function resumenInventario(Builder $products, string $stockColumn, int $stockMinimum): array
     {
+        $active = (clone $products)->where('activo', true);
+
         return [
-            ['label' => 'En stock', 'count' => Producto::query()->where('activo', true)->where('existencias', '>', 10)->count(), 'color' => '#18b78d'],
-            ['label' => 'Stock bajo', 'count' => Producto::query()->where('activo', true)->whereBetween('existencias', [1, 5])->count(), 'color' => '#f7a719'],
-            ['label' => 'Sin stock', 'count' => Producto::query()->where('activo', true)->where('existencias', 0)->count(), 'color' => '#f23c52'],
-            ['label' => 'En tránsito', 'count' => 0, 'color' => '#2583f7'],
+            ['label' => 'En stock', 'count' => (clone $active)->whereRaw($stockColumn.' > ?', [$stockMinimum])->count(), 'color' => '#18b78d'],
+            ['label' => 'Stock bajo', 'count' => (clone $active)->whereRaw($stockColumn.' > 0 AND '.$stockColumn.' <= ?', [$stockMinimum])->count(), 'color' => '#f7a719'],
+            ['label' => 'Sin stock', 'count' => $active->whereRaw($stockColumn.' <= 0')->count(), 'color' => '#f23c52'],
         ];
     }
 
     /**
+     * @param  Builder<Pedido>  $orders
      * @param  array<string, mixed>  $filters
+     * @param  array<int, int>  $companies
      */
-    private function pedidosRecientes(array $filters): Collection
+    private function pedidosRecientes(Builder $orders, array $filters, array $companies): Collection
     {
-        return $this->aplicarFiltrosFecha(Pedido::query(), $filters)
+        return $this->aplicarFiltrosFecha(clone $orders, $filters)
             ->with([
                 'user:id,nombre,correo',
-                'user.customer:id,usuario_id,razon_social,nombre_contacto',
+                'user.customer' => static fn ($query) => $query->whereIn('empresa_id', $companies)
+                    ->select(['id', 'usuario_id', 'razon_social', 'nombre_contacto']),
             ])
             ->withCount('details')
             ->latest('creado_en')
@@ -554,14 +589,15 @@ class ReporteController extends Controller
     }
 
     /**
+     * @param  Builder<Pedido>  $orders
      * @param  array<string, mixed>  $filters
      * @return array{total:int,items:array<int,array{key:string,label:string,count:int,color:string}>}
      */
-    private function resumenEstadosPedidos(array $filters): array
+    private function resumenEstadosPedidos(Builder $orders, array $filters): array
     {
         // Guarda en $counts el resultado necesario para continuar esta operacion.
         $counts = $this->aplicarFiltrosFecha(
-            Pedido::query()->selectRaw('estado, COUNT(*) as total'),
+            (clone $orders)->selectRaw('estado, COUNT(*) as total'),
             $filters,
         )
             ->groupBy('estado')
@@ -586,35 +622,34 @@ class ReporteController extends Controller
     }
 
     /**
-     * @param  array<string, mixed>  $filters
+     * @param  Builder<Cliente>  $customers
+     * @param  Builder<Pedido>  $sales
+     * @param  array<int, int>  $companies
      * @return array{total:int,active:int,mayoristas:int,minoristas:int,top:Collection<int,Pedido>}
      */
-    private function reporteClientes(array $filters): array
+    private function reporteClientes(Builder $customers, Builder $sales, array $companies): array
     {
         // Prepara en $typeCounts la consulta que obtiene o modifica los registros necesarios.
-        $typeCounts = Cliente::query()
+        $typeCounts = (clone $customers)
             ->where('activo', true)
             ->selectRaw('tipo, COUNT(*) as total')
             ->groupBy('tipo')
             ->pluck('total', 'tipo');
         // Guarda en $topCustomers el resultado necesario para continuar esta operacion.
-        $topCustomers = $this->aplicarFiltrosFecha(
-            Pedido::query()
-                ->whereNotIn('estado', ['Cancelado', 'Cancelada'])
-                ->selectRaw('usuario_id, COALESCE(SUM(total), 0) as customer_sales, COUNT(*) as customer_orders'),
-            $filters,
-        )
+        $topCustomers = (clone $sales)
+            ->selectRaw('usuario_id, COALESCE(SUM(total), 0) as customer_sales, COUNT(*) as customer_orders')
             ->groupBy('usuario_id')
             ->orderByDesc('customer_sales')
             ->with([
                 'user:id,nombre,correo',
-                'user.customer:id,usuario_id,razon_social,nombre_contacto,tipo',
+                'user.customer' => static fn ($query) => $query->whereIn('empresa_id', $companies)
+                    ->select(['id', 'usuario_id', 'razon_social', 'nombre_contacto', 'tipo']),
             ])
             ->limit(5)
             ->get();
 
         return [
-            'total' => Cliente::query()->count(),
+            'total' => $customers->count(),
             'active' => (int) $typeCounts->sum(),
             'mayoristas' => (int) $typeCounts->get('mayorista', 0),
             'minoristas' => (int) $typeCounts->get('minorista', 0),
@@ -623,26 +658,31 @@ class ReporteController extends Controller
     }
 
     /**
+     * @param  Builder<Producto>  $products
+     * @param  Builder<MovimientoInventario>  $movements
+     * @param  array<int, int>  $companies
      * @return array{value:float,movements:int,lowStock:Collection<int,Producto>,recentMovements:Collection<int,MovimientoInventario>}
      */
-    private function reporteInventario(int $stockMinimum): array
+    private function reporteInventario(Builder $products, Builder $movements, string $stockColumn, int $stockMinimum, array $companies): array
     {
         return [
-            'value' => (float) Producto::query()
+            'value' => (float) (clone $products)
                 ->where('activo', true)
-                ->selectRaw('COALESCE(SUM(existencias * precio), 0) as inventory_value')
+                ->selectRaw('COALESCE(SUM('.$stockColumn.' * precio), 0) as inventory_value')
                 ->value('inventory_value'),
-            'movements' => MovimientoInventario::query()->count(),
-            'lowStock' => Producto::query()
+            'movements' => (clone $movements)->count(),
+            'lowStock' => (clone $products)
                 ->where('activo', true)
-                ->where('existencias', '<=', $stockMinimum)
-                ->with('category:id,nombre')
-                ->orderBy('existencias')
+                ->whereRaw($stockColumn.' <= ?', [$stockMinimum])
+                ->with(['category' => static fn ($query) => $query->whereIn('empresa_id', $companies)->select(['id', 'nombre'])])
+                ->orderByRaw($stockColumn)
                 ->orderBy('nombre')
                 ->limit(8)
-                ->get(['id', 'nombre', 'marca', 'categoria', 'categoria_id', 'existencias']),
-            'recentMovements' => MovimientoInventario::query()
-                ->with('product:id,nombre,marca')
+                ->select(['id', 'nombre', 'marca', 'categoria', 'categoria_id'])
+                ->selectRaw($stockColumn.' AS existencias')
+                ->get(),
+            'recentMovements' => (clone $movements)
+                ->with(['product' => static fn ($query) => $query->whereIn('empresa_id', $companies)->select(['id', 'nombre', 'marca'])])
                 ->latest('creado_en')
                 ->limit(8)
                 ->get(),
@@ -669,12 +709,12 @@ class ReporteController extends Controller
     }
 
     /**
+     * @param  Builder<Campania>  $campaigns
      * @return array{active:int,total:int,locations:Collection<int,Campania>,items:Collection<int,Campania>}
      */
-    private function reporteCampanias(CarbonImmutable $from, CarbonImmutable $to): array
+    private function reporteCampanias(Builder $campaigns, CarbonImmutable $from, CarbonImmutable $to): array
     {
-        // Prepara en $periodQuery la consulta que obtiene o modifica los registros necesarios.
-        $periodQuery = Campania::query()->whereBetween('creado_en', [$from, $to]);
+        $periodQuery = (clone $campaigns)->whereBetween('creado_en', [$from, $to]);
         // Guarda en $locationRows el resultado necesario para continuar esta operacion.
         $locationRows = (clone $periodQuery)
             ->selectRaw('ubicacion, COUNT(*) as total, COALESCE(SUM(vistas), 0) as views, COALESCE(SUM(clics), 0) as clicks')
@@ -704,9 +744,7 @@ class ReporteController extends Controller
         // Guarda en $view el resultado necesario para continuar esta operacion.
         $view = $request->string('vista')->toString();
 
-        return in_array($view, ['resumen', 'ventas', 'pedidos', 'productos', 'inventario', 'clientes', 'campanas'], true)
-            ? $view
-            : 'resumen';
+        return isset(self::PESTANAS[$view]) ? $view : 'resumen';
     }
 
     /**
