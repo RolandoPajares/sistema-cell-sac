@@ -25,8 +25,16 @@
         <label>
             Cambiar estado
             <select name="estado">
+                @php
+                    $estados = ['Pendiente', 'En proceso', 'Enviado', 'Entregado', 'Cancelado'];
+                    if ($order->canal === 'ecommerce' && $order->relationLoaded('shipment') && $order->shipment) {
+                        $estados = in_array($order->estado, ['Enviado', 'Entregado', 'Cancelado'], true)
+                            ? [$order->estado]
+                            : ['Pendiente', 'En proceso', 'Cancelado'];
+                    }
+                @endphp
                 {{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
-                @foreach(['Pendiente', 'En proceso', 'Enviado', 'Entregado', 'Cancelado'] as $state)
+                @foreach($estados as $state)
                 <option value="{{ $state }}" @selected($order->estado === $state)>
                     {{ $state }}
                 </option>
@@ -44,10 +52,10 @@
     @if ((float) $order->descuento > 0)<p class="notice">Cupón {{ $order->cupon_codigo }}: -S/ {{ number_format((float) $order->descuento, 2) }}</p>@endif
     <div class="cart-total"><span>Total</span><strong>S/ {{ number_format((float) $order->total, 2) }}</strong></div>
     @php
-        $delivery = $order->direccion_entrega_snapshot ?? [];
         $pagosMercado = $order->payments->filter(fn ($pago) => $pago->medioPago?->codigo === \App\Servicios\Publico\Comercio\ServicioMercadoPago::CODIGO);
         $pagoMercado = $pagosMercado->firstWhere('estado', 'registrado') ?? $pagosMercado->sortByDesc('id')->first();
         $envio = $order->relationLoaded('shipment') ? $order->shipment : null;
+        $delivery = $envio?->direccionOperativa($order) ?? $order->direccion_entrega_snapshot ?? [];
     @endphp
     <p class="notice">Entrega: <strong>{{ $delivery['direccion'] ?? 'Por coordinar' }}</strong>@if (! empty($delivery['referencia'])) · {{ $delivery['referencia'] }}@endif</p>
     <p class="notice">Pago: <strong>{{ $order->payments->first()?->medioPago?->nombre ?: 'Pendiente de coordinación' }}</strong></p>

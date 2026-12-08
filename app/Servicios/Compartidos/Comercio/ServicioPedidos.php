@@ -301,6 +301,11 @@ class ServicioPedidos
 
             // Guarda en $before el resultado necesario para continuar la operacion.
             $before = $lockedOrder->estado;
+            if ($lockedOrder->canal === 'ecommerce' && Schema::hasTable('envios_pedidos') && $status !== $before) {
+                abort_if(in_array($status, ['Enviado', 'Entregado'], true)
+                    || ($status !== 'Cancelado' && in_array($before, ['Enviado', 'Entregado'], true)),
+                    422, 'Registra el despacho y la entrega desde Datos de envío.');
+            }
             // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
             if ($status === 'Cancelado' && $before !== 'Cancelado') {
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.

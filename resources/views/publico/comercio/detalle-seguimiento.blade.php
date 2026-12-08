@@ -15,19 +15,20 @@
     };
     $estadoEnvio = match (true) {
         $order->estado === 'Cancelado', $envio?->estado === 'cancelado' => 'Cancelado',
-        $envio?->estado === 'incidencia' => 'Incidencia en el envío',
         $envio?->estado === 'entregado', $order->estado === 'Entregado' => 'Entregado',
+        $envio?->estado === 'incidencia' => 'Incidencia en el envío',
         in_array($envio?->estado, ['despachado', 'en_transito'], true), $order->estado === 'Enviado' => 'En camino',
         $envio?->estado === 'preparando', $order->estado === 'En proceso' => 'En preparación',
         default => 'Por preparar',
     };
-    $direccion = $order->direccion_entrega_snapshot ?? [];
-    $destino = $envio?->destino_historico ?? [];
+    $direccion = $envio?->direccionOperativa($order) ?? $order->direccion_entrega_snapshot ?? [];
+    $entregaHistorica = $estadoEnvio === 'Entregado' && $envio?->entregado_en === null;
+    $preparacion = $eventos->firstWhere('estado', 'preparando')?->ocurrido_en;
     $pasos = [
         ['nombre' => 'Pedido registrado', 'hecho' => true, 'fecha' => $order->creado_en],
         ['nombre' => 'Pago confirmado', 'hecho' => $pagoConfirmado, 'fecha' => $cobros->sortByDesc('fecha_pago')->first()?->fecha_pago],
-        ['nombre' => 'En preparación', 'hecho' => in_array($estadoEnvio, ['En preparación', 'En camino', 'Entregado'], true), 'fecha' => $eventos->firstWhere('estado', 'preparando')?->ocurrido_en],
-        ['nombre' => 'En camino', 'hecho' => in_array($estadoEnvio, ['En camino', 'Entregado'], true), 'fecha' => $envio?->despachado_en],
+        ['nombre' => 'En preparación', 'hecho' => $preparacion !== null || (! $entregaHistorica && in_array($estadoEnvio, ['En preparación', 'En camino', 'Entregado'], true)), 'fecha' => $preparacion],
+        ['nombre' => 'En camino', 'hecho' => $envio?->despachado_en !== null || (! $entregaHistorica && in_array($estadoEnvio, ['En camino', 'Entregado'], true)), 'fecha' => $envio?->despachado_en],
         ['nombre' => 'Entregado', 'hecho' => $estadoEnvio === 'Entregado', 'fecha' => $envio?->entregado_en],
     ];
 @endphp
@@ -70,8 +71,16 @@
         <h3>Información de envío</h3>
         <dl>
             <dt>Estado</dt><dd>{{ $estadoEnvio }}</dd>
+            @if ($entregaHistorica)
+                <dt>Fecha de entrega</dt><dd>El pedido figura entregado en el registro anterior. La fecha de entrega no está disponible.</dd>
+            @elseif (data_get($envio?->destino_historico, 'revision_direccion') === 'por_corregir' && in_array($estadoEnvio, ['Por preparar', 'En preparación'], true))
+                <dt>Dirección pendiente de confirmar</dt><dd>La tienda necesita revisar los datos antes de despachar.</dd>
+            @endif
             <dt>Transportista</dt><dd>{{ $envio?->transportista ?: 'Por asignar' }}</dd>
             <dt>Guía del transportista</dt><dd>{{ $envio?->numero_seguimiento ?: 'Por asignar' }}</dd>
+            @if ($envio?->servicio)
+                <dt>Servicio de entrega</dt><dd>{{ $envio->servicio }}</dd>
+            @endif
             @if ($envio?->codigo)
                 <dt>Código interno de envío</dt><dd>{{ $envio->codigo }}</dd>
             @endif
@@ -79,7 +88,11 @@
                 <dt>Entrega estimada</dt><dd>{{ $envio->estimado_entrega_en->format('d/m/Y') }}</dd>
             @endif
             @if ($detallePrivado)
-                <dt>Dirección de entrega</dt><dd>{{ $direccion['direccion'] ?? $destino['direccion'] ?? 'Por coordinar' }}</dd>
+                <dt>Dirección de entrega</dt><dd>{{ $direccion['direccion'] ?? 'Por coordinar' }}</dd>
+                @php($ubicacion = implode(', ', array_filter([$direccion['distrito'] ?? null, $direccion['provincia'] ?? null, $direccion['departamento'] ?? null])))
+                @if ($ubicacion !== '')
+                    <dt>Ubicación de entrega</dt><dd>{{ $ubicacion }}</dd>
+                @endif
                 @if (! empty($direccion['referencia']))
                     <dt>Referencia de entrega</dt><dd>{{ $direccion['referencia'] }}</dd>
                 @endif

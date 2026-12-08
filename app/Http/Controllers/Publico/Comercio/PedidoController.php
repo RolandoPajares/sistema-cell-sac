@@ -117,12 +117,15 @@ class PedidoController extends Controller
     {
         // Guarda en $filters el resultado necesario para continuar esta operacion.
         $filters = $this->filtrosAdministracion($request);
-        // Guarda en $orders el resultado necesario para continuar esta operacion.
+        $relaciones = ['user:id,nombre,correo,rol', 'details.product:id,nombre,marca,url_imagen'];
+        $sedesParaEditarEnvios = [];
+        if (Schema::hasTable('envios_pedidos')) {
+            $relaciones[] = 'shipment:id,pedido_id,sede_id,estado,despachado_en,destino_historico';
+            $sedesParaEditarEnvios = $this->authorization->authorizedSiteIds($request->user(), 'gestion.pedidos.actualizar');
+        }
+
         $orders = $this->consultaPedidosAdministracion($request, $filters)
-            ->with([
-                'user:id,nombre,correo,rol',
-                'details.product:id,nombre,marca,url_imagen',
-            ])
+            ->with($relaciones)
             ->latest('creado_en')
             ->latest('id')
             ->paginate($filters['por_pagina'])
@@ -157,7 +160,7 @@ class PedidoController extends Controller
         $resumenCliente = $this->resumenCliente($request, $totalOrders);
         // Guarda en $recentOrders el resultado necesario para continuar esta operacion.
         $recentOrders = $this->pedidosEnAlcance($request)
-            ->with(['user:id,nombre,correo', 'details.product:id,nombre,marca,url_imagen'])
+            ->with($relaciones)
             ->latest('creado_en')
             ->latest('id')
             ->limit(5)
@@ -190,6 +193,7 @@ class PedidoController extends Controller
             'layout' => 'layouts.panel.principal',
             'canAccessAdminOrders' => true,
             'filters' => $filters,
+            'sedesParaEditarEnvios' => $sedesParaEditarEnvios,
             'totalOrders' => $totalOrders,
             'todayOrders' => $todayOrders,
             'todayOrdersTrend' => $this->porcentajeTendencia($todayOrders, $yesterdayOrders),
@@ -216,6 +220,16 @@ class PedidoController extends Controller
     {
         // Guarda en $status el resultado necesario para continuar esta operacion.
         $status = $this->estadoPresentacion((string) $order->estado);
+        $envio = $order->relationLoaded('shipment') ? $order->shipment : null;
+        if ($envio !== null && ! in_array($order->estado, ['Entregado', 'Cancelado'], true)) {
+            $status = match (true) {
+                $envio->estado === 'incidencia' => ['label' => 'Incidencia de envío', 'class' => 'pending'],
+                $envio->estado === 'en_transito' => ['label' => 'En tránsito', 'class' => 'sent'],
+                $envio->estado === 'despachado' => ['label' => 'Despachado', 'class' => 'sent'],
+                $envio->despachado_en === null && data_get($envio->destino_historico, 'revision_direccion') === 'por_corregir' => ['label' => 'Dirección por corregir', 'class' => 'pending'],
+                default => $status,
+            };
+        }
         // Guarda en $product el resultado necesario para continuar esta operacion.
         $product = $order->details->first()?->product;
         // Guarda en $localDate el resultado necesario para continuar esta operacion.
@@ -432,7 +446,8 @@ class PedidoController extends Controller
         $shipping = Schema::hasTable('envios_pedidos')
             ? EnvioPedido::query()->where('pedido_id', $order->getKey())->first()
             : null;
-        $address = $order->direccion_entrega_snapshot ?? [];
+        $address = $shipping?->direccionOperativa($order) ?? $order->direccion_entrega_snapshot ?? [];
+        $ubicacion = implode(', ', array_filter([$address['distrito'] ?? null, $address['provincia'] ?? null, $address['departamento'] ?? null]));
         $customer = $order->user?->nombre ?: ($order->cliente_invitado_nombre ?: 'Cliente invitado');
         $email = $order->user?->correo ?: ($order->cliente_invitado_correo ?: 'Sin correo');
         $rows = $order->details->map(fn ($line): array => [
@@ -458,6 +473,7 @@ class PedidoController extends Controller
                 'Código interno de envío: '.($shipping?->codigo ?: 'Por asignar'),
                 'Guía del transportista: '.($shipping?->numero_seguimiento ?: 'Por asignar'),
                 'Dirección de entrega: '.($address['direccion'] ?? 'Por coordinar'),
+                'Ubicación: '.($ubicacion ?: 'Por confirmar'),
                 'Referencia: '.($address['referencia'] ?? 'Sin referencia'),
                 'Estado: '.$order->estado,
             ],

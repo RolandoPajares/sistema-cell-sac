@@ -4,6 +4,7 @@ namespace App\Servicios\Gestion\InventarioLogistica\EnviosEntregas;
 
 use App\Models\Comercio\EnvioPedido;
 use App\Models\Comercio\EventoEnvioPedido;
+use App\Models\Comercio\Pedido;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Define la responsabilidad de la clase ServicioEnviosPedidos dentro de su módulo.
@@ -23,9 +25,9 @@ final class ServicioEnviosPedidos
     private const TRANSICIONES_PERMITIDAS = [
         'pendiente' => ['pendiente', 'preparando', 'despachado', 'incidencia', 'cancelado'],
         'preparando' => ['preparando', 'despachado', 'incidencia', 'cancelado'],
-        'despachado' => ['despachado', 'en_transito', 'incidencia'],
+        'despachado' => ['despachado', 'en_transito', 'entregado', 'incidencia'],
         'en_transito' => ['en_transito', 'entregado', 'incidencia'],
-        'incidencia' => ['incidencia', 'preparando', 'cancelado'],
+        'incidencia' => ['incidencia', 'preparando', 'en_transito', 'cancelado'],
         'entregado' => ['entregado'],
         'cancelado' => ['cancelado'],
     ];
@@ -40,26 +42,112 @@ final class ServicioEnviosPedidos
         private readonly RegistradorAuditoria $auditoria,
     ) {}
 
+    /** @param array{transportista:string,numero_seguimiento?:?string,servicio?:?string,estimado_entrega_en?:?string} $datos */
+    public function actualizarDatos(EnvioPedido $envio, array $datos, User $usuario, string $permiso, ?string $ip): void
+    {
+        $sedes = $this->autorizacion->authorizedSiteIds($usuario, $permiso);
+        $datos = array_intersect_key($datos, array_flip(['transportista', 'numero_seguimiento', 'servicio', 'estimado_entrega_en']));
+
+        DB::transaction(function () use ($envio, $datos, $usuario, $ip, $sedes): void {
+            $envio = EnvioPedido::query()->whereKey($envio->getKey())->whereIn('sede_id', $sedes)->lockForUpdate()->first();
+            abort_if($envio === null, 403);
+            $campos = array_keys($datos);
+            $antes = $envio->only($campos);
+            $envio->fill($datos);
+            if ($envio->despachado_en !== null && filled($envio->getOriginal('numero_seguimiento')) && blank($envio->numero_seguimiento)) {
+                throw ValidationException::withMessages(['numero_seguimiento' => 'Conserva una guía o referencia para el envío despachado.']);
+            }
+
+            if (! $envio->isDirty()) {
+                return;
+            }
+
+            $envio->save();
+            $envio->eventos()->create([
+                'estado' => $envio->estado,
+                'descripcion' => 'Datos del transportista actualizados.',
+                'fuente' => 'admin',
+                'ocurrido_en' => now(),
+                'datos_seguros' => ['origen' => 'panel_administrativo'],
+            ]);
+            $this->auditoria->record($usuario->getKey(), 'shipment.details_updated', 'envios_pedidos', $envio->getKey(), $antes, $envio->only($campos), $ip,
+                scope: ['empresa_id' => (int) $envio->empresa_id, 'sede_id' => (int) $envio->sede_id]);
+        }, 3);
+    }
+
+    /** @param array<string, string|null> $datos */
+    public function revisarDireccion(EnvioPedido $envio, array $datos, User $usuario, string $permiso, ?string $ip): void
+    {
+        $sedes = $this->autorizacion->authorizedSiteIds($usuario, $permiso);
+
+        DB::transaction(function () use ($envio, $datos, $usuario, $ip, $sedes): void {
+            $pedido = Pedido::query()->whereKey($envio->pedido_id)->lockForUpdate()->first();
+            $envio = EnvioPedido::query()->whereKey($envio->getKey())->whereIn('sede_id', $sedes)->lockForUpdate()->first();
+            abort_if($envio === null, 403);
+            if (! $this->permiteRevisarDireccion($envio, $pedido)) {
+                throw ValidationException::withMessages(['direccion' => 'La dirección solo se puede corregir antes del despacho.']);
+            }
+
+            $antes = $envio->destino_historico ?? [];
+            $campos = array_intersect_key($datos, array_flip(EnvioPedido::CAMPOS_DESTINO));
+            $revision = $datos['revision_direccion'];
+            $destino = array_replace($antes, $campos, ['revision_direccion' => $revision]);
+            if ($destino === $antes) {
+                return;
+            }
+
+            $envio->update(['destino_historico' => $destino]);
+            $envio->eventos()->create([
+                'estado' => $envio->estado,
+                'descripcion' => $revision === 'confirmada' ? 'Dirección confirmada por la tienda.' : 'La tienda necesita confirmar los datos de entrega.',
+                'fuente' => 'admin',
+                'ocurrido_en' => now(),
+                'datos_seguros' => ['revision_direccion' => $revision],
+            ]);
+            $this->auditoria->record($usuario->getKey(), 'shipment.address_reviewed', 'envios_pedidos', $envio->getKey(),
+                ['revision_direccion' => $antes['revision_direccion'] ?? null], ['revision_direccion' => $revision], $ip);
+        }, 3);
+    }
+
+    public function permiteRevisarDireccion(EnvioPedido $envio, ?Pedido $pedido): bool
+    {
+        return $envio->despachado_en === null
+            && in_array($envio->estado, ['pendiente', 'preparando', 'incidencia'], true)
+            && ! in_array($pedido?->estado, ['Entregado', 'Cancelado'], true);
+    }
+
+    /** @return list<string> */
+    public function estadosOperativos(EnvioPedido $envio, ?Pedido $pedido): array
+    {
+        if (in_array($pedido?->estado, ['Entregado', 'Cancelado'], true)) {
+            return [];
+        }
+
+        $excluidos = [$envio->estado, 'pendiente',
+            $envio->despachado_en === null ? 'en_transito' : 'preparando'];
+        if ($pedido?->canal === 'ecommerce') {
+            $excluidos[] = 'cancelado';
+        }
+
+        return array_values(array_diff(self::TRANSICIONES_PERMITIDAS[$envio->estado] ?? [], $excluidos));
+    }
+
     /**
      * Actualiza el estado operativo y registra un evento sin duplicar notificaciones externas.
      *
-     * @param  array{estado:string,descripcion?:string|null,identificador_externo?:string|null,ocurrido_en?:string|null}  $datos
+     * @param  array{estado:string,descripcion?:string|null,identificador_externo?:string|null,ocurrido_en?:string|null,constancia_entrega?:string|null}  $datos
      */
-    public function actualizarEstado(EnvioPedido $envio, array $datos, User $usuario, ?string $ip = null): EventoEnvioPedido
+    public function actualizarEstado(EnvioPedido $envio, array $datos, User $usuario, ?string $ip = null, string $permiso = 'gestion.inventario.ajustar'): EventoEnvioPedido
     {
-        // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-        abort_unless($this->autorizacion->allowsRecord(
-            $usuario,
-            'gestion.inventario.ajustar',
-            (int) $envio->empresa_id,
-            (int) $envio->sede_id,
-        ), 403);
+        $sedes = $this->autorizacion->authorizedSiteIds($usuario, $permiso);
+        abort_unless(in_array((int) $envio->sede_id, $sedes, true), 403);
 
         // Ejecuta los cambios dentro de una transaccion para evitar datos incompletos.
         // ORM: este servicio aplica ORM para consultar o modificar datos en la base de datos.
-        return DB::transaction(function () use ($envio, $datos, $usuario, $ip): EventoEnvioPedido {
+        return DB::transaction(function () use ($envio, $datos, $usuario, $ip, $sedes): EventoEnvioPedido {
+            $pedido = Pedido::query()->whereKey($envio->pedido_id)->lockForUpdate()->first();
             // Prepara en $locked la consulta que obtiene o modifica los datos necesarios.
-            $locked = EnvioPedido::query()->whereKey($envio->getKey())->lockForUpdate()->firstOrFail();
+            $locked = EnvioPedido::query()->whereKey($envio->getKey())->whereIn('sede_id', $sedes)->lockForUpdate()->firstOrFail();
             // Guarda en $source el resultado necesario para continuar la operacion.
             $source = 'admin';
             // Guarda en $externalId el resultado necesario para continuar la operacion.
@@ -85,6 +173,8 @@ final class ServicioEnviosPedidos
             abort_if(in_array($locked->estado, ['entregado', 'cancelado'], true) && $locked->estado !== $status, 409, 'El envío ya se encuentra en un estado terminal.');
             // Guarda en $occurredAt el resultado necesario para continuar la operacion.
             $occurredAt = isset($datos['ocurrido_en']) ? Carbon::parse($datos['ocurrido_en']) : now();
+            $constancia = trim($datos['constancia_entrega'] ?? '');
+            $this->validarMovimiento($locked, $pedido, $status, $constancia, $occurredAt);
             // Guarda en $before el resultado necesario para continuar la operacion.
             $before = $locked->only(['estado', 'despachado_en', 'entregado_en']);
             $attributes = ['estado' => $status];
@@ -97,20 +187,59 @@ final class ServicioEnviosPedidos
                 $attributes['entregado_en'] = $occurredAt;
             }
             $locked->update($attributes);
+            $estadoPedido = match ($status) {
+                'preparando' => 'En proceso',
+                'despachado', 'en_transito' => 'Enviado',
+                'entregado' => 'Entregado',
+                default => null,
+            };
+            if ($pedido?->canal === 'ecommerce' && $estadoPedido !== null && $pedido->estado !== $estadoPedido) {
+                $estadoAnterior = $pedido->estado;
+                $pedido->update(['estado' => $estadoPedido]);
+                $this->auditoria->record($usuario->getKey(), 'order.status_changed', 'pedidos', $pedido->getKey(),
+                    ['estado' => $estadoAnterior], ['estado' => $estadoPedido], $ip);
+            }
             // Prepara en $event la consulta que obtiene o modifica los datos necesarios.
             $event = EventoEnvioPedido::query()->create([
                 'envio_pedido_id' => $locked->getKey(),
                 'estado' => $status,
-                'descripcion' => $datos['descripcion'] ?? null,
+                'descripcion' => $status === 'entregado' ? 'Entrega confirmada por la tienda.' : ($datos['descripcion'] ?? null),
                 'fuente' => $source,
                 'identificador_externo' => $externalId,
                 'ocurrido_en' => $occurredAt,
-                'datos_seguros' => ['origen' => 'panel_administrativo'],
+                'datos_seguros' => $status === 'entregado'
+                    ? ['origen' => 'panel_administrativo', 'constancia_entrega' => $constancia]
+                    : ['origen' => 'panel_administrativo'],
             ]);
             $this->auditoria->record($usuario->getKey(), 'shipment.status_updated', 'envios_pedidos', $locked->getKey(), $before, $locked->only(['estado', 'despachado_en', 'entregado_en']), $ip, 'exito', $datos['descripcion'] ?? null, ['empresa_id' => (int) $locked->empresa_id, 'sede_id' => (int) $locked->sede_id]);
 
             return $event;
         }, 3);
+    }
+
+    private function validarMovimiento(EnvioPedido $envio, ?Pedido $pedido, string $estado, string $constancia, Carbon $fecha): void
+    {
+        if ($pedido?->canal === 'ecommerce') {
+            if (in_array($pedido->estado, ['Entregado', 'Cancelado'], true)) {
+                throw ValidationException::withMessages(['estado' => 'El pedido está cerrado.']);
+            }
+            if ($estado === 'despachado' && $envio->despachado_en === null
+                && (data_get($envio->destino_historico, 'revision_direccion') !== 'confirmada'
+                    || blank($envio->transportista) || blank($envio->numero_seguimiento))) {
+                throw ValidationException::withMessages(['estado' => 'Antes de despachar, confirma la dirección y registra el transportista y la guía o referencia.']);
+            }
+            if (($estado === 'en_transito' && $envio->despachado_en === null)
+                || ($estado === 'preparando' && $envio->despachado_en !== null)) {
+                throw ValidationException::withMessages(['estado' => 'La transición debe corresponder al despacho registrado.']);
+            }
+            if ($estado === 'cancelado') {
+                throw ValidationException::withMessages(['estado' => 'Gestiona la cancelación desde Pedidos online.']);
+            }
+        }
+
+        if ($estado === 'entregado' && ($envio->despachado_en === null || $fecha->lt($envio->despachado_en) || mb_strlen($constancia) < 5)) {
+            throw ValidationException::withMessages(['constancia_entrega' => 'Registra un despacho previo y la referencia de la constancia de entrega.']);
+        }
     }
 
     /**

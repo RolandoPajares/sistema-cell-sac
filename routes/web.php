@@ -508,6 +508,14 @@ Route::prefix('gestion')->middleware(['auth', 'cuenta.activa', 'sesion.usuario',
     // [PATCH /gestion/pedidos/{order}/estado] Solicita cambiar el estado de un pedido. Controlador: PedidoController::updateStatus(). Nombre: management.orders.status. Parámetro(s) numérico(s).
     Route::patch('/pedidos/{order}/estado', [PedidoController::class, 'updateStatus'])
         ->whereNumber('order')->name('orders.status');
+    Route::get('/pedidos/envios/{envio}', [EnviosPedidosController::class, 'detalle'])
+        ->whereNumber('envio')->name('orders.shipment.edit');
+    Route::patch('/pedidos/envios/{envio}', [EnviosPedidosController::class, 'actualizarDatos'])
+        ->whereNumber('envio')->name('orders.shipment.update');
+    Route::patch('/pedidos/envios/{envio}/direccion', [EnviosPedidosController::class, 'revisarDireccion'])
+        ->whereNumber('envio')->name('orders.shipment.address.update');
+    Route::patch('/pedidos/envios/{envioPedido}/estado', [EnviosPedidosController::class, 'actualizarEstado'])
+        ->whereNumber('envioPedido')->name('orders.shipment.status.update');
 
     // @MODULO 21 | VENTAS
     // Ventas minoristas/mayoristas, conversión de cotizaciones, confirmación y anulación.
@@ -655,6 +663,10 @@ Route::prefix('gestion')->middleware(['auth', 'cuenta.activa', 'sesion.usuario',
         ->whereNumber('envioPedido')
         ->middleware(['permiso:ruta', 'permiso:ruta'])
         ->name('inventory.shipments.status.update');
+    Route::patch('/inventario/envios/{envio}/datos', [EnviosPedidosController::class, 'actualizarDatos'])
+        ->whereNumber('envio')->name('inventory.shipments.details.adjust');
+    Route::patch('/inventario/envios/{envio}/direccion', [EnviosPedidosController::class, 'revisarDireccion'])
+        ->whereNumber('envio')->name('inventory.shipments.address.adjust');
     // [GET /gestion/inventario/diseno/envios/{envio}] Muestra el detalle del envío. Controlador: EnviosPedidosController::detalle(). Nombre: management.inventory.preview.shipments.show. Parámetro(s) numérico(s). Permiso adicional indicado en la ruta.
     Route::get('/inventario/diseno/envios/{envio}', [EnviosPedidosController::class, 'detalle'])
         ->whereNumber('envio')
