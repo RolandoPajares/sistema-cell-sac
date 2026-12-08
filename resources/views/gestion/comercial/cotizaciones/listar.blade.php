@@ -268,7 +268,7 @@
             </section>
         </div>
 
-        <dialog class="admin-dialog cotizaciones-create-dialog" id="nueva-cotizacion" aria-labelledby="nueva-cotizacion-title">
+        <dialog class="admin-dialog cotizaciones-create-dialog" id="nueva-cotizacion" aria-labelledby="nueva-cotizacion-title" @if ($errors->any() && session()->hasOldInput('items')) data-reopen-quotation-dialog @endif>
             <header class="admin-dialog-header">
                 <div><h2 id="nueva-cotizacion-title">Nueva cotización</h2><p>Registra una propuesta para un cliente mayorista.</p></div>
                 <button class="admin-dialog-close" type="button" data-admin-dialog-close aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
@@ -330,14 +330,20 @@
 {{-- Listado de cotizaciones del cliente autenticado. --}}
 <section class="container content-page">
     <h1>Cotizaciones</h1>
-{{-- vista parcial reutilizada con los datos necesarios para este bloque. --}}
-    @include('gestion.comercial.cotizaciones.registrar', ['customers' => $customers, 'products' => $products])
+    @if ($puedeCotizar && $customers->isNotEmpty() && $products->isNotEmpty())
+        @include('gestion.comercial.cotizaciones.registrar')
+    @elseif ($puedeCotizar)
+        <p>{{ $consultaPersonal ? 'Se requiere un perfil mayorista activo y productos disponibles para solicitar una cotización.' : 'Para crear cotizaciones se requiere una sede autorizada, un cliente mayorista activo y productos activos.' }}</p>
+    @endif
 {{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
     @forelse ($quotations as $quotation)
         <article class="data-row">
             <div>
                 <strong>Cotización #{{ $quotation->id }} — {{ $quotation->customer->nombre_contacto }}</strong>
-                <small>{{ $quotation->estado }} — {{ $quotation->creado_en }}</small>
+                <small>{{ $quotation->estado }} · {{ $quotation->creado_en?->format('d/m/Y') }}</small>
+                @if ($quotation->vence_en)
+                    <small>Vigencia hasta el {{ $quotation->vence_en->format('d/m/Y') }}</small>
+                @endif
             </div>
             <strong>S/ {{ number_format((float) $quotation->total, 2) }}</strong>
         </article>

@@ -31,8 +31,9 @@
                 "[data-contact-name] input",
             );
             const hiddenContactInput = form.querySelector("[data-client-contact-input]");
-            const firstName = form.querySelector("[data-client-first-name]");
-            const lastName = form.querySelector("[data-client-last-name]");
+            const personalName = form.querySelector("[data-client-personal-name]");
+            const phone = form.querySelector("[data-client-phone]");
+            const phoneLabel = form.querySelector("[data-client-phone-label]");
             const legalName = form.querySelector("[data-client-legal-name]");
             const companyDocument = form.querySelector("[data-client-company-document]");
             const documentInput = form.querySelector('input[name="documento"]');
@@ -46,7 +47,7 @@
                 const personType = form.dataset.personType || "natural";
                 hiddenContactInput.value = personType === "juridica"
                     ? (legalName?.value || "")
-                    : `${firstName?.value || ""} ${lastName?.value || ""}`.trim();
+                    : (personalName?.value.trim() || "");
             };
 
             // Funcion: syncDocument concentra una tarea reutilizable del modulo.
@@ -62,6 +63,15 @@
             // Funcion: updateForm concentra una tarea reutilizable del modulo.
             const updateForm = (personType) => {
                 form.dataset.personType = personType;
+                const isCompany = personType === "juridica";
+                personalName.disabled = isCompany;
+                personalName.required = !isCompany;
+                documentInput.required = !isCompany;
+                companyDocument.required = isCompany;
+                legalName.required = isCompany;
+                phoneLabel.textContent = isCompany ? "Teléfono comercial" : "Celular";
+                phone.placeholder = isCompany ? "Incluye el código de área" : "9XX XXX XXX";
+                phone.pattern = isCompany ? phone.dataset.companyPattern : phone.dataset.mobilePattern;
                 // Recorrido: usa forEach para procesar cada elemento y obtener o actualizar datos.
                 options.forEach((option) => {
                     const isActive = option.dataset.clientPerson === personType;
@@ -105,8 +115,6 @@
                 if (companyDocument && documentInput && personType === "juridica" && !companyDocument.value) companyDocument.value = documentInput.value;
                 // Condicional: evalua "hiddenDocumentType" para decidir si ejecuta el bloque siguiente.
                 if (hiddenDocumentType) hiddenDocumentType.value = personType === "juridica" ? "ruc" : "dni";
-                // Evento: escucha el evento input y ejecuta la funcion asociada cuando ocurre.
-                [firstName, lastName, legalName].filter(Boolean).forEach((field) => field.addEventListener("input", syncContactName));
                 syncContactName();
                 syncDocument();
             };
@@ -120,6 +128,10 @@
             );
             // Evento: escucha el evento input y ejecuta la funcion asociada cuando ocurre.
             companyDocument?.addEventListener("input", syncDocument);
+            form.addEventListener("submit", () => {
+                syncContactName();
+                syncDocument();
+            });
             updateForm(form.dataset.personType || "natural");
         });
     };
@@ -431,7 +443,8 @@
 
     // Condicional: evalua "page.dataset.openOnLoad === "true"" para decidir si ejecuta el bloque siguiente.
     if (page.dataset.openOnLoad === "true") {
-        createDialog.showModal();
+        const editDialog = document.getElementById(`cliente-editar-${page.dataset.editOnLoad}`);
+        (editDialog || createDialog).showModal();
     }
     configureClientForms();
 })();

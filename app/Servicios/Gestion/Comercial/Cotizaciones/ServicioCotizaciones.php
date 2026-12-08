@@ -13,8 +13,10 @@ use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use App\Servicios\Gestion\Configuracion\ServicioConfiguracionSistema;
+use App\Servicios\Gestion\InventarioLogistica\Productos\ServicioPreciosMayoristas;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -31,10 +33,11 @@ class ServicioCotizaciones
         private readonly ServicioAutorizacion $authorization,
         private readonly RegistradorAuditoria $auditoria,
         private readonly ServicioConfiguracionSistema $configuracion,
+        private readonly ServicioPreciosMayoristas $preciosMayoristas,
     ) {}
 
     /**
-     * Crea una cotización para el usuario autorizado y registra su auditoría.
+     * Registra la solicitud del cliente o guarda un borrador del personal autorizado.
      *
      * Determina el cliente mayorista, valida propiedad o alcance del empleado, bloquea
      * los productos de la empresa, calcula el total y persiste cabecera y detalles en
@@ -53,60 +56,22 @@ class ServicioCotizaciones
         // Ejecuta los cambios dentro de una transaccion para evitar datos incompletos.
         // ORM: este servicio aplica ORM para consultar o modificar datos en la base de datos.
         return DB::transaction(function () use ($data, $user): Cotizacion {
-            // Guarda en $customerId el resultado de la consulta ejecutada.
-            $customerId = $data['cliente_id'] ?? Cliente::whereBelongsTo($user, 'user')->where('tipo', 'mayorista')->value('id');
-            // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-            abort_unless($customerId, 422, 'El usuario debe tener un perfil de cliente mayorista.');
+            $customer = $this->clienteParaCotizar($data['cliente_id'] ?? null, $user);
+            $empresaId = (int) $customer->empresa_id;
+            $sedeId = $this->sedeParaCotizar($customer, $user);
+            [$total, $lines] = $this->calcularLineas($data['items'], $empresaId);
 
-            // Guarda en $customer el resultado necesario para continuar la operacion.
-            $customer = Cliente::findOrFail($customerId);
-            $isOwner = (int) $customer->usuario_id === (int) $user->id
-                && $this->authorization->allows($user, 'gestion.cotizaciones.consultar');
-            // Guarda en $isAuthorizedEmployee el resultado necesario para continuar la operacion.
-            $isAuthorizedEmployee = ($this->authorization->allowsGlobal($user, 'gestion.seguridad.consultar') || $this->authorization->allows($user, 'gestion.cotizaciones.consultar'))
-                && $this->authorization->allowsRecord(
-                    $user,
-                    'gestion.cotizaciones.crear',
-                    is_numeric($customer->empresa_id) ? (int) $customer->empresa_id : null,
-                    $this->authorization->activeSiteIdFor($user),
-                );
-            // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-            abort_unless($isOwner || $isAuthorizedEmployee, 403);
-
-            // Guarda en $items el resultado necesario para continuar la operacion.
-            $items = collect($data['items']);
-            // Prepara en $products la consulta que obtiene o modifica los datos necesarios.
-            $products = Producto::query()->whereIn('id', $items->pluck('producto_id'))
-                ->where('empresa_id', $customer->empresa_id)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-            // Guarda en $total el resultado necesario para continuar la operacion.
-            $total = '0.00';
-            // Agrupa en $lines los datos que se utilizaran en el siguiente paso.
-            $lines = [];
-
-            // Recorre los elementos recibidos para validar o procesar cada registro.
-            foreach ($items as $item) {
-                // Guarda en $product el resultado de la consulta ejecutada.
-                $product = $products->get((int) $item['producto_id']);
-                // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-                abort_unless($product instanceof Producto && $product->activo, 422, 'Producto no disponible.');
-                // Guarda en $price el resultado necesario para continuar la operacion.
-                $price = (string) $product->effective_price;
-                $lineTotal = bcmul($price, (string) (int) $item['cantidad'], 2);
-                $total = bcadd($total, $lineTotal, 2);
-                $lines[] = [$product->id, (int) $item['cantidad'], $price];
-            }
-
-            // Crea y guarda en $quotation el registro gestionado por este servicio.
             $quotation = Cotizacion::create([
                 'cliente_id' => $customer->id,
                 'creado_por_usuario_id' => $user->id,
                 'total' => $total,
-                'estado' => 'Borrador',
+                'estado' => (int) $customer->usuario_id === (int) $user->id ? 'Pendiente' : 'Borrador',
                 'notas' => $data['notas'] ?? null,
                 'activo' => true,
                 'creado_en' => now(),
-                'vence_en' => $this->fechaVencimiento($customer->empresa_id, $this->authorization->activeSiteIdFor($user)),
-                ...$this->authorization->operationScopeAttributes($user, 'cotizaciones'),
+                'vence_en' => $this->fechaVencimiento($empresaId, $sedeId),
+                'empresa_id' => $empresaId,
+                'sede_id' => $sedeId,
             ]);
 
             // Recorre los elementos recibidos para validar o procesar cada registro.
@@ -296,34 +261,14 @@ class ServicioCotizaciones
                 is_numeric($bloqueada->sede_id) ? (int) $bloqueada->sede_id : null,
             ), 403);
 
-            // Prepara en $cliente la consulta que obtiene o modifica los datos necesarios.
             $cliente = Cliente::query()->whereKey((int) $data['cliente_id'])
-                ->where('empresa_id', $bloqueada->empresa_id)->where('tipo', 'mayorista')->where('activo', true)->first();
-            // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-            abort_unless($cliente !== null, 422, 'El cliente debe ser mayorista, activo y pertenecer a la empresa de la cotización.');
+                ->where('empresa_id', $bloqueada->empresa_id)->where('tipo', 'mayorista')->where('activo', true)->lockForUpdate()->first();
 
-            // Guarda en $items el resultado necesario para continuar la operacion.
-            $items = collect($data['items']);
-            // Prepara en $productos la consulta que obtiene o modifica los datos necesarios.
-            $productos = Producto::query()->whereIn('id', $items->pluck('producto_id')->unique())
-                ->where('empresa_id', $bloqueada->empresa_id)->where('activo', true)->lockForUpdate()->get()->keyBy('id');
-            // Guarda en $total el resultado necesario para continuar la operacion.
-            $total = '0.00';
-            // Agrupa en $lineas los datos que se utilizaran en el siguiente paso.
-            $lineas = [];
-            // Recorre los elementos recibidos para validar o procesar cada registro.
-            foreach ($items as $item) {
-                // Guarda en $producto el resultado de la consulta ejecutada.
-                $producto = $productos->get((int) $item['producto_id']);
-                // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
-                abort_unless($producto instanceof Producto, 422, 'Uno de los productos no pertenece a la empresa o está inactivo.');
-                // Guarda en $cantidad el resultado necesario para continuar la operacion.
-                $cantidad = (int) $item['cantidad'];
-                // Guarda en $precio el resultado necesario para continuar la operacion.
-                $precio = (string) $producto->effective_price;
-                $total = bcadd($total, bcmul($precio, (string) $cantidad, 2), 2);
-                $lineas[] = [$producto->id, $cantidad, $precio];
+            if ($cliente === null) {
+                throw ValidationException::withMessages(['cliente_id' => 'Selecciona un cliente mayorista activo de la empresa de la cotización.']);
             }
+
+            [$total, $lineas] = $this->calcularLineas($data['items'], (int) $bloqueada->empresa_id);
 
             $antes = ['cliente_id' => $bloqueada->cliente_id, 'total' => $bloqueada->total, 'notas' => $bloqueada->notas, 'detalle_ids' => $bloqueada->details()->pluck('id')->all()];
             $bloqueada->update([
@@ -343,6 +288,89 @@ class ServicioCotizaciones
 
             return $bloqueada->fresh(['customer', 'details.product']);
         }, 3);
+    }
+
+    private function clienteParaCotizar(int|string|null $clienteId, User $usuario): Cliente
+    {
+        $consulta = Cliente::query()->lockForUpdate();
+
+        if ($clienteId !== null) {
+            return $consulta->whereKey($clienteId)->firstOrFail();
+        }
+
+        $perfiles = $consulta->whereBelongsTo($usuario, 'user')->where('tipo', 'mayorista')
+            ->where('activo', true)->whereHas('empresa', fn ($empresa) => $empresa->where('activo', true))
+            ->orderBy('id')->limit(2)->get();
+
+        if ($perfiles->count() !== 1) {
+            throw ValidationException::withMessages(['cliente_id' => 'Selecciona un perfil mayorista activo asociado a una empresa.']);
+        }
+
+        return $perfiles->first();
+    }
+
+    private function sedeParaCotizar(Cliente $cliente, User $usuario): int
+    {
+        $empresaId = (int) $cliente->empresa_id;
+        $esPropietario = (int) $cliente->usuario_id === (int) $usuario->getKey();
+
+        $sedeId = $esPropietario ? null : $this->authorization->operationSite($usuario)['sede_id'];
+
+        if (! $esPropietario) {
+            abort_unless($this->authorization->allowsRecord($usuario, 'gestion.cotizaciones.crear', $empresaId, $sedeId), 403);
+        }
+
+        if ($cliente->tipo !== 'mayorista' || ! $cliente->activo || ! $cliente->empresa()->where('activo', true)->exists()) {
+            throw ValidationException::withMessages(['cliente_id' => 'Se requiere un perfil mayorista activo asociado a una empresa habilitada.']);
+        }
+
+        if ($esPropietario) {
+            $sedes = DB::table('sedes')->where('empresa_id', $empresaId)->where('activa', true)->limit(2)->pluck('id');
+
+            if ($sedes->count() !== 1) {
+                throw ValidationException::withMessages(['cliente_id' => 'La tienda debe asignar una sede para atender tu cotización. Comunícate con atención al cliente.']);
+            }
+
+            $sedeId = (int) $sedes->first();
+        }
+
+        abort_unless($sedeId !== null && $this->authorization->allowsRecord(
+            $usuario, 'gestion.cotizaciones.crear', $empresaId, $sedeId, (int) $cliente->usuario_id,
+        ), 403);
+
+        return $sedeId;
+    }
+
+    /**
+     * @param  array<int, array{producto_id: int, cantidad: int}>  $items
+     * @return array{string, list<array{int, int, string}>}
+     */
+    private function calcularLineas(array $items, int $empresaId): array
+    {
+        $productos = Producto::query()->active()->where('empresa_id', $empresaId)
+            ->whereIn('id', array_column($items, 'producto_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        $precios = $this->preciosMayoristas->preciosCotizables($productos);
+        $total = '0.00';
+        $lineas = [];
+
+        foreach ($items as $indice => $item) {
+            $producto = $productos->get((int) $item['producto_id']);
+
+            if ($producto === null) {
+                throw ValidationException::withMessages(["items.$indice.producto_id" => 'Selecciona un producto activo de la empresa del cliente.']);
+            }
+
+            $cantidad = (int) $item['cantidad'];
+            $precio = $precios->get($producto->id);
+            $total = bcadd($total, bcmul($precio, (string) $cantidad, 2), 2);
+            $lineas[] = [$producto->id, $cantidad, $precio];
+        }
+
+        if (bccomp($total, '9999999999.99', 2) > 0) {
+            throw ValidationException::withMessages(['items' => 'El importe total supera el límite de una cotización. Reduce las cantidades o divide la solicitud.']);
+        }
+
+        return [$total, $lineas];
     }
 
     private function fechaVencimiento(int|string $empresaId, ?int $sedeId): string
@@ -491,7 +519,7 @@ class ServicioCotizaciones
 
             // Prepara en $pedido la consulta que obtiene o modifica los datos necesarios.
             $pedido = Pedido::query()->create([
-                'usuario_id' => $usuario->id,
+                'usuario_id' => $cliente->usuario_id ?? $usuario->id,
                 'cliente_id' => $cliente->id,
                 'cotizacion_id' => $cotizacionBloqueada->id,
                 'canal' => 'presencial',

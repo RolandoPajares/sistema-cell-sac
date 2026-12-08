@@ -501,6 +501,8 @@ Route::prefix('gestion')->middleware(['auth', 'cuenta.activa', 'sesion.usuario',
     Route::post('/clientes/importar', [ClienteController::class, 'import'])->name('customers.import');
     // [PUT /gestion/clientes/{customer}] Envía una actualización de los clientes. Controlador: ClienteController::update(). Nombre: management.customers.update.
     Route::put('/clientes/{customer}', [ClienteController::class, 'update'])->name('customers.update');
+    Route::patch('/clientes/{customer}/habilitar-mayorista', [ClienteController::class, 'habilitarMayorista'])
+        ->whereNumber('customer')->name('customers.update.enable_wholesale');
     // [DELETE /gestion/clientes/{customer}] Solicita desactivar los clientes. Controlador: ClienteController::deactivate(). Nombre: management.customers.deactivate.
     Route::delete('/clientes/{customer}', [ClienteController::class, 'deactivate'])->name('customers.deactivate');
 

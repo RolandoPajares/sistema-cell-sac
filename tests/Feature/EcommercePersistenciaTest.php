@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Catalogo\Producto;
+use App\Models\Clientes\Cliente;
+use App\Models\Comercio\Cotizacion;
 use App\Servicios\Gestion\InventarioLogistica\Productos\ServicioConfiguracionTienda;
 use App\Servicios\Gestion\InventarioLogistica\Productos\ServicioPreciosMayoristas;
 use Illuminate\Database\Schema\Blueprint;
@@ -69,6 +71,107 @@ it('registra precios mayoristas por empresa y conserva la vigencia anterior sin 
         'producto_id' => $producto->id, 'precio' => '410.00', 'vigente_desde' => '2026-02-15',
         'vigente_hasta' => null, 'motivo' => 'Intento de solapamiento',
     ], $usuario, '127.0.0.1'))->toThrow(HttpException::class);
+});
+
+it('muestra el precio vigente de la empresa y registra una solicitud mayorista con sede y total', function (): void {
+    prepararTablasEcommercePersistente();
+    $alcance = SpanishAccessFixture::organization();
+    $usuario = SpanishAccessFixture::user('cliente_mayorista');
+    $cliente = Cliente::query()->create([
+        'usuario_id' => $usuario->id, 'empresa_id' => $alcance['empresa_id'], 'tipo' => 'mayorista',
+        'documento' => 'PRUEBA-MAY001', 'nombre_contacto' => 'Distribución de prueba', 'correo' => $usuario->correo,
+        'activo' => true, 'creado_en' => now(),
+    ]);
+    $producto = Producto::factory()->create([
+        'empresa_id' => $alcance['empresa_id'], 'nombre' => 'Celular para cotizar', 'categoria' => 'Celulares',
+        'activo' => true, 'precio' => 100,
+    ]);
+    $otraEmpresa = DB::table('empresas')->insertGetId([
+        'codigo' => 'MAY-OTRA', 'razon_social' => 'Distribución de otra empresa',
+        'activo' => true, 'creado_en' => now(), 'actualizado_en' => now(),
+    ]);
+    Producto::factory()->create([
+        'empresa_id' => $otraEmpresa, 'nombre' => 'Celular de otro catálogo', 'categoria' => 'Celulares',
+        'activo' => true,
+    ]);
+    DB::table('almacenes')->insert([
+        'sede_id' => $alcance['sede_id'], 'codigo' => 'SECUNDARIO', 'nombre' => 'Almacén secundario de prueba',
+        'activo' => true, 'creado_en' => now(), 'actualizado_en' => now(),
+    ]);
+    DB::table('precios_mayoristas')->insert([
+        'empresa_id' => $alcance['empresa_id'], 'producto_id' => $producto->id, 'precio' => 72.34,
+        'vigente_desde' => now()->subDay(),
+        'motivo' => 'Precio vigente de prueba',
+    ]);
+
+    $this->actingAs($usuario)->get(route('smart.wholesale'))
+        ->assertOk()
+        ->assertSee('Celular para cotizar')
+        ->assertSee('S/ 72.34')
+        ->assertSee(route('quotations.index'))
+        ->assertDontSee('Celular de otro catálogo')
+        ->assertDontSee('10–49 und.');
+    $this->get(route('quotations.index'))->assertOk()
+        ->assertSee('S/ 72.34')
+        ->assertDontSee('Celular de otro catálogo');
+
+    $this->from(route('quotations.index'))->post(route('quotations.store'), [
+        'items' => [['producto_id' => $producto->id, 'cantidad' => 3]],
+    ])->assertRedirect(route('quotations.index'))->assertSessionHasNoErrors();
+
+    $cotizacion = Cotizacion::query()->sole();
+    expect((int) $cotizacion->cliente_id)->toBe($cliente->id)
+        ->and((int) $cotizacion->sede_id)->toBe($alcance['sede_id'])
+        ->and($cotizacion->estado)->toBe('Pendiente')
+        ->and($cotizacion->total)->toBe('217.02')
+        ->and($cotizacion->details()->sole()->precio_unitario)->toBe('72.34');
+});
+
+it('muestra la habilitación pendiente, permite que gestión apruebe el perfil y valida las cantidades', function (): void {
+    $alcance = SpanishAccessFixture::organization();
+    $usuario = SpanishAccessFixture::user('cliente_mayorista');
+    $cliente = Cliente::query()->create([
+        'usuario_id' => $usuario->id, 'empresa_id' => $alcance['empresa_id'], 'tipo' => 'mayorista',
+        'tipo_documento' => 'ruc', 'documento' => '20000000001', 'nombre_contacto' => 'Distribución en revisión', 'correo' => $usuario->correo,
+        'activo' => false, 'creado_en' => now(),
+    ]);
+    $producto = Producto::factory()->create([
+        'empresa_id' => $alcance['empresa_id'], 'nombre' => 'Celular de habilitación', 'categoria' => 'Celulares',
+        'activo' => true,
+    ]);
+
+    $this->actingAs($usuario)->get(route('smart.wholesale'))->assertOk()
+        ->assertSee('pendiente de habilitación')
+        ->assertDontSee('Celular de habilitación');
+
+    $datos = ['cliente_id' => $cliente->id, 'items' => [['producto_id' => $producto->id, 'cantidad' => 1]]];
+
+    $this->from(route('quotations.index'))->post(route('quotations.store'), $datos)
+        ->assertRedirect(route('quotations.index'))->assertSessionHasErrors('cliente_id');
+
+    $rutaHabilitacion = route('management.customers.update.enable_wholesale', $cliente);
+    $this->patch($rutaHabilitacion)->assertForbidden();
+    expect($cliente->fresh()->activo)->toBeFalse();
+
+    $administrador = SpanishAccessFixture::user('administrador');
+    $this->actingAs($administrador)->get(route('management.customers'))
+        ->assertOk()->assertSee('Habilitar perfil mayorista');
+    $this->from(route('management.customers'))->patch($rutaHabilitacion)
+        ->assertRedirect(route('management.customers'));
+    $this->patch($rutaHabilitacion)->assertRedirect();
+    expect($cliente->fresh()->activo)->toBeTrue();
+    $this->assertDatabaseCount('registros_auditoria', 1);
+    $this->assertDatabaseHas('registros_auditoria', ['accion' => 'customer.wholesale_enabled', 'entidad_id' => $cliente->id]);
+
+    $this->actingAs($usuario)->get(route('smart.wholesale'))
+        ->assertOk()->assertSee('Celular de habilitación');
+    $datos['items'][0]['cantidad'] = 100001;
+
+    $this->from(route('quotations.index'))->post(route('quotations.store'), $datos)
+        ->assertRedirect(route('quotations.index'))->assertSessionHasErrors('items.0.cantidad');
+    $this->get(route('quotations.index'))->assertOk()->assertSee('cantidad');
+
+    $this->assertDatabaseCount('cotizaciones', 0);
 });
 
 it('guarda y combina secciones de tienda dentro de la empresa autorizada', function (): void {

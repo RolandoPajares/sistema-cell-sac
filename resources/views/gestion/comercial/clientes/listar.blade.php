@@ -8,7 +8,7 @@
 
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('content')
-    <section class="clientes-page" data-client-page data-open-on-load="{{ $errors->any() ? 'true' : 'false' }}">
+    <section class="clientes-page" data-client-page data-open-on-load="{{ $errors->any() ? 'true' : 'false' }}" data-edit-on-load="{{ is_scalar(old('cliente_edicion')) ? old('cliente_edicion') : '' }}">
         <header class="clientes-hero">
             <div>
                 <span class="clientes-eyebrow">CRM</span>
@@ -122,7 +122,21 @@
 {{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
     @foreach ($customers as $customer)
         <dialog class="clientes-dialog" id="cliente-editar-{{ $customer->id }}" aria-labelledby="cliente-editar-titulo-{{ $customer->id }}"><div class="clientes-dialog-card"><header class="clientes-dialog-header"><div><span class="clientes-eyebrow">CRM</span><h2 id="cliente-editar-titulo-{{ $customer->id }}">Editar cliente</h2><p>Actualiza la información de {{ $customer->nombre_contacto }}.</p></div><button class="clientes-dialog-close" type="button" data-close-client-dialog aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header>@include('gestion.comercial.clientes.editar', ['customer' => $customer])</div></dialog>
-        <dialog class="clientes-dialog clientes-view-dialog" id="cliente-{{ $customer->id }}" aria-labelledby="cliente-detalle-titulo-{{ $customer->id }}"><div class="clientes-dialog-card"><header class="clientes-dialog-header"><div><span class="clientes-eyebrow">{{ $customerPresentation[$customer->id]['type']['label'] }}</span><h2 id="cliente-detalle-titulo-{{ $customer->id }}">{{ $customer->nombre_contacto }}</h2><p>{{ $customer->correo }} · {{ $customer->ciudad ?: 'Ciudad no registrada' }}</p></div><button class="clientes-dialog-close" type="button" data-close-client-dialog aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header><div class="clientes-view-body"><div class="clientes-view-identity"><b class="clientes-avatar clientes-avatar--{{ $customerPresentation[$customer->id]['type']['class'] }}">{{ $customerPresentation[$customer->id]['initials'] }}</b><div><h3>{{ $customer->nombre_contacto }}</h3><p>{{ $customer->razon_social ?: 'Perfil de cliente registrado en el sistema.' }}</p></div></div><div class="clientes-view-grid"><div><small>Tipo</small><strong>{{ $customerPresentation[$customer->id]['type']['label'] }}</strong></div><div><small>Documento</small><strong>{{ $customer->documento }}</strong></div><div><small>Teléfono</small><strong>{{ $customer->telefono ?: 'No registrado' }}</strong></div><div><small>Estado</small><span class="clientes-status clientes-status--{{ $customer->activo ? 'active' : 'inactive' }}">{{ $customer->activo ? 'Activo' : 'Inactivo' }}</span></div></div><div class="clientes-view-contact"><small>Dirección comercial</small><p>{{ $customer->ciudad ?: 'Ciudad no registrada' }}</p></div></div><footer class="clientes-dialog-footer"><button class="clientes-cancel-button" type="button" data-close-client-dialog>Cerrar</button><button class="clientes-primary-button" type="button" data-open-client-edit="cliente-editar-{{ $customer->id }}"><i class="bi bi-pencil" aria-hidden="true"></i> Editar cliente</button></footer></div></dialog>
+        <dialog class="clientes-dialog clientes-view-dialog" id="cliente-{{ $customer->id }}" aria-labelledby="cliente-detalle-titulo-{{ $customer->id }}"><div class="clientes-dialog-card"><header class="clientes-dialog-header"><div><span class="clientes-eyebrow">{{ $customerPresentation[$customer->id]['type']['label'] }}</span><h2 id="cliente-detalle-titulo-{{ $customer->id }}">{{ $customer->nombre_contacto }}</h2><p>{{ $customer->correo }} · {{ $customer->ciudad ?: 'Ciudad no registrada' }}</p></div><button class="clientes-dialog-close" type="button" data-close-client-dialog aria-label="Cerrar"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header><div class="clientes-view-body"><div class="clientes-view-identity"><b class="clientes-avatar clientes-avatar--{{ $customerPresentation[$customer->id]['type']['class'] }}">{{ $customerPresentation[$customer->id]['initials'] }}</b><div><h3>{{ $customer->nombre_contacto }}</h3><p>{{ $customer->razon_social ?: 'Perfil de cliente registrado en el sistema.' }}</p></div></div><div class="clientes-view-grid"><div><small>Tipo</small><strong>{{ $customerPresentation[$customer->id]['type']['label'] }}</strong></div><div><small>Documento</small><strong>{{ $customer->documento }}</strong></div><div><small>Teléfono</small><strong>{{ $customer->telefono ?: 'No registrado' }}</strong></div><div><small>Estado</small><span class="clientes-status clientes-status--{{ $customer->activo ? 'active' : 'inactive' }}">{{ $customer->activo ? 'Activo' : 'Inactivo' }}</span></div></div><div class="clientes-view-contact"><small>Dirección comercial</small><p>{{ $customer->ciudad ?: 'Ciudad no registrada' }}</p></div></div>
+            <footer class="clientes-dialog-footer">
+                <button class="clientes-cancel-button" type="button" data-close-client-dialog>Cerrar</button>
+                <button class="clientes-primary-button" type="button" data-open-client-edit="cliente-editar-{{ $customer->id }}"><i class="bi bi-pencil" aria-hidden="true"></i> Editar cliente</button>
+                @can('gestion.clientes.actualizar')
+                    @if ($customer->tipo === 'mayorista' && ! $customer->activo && $customer->usuario_id !== null)
+                        <form method="post" action="{{ route('management.customers.update.enable_wholesale', $customer) }}">
+                            @csrf
+                            @method('PATCH')
+                            <button class="clientes-primary-button" type="submit" data-confirm="¿Confirmas que verificaste el RUC y la identidad comercial de este cliente?">Habilitar perfil mayorista</button>
+                        </form>
+                    @endif
+                @endcan
+            </footer>
+        </div></dialog>
     @endforeach
 @endsection
 

@@ -50,31 +50,9 @@
             @error('cliente_id')<small class="form-error">{{ $message }}</small>@enderror
         </fieldset>
 
-        {{-- Detalles existentes editables; agregar y quitar filas no afecta otras cotizaciones. --}}
-        <fieldset class="cotizaciones-form-section">
-            <legend>2. Productos o servicios</legend>
-            <div class="cotizaciones-items" data-quotation-items>
-{{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
-                @foreach ($quotation->details as $index => $detail)
-                    <div class="cotizaciones-item" data-quotation-item>
-                        <label>Producto
-                            <select name="items[{{ $index }}][producto_id]" required data-product-select>
-{{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
-                                @foreach ($products as $product)
-                                    <option value="{{ $product->id }}" data-price="{{ $product->effective_price }}" @selected((int) old("items.$index.producto_id", $detail->producto_id) === (int) $product->id)>{{ $product->nombre }} · S/ {{ number_format((float) $product->effective_price, 2) }}</option>
-                                @endforeach
-                            </select>
-                        </label>
-                        <label>Cantidad
-                            <input type="number" name="items[{{ $index }}][cantidad]" min="1" max="100000" value="{{ old("items.$index.cantidad", $detail->cantidad) }}" required data-quantity>
-                        </label>
-                        <output data-line-total>S/ {{ number_format((float) $detail->precio_unitario * (int) $detail->cantidad, 2) }}</output>
-                        <button type="button" class="cotizaciones-remove-item" data-remove-item>Quitar</button>
-                    </div>
-                @endforeach
-            </div>
-            <button type="button" class="cotizaciones-add-item" data-add-item>Agregar producto</button>
-        </fieldset>
+        @include('gestion.comercial.cotizaciones.lineas', [
+            'lineasIniciales' => $quotation->details->map->only(['producto_id', 'cantidad'])->all(),
+        ])
 
         {{-- Notas persistidas de la cotización, sin reglas comerciales dentro de Blade. --}}
         <fieldset class="cotizaciones-form-section">

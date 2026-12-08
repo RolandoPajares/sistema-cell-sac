@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Gestion\Comercial\Clientes;
 
+use App\Rules\CelularPeruano;
+use App\Rules\NombreCompleto;
+use App\Rules\TelefonoComercial;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,6 +35,8 @@ class GuardarClienteRequest extends FormRequest
     // Define las reglas que validan todos los campos recibidos por este formulario.
     public function rules(): array
     {
+        $empresa = $this->input('tipo_documento') === 'ruc';
+
         return [
             // Valida el campo 'tipo' con las reglas definidas en la instruccion siguiente.
             'tipo' => ['required', Rule::in(['minorista', 'mayorista'])],
@@ -40,13 +45,13 @@ class GuardarClienteRequest extends FormRequest
             // Valida el campo 'documento' con las reglas definidas en la instruccion siguiente.
             'documento' => ['required', 'string', 'max:20', Rule::unique('clientes', 'documento')],
             // Valida el campo 'razon_social' con las reglas definidas en la instruccion siguiente.
-            'razon_social' => [Rule::requiredIf(fn (): bool => $this->input('tipo_documento') === 'ruc'), 'nullable', 'string', 'max:160'],
+            'razon_social' => [Rule::requiredIf($empresa), 'nullable', 'string', 'max:160'],
             // Valida el campo 'nombre_contacto' con las reglas definidas en la instruccion siguiente.
-            'nombre_contacto' => ['required', 'string', 'max:160'],
+            'nombre_contacto' => ['bail', 'required', 'string', 'max:160', Rule::when(! $empresa, [new NombreCompleto])],
             // Valida el campo 'correo' con las reglas definidas en la instruccion siguiente.
-            'correo' => ['required', 'email', 'max:160'],
+            'correo' => ['bail', 'required', 'string', 'max:160', 'email:filter'],
             // Valida el campo 'telefono' con las reglas definidas en la instruccion siguiente.
-            'telefono' => ['nullable', 'string', 'max:30'],
+            'telefono' => ['bail', 'nullable', 'string', 'max:30', $empresa ? new TelefonoComercial : new CelularPeruano],
             // Valida el campo 'ciudad' con las reglas definidas en la instruccion siguiente.
             'ciudad' => ['nullable', 'string', 'max:80'],
         ];
