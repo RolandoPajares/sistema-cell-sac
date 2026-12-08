@@ -23,28 +23,32 @@ it('applies the security headers without changing the health response', function
 
 it('requires twelve characters for newly registered passwords', function (): void {
     $rules = (new RegistroRequest)->rules();
-    $passwordRule = $rules['password'][2];
+    $passwordRules = $rules['password'];
 
-    expect(validator(['password' => 'Abcdef12345'], ['password' => [$passwordRule]])->fails())->toBeTrue()
-        ->and(validator(['password' => 'Abcdef123456'], ['password' => [$passwordRule]])->passes())->toBeTrue();
+    expect(validator(['password' => 'Abcdef12345', 'password_confirmation' => 'Abcdef12345'], ['password' => $passwordRules])->fails())->toBeTrue()
+        ->and(validator(['password' => 'Abcdef123456', 'password_confirmation' => 'Abcdef123456'], ['password' => $passwordRules])->passes())->toBeTrue();
 });
 
 it('does not enumerate accounts when requesting a password reset', function (): void {
     Notification::fake();
     $user = User::factory()->create(['correo' => 'reset@example.test']);
+    $inactive = User::factory()->create(['correo' => 'inactive@example.test', 'activo' => false]);
 
     $existingResponse = $this->post(route('password.email'), ['correo' => $user->correo]);
     $missingResponse = $this->post(route('password.email'), ['correo' => 'missing@example.test']);
+    $inactiveResponse = $this->post(route('password.email'), ['correo' => $inactive->correo]);
 
-    $existingResponse->assertSessionHas('status', 'Si la cuenta existe, recibirás instrucciones para restablecer tu contraseña.');
-    $missingResponse->assertSessionHas('status', 'Si la cuenta existe, recibirás instrucciones para restablecer tu contraseña.');
+    $existingResponse->assertSessionHas('status', 'Si corresponde, enviaremos instrucciones para restablecer tu contraseña.');
+    $missingResponse->assertSessionHas('status', 'Si corresponde, enviaremos instrucciones para restablecer tu contraseña.');
+    $inactiveResponse->assertSessionHas('status', 'Si corresponde, enviaremos instrucciones para restablecer tu contraseña.');
     Notification::assertSentTo($user, ResetPassword::class);
+    Notification::assertNotSentTo($inactive, ResetPassword::class);
     Notification::assertCount(1);
 });
 
 it('hashes, expires, consumes, and revokes password reset tokens', function (): void {
     Notification::fake();
-    $user = User::factory()->create(['correo' => 'reset-flow@example.test']);
+    $user = User::factory()->create(['correo' => 'reset-flow@example.test', 'token_recordatorio' => 'remember-token-anterior']);
     $this->post(route('password.email'), ['correo' => $user->correo])->assertSessionHas('status');
 
     $token = null;
@@ -80,7 +84,8 @@ it('hashes, expires, consumes, and revokes password reset tokens', function (): 
     ])->assertRedirect(route('login'));
 
     expect(DB::table('password_reset_tokens')->where('email', $user->correo)->exists())->toBeFalse()
-        ->and(Hash::check('NuevaClaveSegura123', $user->refresh()->resumen_contrasena))->toBeTrue();
+        ->and(Hash::check('NuevaClaveSegura123', $user->refresh()->resumen_contrasena))->toBeTrue()
+        ->and($user->getRememberToken())->not->toBe('remember-token-anterior');
 
     if ($sessionTableExists) {
         expect(DB::table('sesiones_usuarios')->where('usuario_id', $user->getKey())->whereNull('revocada_en')->exists())->toBeFalse();

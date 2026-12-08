@@ -12,6 +12,7 @@
 @php
 $rolActual = $roles->first();
 $nombrePartes = preg_split('/\s+/', trim((string) $user->nombre), 2) ?: [];
+$errorContrasena = $errors->hasAny(['password_actual', 'password', 'password_confirmation']);
 @endphp
 <section class="perfil-referencia" data-profile-page>
     <nav class="perfil-referencia-breadcrumb" aria-label="Ruta de perfil">
@@ -31,17 +32,17 @@ $nombrePartes = preg_split('/\s+/', trim((string) $user->nombre), 2) ?: [];
 
         <main class="perfil-referencia-main">
             <div class="perfil-referencia-tabs" role="tablist" aria-label="Secciones del perfil">
-                <button class="is-active" type="button" data-profile-tab="personal"><i class="bi bi-person" aria-hidden="true"></i> Información personal</button>
-                <button type="button" data-profile-tab="seguridad"><i class="bi bi-lock" aria-hidden="true"></i> Seguridad</button>
+                <button @class(['is-active' => ! $errorContrasena]) type="button" data-profile-tab="personal"><i class="bi bi-person" aria-hidden="true"></i> Información personal</button>
+                <button @class(['is-active' => $errorContrasena]) type="button" data-profile-tab="seguridad"><i class="bi bi-lock" aria-hidden="true"></i> Seguridad</button>
                 <button type="button" data-profile-tab="preferencias"><i class="bi bi-sliders" aria-hidden="true"></i> Preferencias</button>
                 <button type="button" data-profile-tab="actividad"><i class="bi bi-activity" aria-hidden="true"></i> Actividad</button>
             </div>
 
-            <section class="perfil-referencia-panel is-active" data-profile-panel="personal">
+            <section @class(['perfil-referencia-panel', 'is-active' => ! $errorContrasena]) data-profile-panel="personal" @if ($errorContrasena) hidden @endif>
                 {{-- vista parcial reutilizada con los datos necesarios para este bloque. --}}
                 @include('cuenta.perfil.componentes.datos-personales')
             </section>
-            <section class="perfil-referencia-panel" data-profile-panel="seguridad" hidden>
+            <section @class(['perfil-referencia-panel', 'is-active' => $errorContrasena]) data-profile-panel="seguridad" @unless ($errorContrasena) hidden @endunless>
                 <section class="tc-profile-card">
                     <header class="tc-profile-card-heading"><i class="bi bi-shield-check" aria-hidden="true"></i>
                         <div>
@@ -66,7 +67,18 @@ $nombrePartes = preg_split('/\s+/', trim((string) $user->nombre), 2) ?: [];
                             <p>La sesión se renovará después de actualizarla.</p>
                         </div>
                     </header>
-                    <div class="tc-profile-password-fields"><label><span>Contraseña actual</span><input type="password" name="password_actual" required></label><label><span>Nueva contraseña</span><input type="password" name="password" minlength="10" required></label><label><span>Confirmar contraseña</span><input type="password" name="password_confirmation" required></label></div><button class="tc-profile-primary" type="submit"><i class="bi bi-key" aria-hidden="true"></i> Actualizar contraseña</button>
+                    <div class="tc-profile-password-fields">
+                        <label><span>Contraseña actual</span><input type="password" name="password_actual" maxlength="4096" autocomplete="current-password" required>
+                            @error('password_actual') <span class="text-danger" role="alert">{{ $message }}</span> @enderror
+                        </label>
+                        <label><span>Nueva contraseña</span><input type="password" name="password" minlength="12" maxlength="4096" autocomplete="new-password" required>
+                            @error('password') <span class="text-danger" role="alert">{{ $message }}</span> @enderror
+                        </label>
+                        <label><span>Confirmar contraseña</span><input type="password" name="password_confirmation" minlength="12" maxlength="4096" autocomplete="new-password" required>
+                            @error('password_confirmation') <span class="text-danger" role="alert">{{ $message }}</span> @enderror
+                        </label>
+                    </div>
+                    <button class="tc-profile-primary" type="submit"><i class="bi bi-key" aria-hidden="true"></i> Actualizar contraseña</button>
                 </form>
             </section>
             <section class="perfil-referencia-panel" data-profile-panel="preferencias" hidden>

@@ -13,11 +13,16 @@ use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Define la responsabilidad de la clase AutenticacionController dentro de su módulo.
@@ -67,19 +72,26 @@ class AutenticacionController extends Controller
 
     public function sendPasswordResetLink(SolicitarRestablecimientoContrasenaRequest $request): RedirectResponse
     {
-        Password::broker()->sendResetLink([
-            'correo' => mb_strtolower($request->string('correo')->trim()->toString()),
-        ]);
+        try {
+            Password::broker()->sendResetLink([
+                'correo' => mb_strtolower($request->validated('correo')),
+                'activo' => true,
+            ]);
+        } catch (TransportExceptionInterface $exception) {
+            Log::warning('No se pudo enviar el correo de recuperación.', ['excepcion' => $exception::class]);
+        }
 
-        return back()->with('status', 'Si la cuenta existe, recibirás instrucciones para restablecer tu contraseña.');
+        return back()->with('status', 'Si corresponde, enviaremos instrucciones para restablecer tu contraseña.');
     }
 
-    public function resetPasswordForm(string $token, Request $request): View
+    public function resetPasswordForm(string $token, Request $request): Response
     {
-        return view('auth.reset-password', [
+        return response()->view('auth.reset-password', [
             'token' => $token,
             'correo' => mb_strtolower($request->string('email')->trim()->toString()),
-        ]);
+        ])->header('Cache-Control', 'private, no-store')
+            ->header('Referrer-Policy', 'no-referrer')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     public function resetPassword(RestablecerContrasenaRequest $request, RegistradorAuditoria $audit): RedirectResponse
@@ -87,12 +99,15 @@ class AutenticacionController extends Controller
         $data = $request->validated();
         $status = Password::broker()->reset([
             'correo' => mb_strtolower($data['correo']),
+            'activo' => true,
             'token' => $data['token'],
             'password' => $data['password'],
             'password_confirmation' => $data['password_confirmation'],
         ], function (User $user, string $password) use ($audit, $request): void {
             DB::transaction(function () use ($user, $password, $audit, $request): void {
-                $user->forceFill(['password' => $password])->save();
+                $user->forceFill(['password' => Hash::make($password)]);
+                $user->setRememberToken(Str::random(60));
+                $user->save();
 
                 if (Schema::hasTable('sesiones_usuarios')) {
                     DB::table('sesiones_usuarios')
@@ -194,7 +209,7 @@ class AutenticacionController extends Controller
             $user = User::create([
                 'nombre' => $data['nombre'],
                 'correo' => mb_strtolower($data['correo']),
-                'password' => $data['password'],
+                'password' => Hash::make($data['password']),
                 'rol' => $role,
             ]);
 
@@ -216,12 +231,15 @@ class AutenticacionController extends Controller
                     'razon_social' => $data['nombre'],
                     'nombre_contacto' => $data['nombre'],
                     'correo' => mb_strtolower($data['correo']),
-                    'activo' => true,
+                    'activo' => false,
                     'creado_en' => now(),
                 ];
                 // Comprueba la condicion Schema::hasColumn('clientes', 'tipo_documento') antes de ejecutar este bloque.
                 if (Schema::hasColumn('clientes', 'tipo_documento')) {
-                    $customerData['tipo_documento'] = 'RUC';
+                    $customerData['tipo_documento'] = 'ruc';
+                }
+                if (Schema::hasColumn('clientes', 'empresa_id')) {
+                    $customerData['empresa_id'] = $this->authorization->activeCompanyId();
                 }
                 Cliente::create($customerData);
             }
@@ -235,7 +253,11 @@ class AutenticacionController extends Controller
         $request->session()->regenerate();
 
         // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
-        return redirect()->intended(route('dashboard'));
+        $redirect = redirect()->intended(route('dashboard'));
+
+        return $user->rol === 'cliente_mayorista'
+            ? $redirect->with('status', 'Tu cuenta está registrada. Comunícate con la tienda para habilitar tu perfil mayorista.')
+            : $redirect;
     }
 
     /**

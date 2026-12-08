@@ -704,9 +704,9 @@ it('lists current role assignments and creates a site user without trusting the 
     $this->actingAs($admin)->patch(route('management.users.activate', $admin), ['activo' => false])
         ->assertStatus(422);
     $this->post(route('management.users.store'), [
-        'nombre' => 'Marketing', 'correo' => 'marketing@example.test', 'rol' => 'marketing',
+        'nombre' => 'Usuario Marketing', 'correo' => 'marketing@example.test', 'rol' => 'marketing',
         'password' => 'ClaveSegura123', 'password_confirmation' => 'ClaveSegura123',
-    ])->assertRedirect();
+    ])->assertRedirect()->assertSessionHasNoErrors();
 
     $created = User::where('correo', 'marketing@example.test')->firstOrFail();
     expect(DB::table('usuarios_sedes_roles')->where('usuario_id', $created->id)->value('rol_id'))->toBe($siteRole)
@@ -1873,7 +1873,7 @@ it('accepts zero only for an inventory adjustment', function (): void {
 
 it('does not create a public user when the customer role is missing', function (): void {
     $this->post(route('register.store'), [
-        'nombre' => 'Prueba', 'correo' => 'prueba@example.test',
+        'nombre' => 'Cliente de prueba', 'correo' => 'prueba@example.test',
         'tipo_cliente' => 'minorista',
         'password' => 'ClaveSegura123', 'password_confirmation' => 'ClaveSegura123',
         'rol' => 'administrador',
@@ -1889,7 +1889,7 @@ it('assigns only the server-selected customer role at public registration', func
     ]);
 
     $this->post(route('register.store'), [
-        'nombre' => 'Prueba', 'correo' => 'prueba@example.test',
+        'nombre' => 'Cliente de prueba', 'correo' => 'prueba@example.test',
         'tipo_cliente' => 'minorista',
         'password' => 'ClaveSegura123', 'password_confirmation' => 'ClaveSegura123',
         'rol' => 'administrador',

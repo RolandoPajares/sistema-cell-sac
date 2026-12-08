@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Cuenta\Perfil;
 
+use App\Rules\Auth\ContrasenaCompatibleConHash;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
@@ -33,9 +34,9 @@ class ActualizarContrasenaRequest extends FormRequest
     {
         return [
             // Valida el campo 'password_actual' con las reglas definidas en la instruccion siguiente.
-            'password_actual' => ['required', 'current_password'],
+            'password_actual' => ['bail', 'required', 'string', 'max:4096', 'current_password'],
             // Valida el campo 'password' con las reglas definidas en la instruccion siguiente.
-            'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()],
+            'password' => ['bail', 'required', 'string', 'max:4096', new ContrasenaCompatibleConHash, 'confirmed', Password::min(12)->letters()->numbers()],
         ];
     }
 }

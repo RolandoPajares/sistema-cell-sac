@@ -85,7 +85,9 @@ class CuentaAdministracionController extends Controller
         // Ejecuta la consulta o modificacion de base de datos indicada en la instruccion siguiente.
         DB::transaction(function () use ($request, $user, $audit): void {
             // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
-            $user->update(['password' => Hash::make($request->validated('password'))]);
+            $user->fill(['password' => Hash::make($request->validated('password'))]);
+            $user->setRememberToken(Str::random(60));
+            $user->save();
             // Comprueba la condicion Schema::hasTable('sesiones_usuarios') antes de ejecutar este bloque.
             if (Schema::hasTable('sesiones_usuarios')) {
                 // Ejecuta la consulta o modificacion de base de datos indicada en la instruccion siguiente.

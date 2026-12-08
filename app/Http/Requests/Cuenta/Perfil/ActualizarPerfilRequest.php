@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Cuenta\Perfil;
 
 use App\Models\User;
+use App\Rules\CelularPeruano;
+use App\Rules\NombreCompleto;
 use App\Servicios\Cuenta\Perfil\ServicioPerfil;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,6 +16,14 @@ use Illuminate\Validation\Rule;
  */
 class ActualizarPerfilRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $correo = $this->input('correo');
+        if (is_string($correo)) {
+            $this->merge(['correo' => mb_strtolower($correo)]);
+        }
+    }
+
     /**
      * Determina si la operación cumple las condiciones de autorización o validación.
      *
@@ -35,11 +45,11 @@ class ActualizarPerfilRequest extends FormRequest
     {
         $rules = [
             // Valida el campo 'nombre' con las reglas definidas en la instruccion siguiente.
-            'nombre' => ['required', 'string', 'max:120'],
+            'nombre' => ['bail', 'required', 'string', 'max:120', new NombreCompleto],
             // Valida el campo 'correo' con las reglas definidas en la instruccion siguiente.
-            'correo' => ['required', 'email', 'max:160', Rule::unique('usuarios', 'correo')->ignore($this->user())],
+            'correo' => ['bail', 'required', 'string', 'max:160', 'email:filter', Rule::unique('usuarios', 'correo')->ignore($this->user())],
             // Valida el campo 'telefono' con las reglas definidas en la instruccion siguiente.
-            'telefono' => ['nullable', 'string', 'max:30'],
+            'telefono' => ['bail', 'nullable', 'string', 'max:21', new CelularPeruano],
             // Valida el campo 'documento' con las reglas definidas en la instruccion siguiente.
             'documento' => ['nullable', 'string', 'max:20'],
         ];
