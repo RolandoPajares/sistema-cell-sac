@@ -268,8 +268,24 @@
         }
         const total = document.querySelector('[data-cart-total]');
         if (total && Number.isFinite(Number(data.cart_total))) total.textContent = `S/ ${Number(data.cart_total).toFixed(2)}`;
+        const discount = document.querySelector('[data-cart-discount]');
+        if (discount && Number.isFinite(Number(data.cart_discount))) discount.textContent = `- S/ ${Number(data.cart_discount).toFixed(2)}`;
         const grandTotal = document.querySelector('[data-cart-grand-total]');
-        if (grandTotal && Number.isFinite(Number(data.cart_total))) grandTotal.textContent = `S/ ${Number(data.cart_total).toFixed(2)}`;
+        if (grandTotal && Number.isFinite(Number(data.cart_grand_total))) grandTotal.textContent = `S/ ${Number(data.cart_grand_total).toFixed(2)}`;
+        const couponError = document.querySelector('[data-cart-coupon-error]');
+        if (couponError && Object.hasOwn(data, 'cart_coupon_error')) {
+            const message = data.cart_coupon_error || '';
+            couponError.textContent = message;
+            couponError.hidden = !message;
+            const code = document.querySelector('#cart-coupon');
+            if (code && message) {
+                code.setAttribute('aria-invalid', 'true');
+                code.setAttribute('aria-describedby', couponError.id);
+            } else if (code) {
+                code.removeAttribute('aria-invalid');
+                code.removeAttribute('aria-describedby');
+            }
+        }
         if (cartCount && Number.isFinite(Number(data.cart_item_count))) cartCount.textContent = data.cart_item_count;
         if (!document.querySelector('[data-cart-line]')) {
             const table = document.querySelector('[data-cart-lines]');

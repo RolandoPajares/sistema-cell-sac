@@ -37,6 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     // Configura la forma en que Laravel presenta las excepciones segun el tipo de solicitud.
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['password_actual']);
+
         // Devuelve errores JSON para la API o para solicitudes que esperan respuestas JSON.
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

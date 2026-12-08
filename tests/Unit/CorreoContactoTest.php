@@ -3,7 +3,7 @@
 use App\Mail\ConfirmacionMensajeContacto;
 
 test('la confirmación de contacto define asunto y contenido renderizable', function (): void {
-    $mail = new ConfirmacionMensajeContacto('Cliente Demo', 'Consulta de prueba');
+    $mail = new ConfirmacionMensajeContacto;
 
     expect($mail->envelope()->subject)->toBe('Recibimos tu consulta - Technology Cell');
 

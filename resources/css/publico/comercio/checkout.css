@@ -306,6 +306,7 @@ body.modulo-checkout .checkout-guest-fields legend {
 /* Aplica estos estilos al bloque 'body.modulo-checkout .checkout-field'. */
 body.modulo-checkout .checkout-field {
   display: grid;
+  align-self: start;
   gap: 7px;
   color: #315784;
   font-size: .82rem;
@@ -316,6 +317,17 @@ body.modulo-checkout .checkout-field {
 body.modulo-checkout .checkout-field--wide {
   grid-column: 1 / -1;
 }
+
+.checkout-address-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #eef5ff;
+  color: #254775;
+  font-size: .88rem;
+}
+
+.checkout-address-note a { display: inline-block; margin-inline-start: 4px; font-weight: 700; }
 
 body.modulo-checkout .checkout-field input,
 body.modulo-checkout .checkout-field textarea,
@@ -387,7 +399,8 @@ body.modulo-checkout .checkout-step {
 }
 
 body.modulo-checkout [data-checkout-step][hidden],
-body.modulo-checkout [data-checkout-actions][hidden] {
+body.modulo-checkout [data-checkout-actions][hidden],
+body.modulo-checkout .checkout-field [hidden] {
   display: none;
 }
 

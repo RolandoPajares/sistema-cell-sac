@@ -35,7 +35,8 @@
                 @csrf
                 <div class="form-group">
                     <label for="correo">Correo electrónico</label>
-                    <input id="correo" class="input" type="email" name="correo" value="{{ old('correo') }}" maxlength="160" required autocomplete="email" inputmode="email" placeholder="ejemplo@correo.com">
+                    <input id="correo" class="input" type="email" name="correo" value="{{ is_string(old('correo')) ? old('correo') : '' }}" maxlength="160" required autocomplete="email" inputmode="email" placeholder="ejemplo@correo.com">
+                    @error('correo') <span class="text-danger">{{ $message }}</span> @enderror
                 </div>
                 <button type="submit" class="btn btn-primary auth-submit">Enviar instrucciones</button>
             </form>

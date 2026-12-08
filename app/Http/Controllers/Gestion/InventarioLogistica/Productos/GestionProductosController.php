@@ -520,10 +520,10 @@ class GestionProductosController extends Controller
             $output = fopen($temporaryCsv, 'wb');
             // Detiene la solicitud si se cumple la validacion de seguridad indicada.
             abort_if($output === false, 422, 'No se pudo preparar el archivo Excel.');
-            fputcsv($output, $columns);
+            fputcsv($output, $columns, escape: '');
             // Recorre $this->leerFilasXlsx($file) as $row y procesa cada elemento de la coleccion.
             foreach ($this->leerFilasXlsx($file) as $row) {
-                fputcsv($output, $row);
+                fputcsv($output, $row, escape: '');
             }
             fclose($output);
             // Guarda en $path el resultado necesario para continuar esta operacion.
@@ -535,7 +535,7 @@ class GestionProductosController extends Controller
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
         abort_if($handle === false, 422, 'No se pudo leer el archivo de productos.');
         // Guarda en $header el resultado necesario para continuar esta operacion.
-        $header = fgetcsv($handle);
+        $header = fgetcsv($handle, escape: '');
         // Comprueba la condicion $header !== $columns antes de ejecutar este bloque.
         if ($header !== $columns) {
             fclose($handle);
@@ -546,7 +546,7 @@ class GestionProductosController extends Controller
 
         // Agrupa en $rows los datos que se utilizaran en la siguiente operacion.
         $rows = [];
-        while (($row = fgetcsv($handle)) !== false) {
+        while (($row = fgetcsv($handle, escape: '')) !== false) {
             // Comprueba la condicion $row === [] || array_filter($row, static fn (mixed $value): bool => trim((string) $value) !== '') === [] antes de ejecutar este bloque.
             if ($row === [] || array_filter($row, static fn (mixed $value): bool => trim((string) $value) !== '') === []) {
                 continue;
@@ -582,10 +582,10 @@ class GestionProductosController extends Controller
                     'marca' => ['required', 'string', 'max:80'],
                     'nombre' => ['required', 'string', 'max:160'],
                     'categoria_id' => ['required', 'integer', Rule::exists('categorias', 'id')->where('empresa_id', $alcance['empresa_id'])],
-                    'precio' => ['required', 'numeric', 'min:0'],
-                    'precio_original' => ['nullable', 'numeric', 'min:0'],
+                    'precio' => ['required', ...GuardarProductoRequest::REGLAS_PRECIO],
+                    'precio_original' => ['nullable', ...GuardarProductoRequest::REGLAS_PRECIO],
                     'descuento' => ['nullable', 'string', 'max:20'],
-                    'precio_oferta' => ['nullable', 'numeric', 'min:0', 'lte:precio'],
+                    'precio_oferta' => ['nullable', ...GuardarProductoRequest::REGLAS_PRECIO, 'lte:precio'],
                     'url_imagen' => ['nullable', 'string', 'max:255'],
                     'existencias' => ['nullable', 'integer', 'min:0', 'max:4294967295'],
                     'almacenamiento' => ['nullable', 'string', 'max:80'],

@@ -11,14 +11,17 @@ use App\Models\Clientes\Cliente;
 use App\Models\Comercio\Cotizacion;
 use App\Models\Organizacion\Empresa;
 use App\Models\Organizacion\Sede;
+use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Exportacion\ExportadorTabular;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use App\Servicios\Gestion\Comercial\Cotizaciones\ServicioCotizaciones;
+use App\Servicios\Gestion\InventarioLogistica\Productos\ServicioPreciosMayoristas;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -38,6 +41,7 @@ class CotizacionController extends Controller
     public function __construct(
         private readonly ServicioCotizaciones $quotationService,
         private readonly ServicioAutorizacion $authorization,
+        private readonly ServicioPreciosMayoristas $preciosMayoristas,
     ) {}
 
     /**
@@ -53,40 +57,33 @@ class CotizacionController extends Controller
             return $this->indiceAdministrador($request);
         }
 
-        // Guarda en $query el resultado necesario para continuar esta operacion.
-        $query = Cotizacion::with('customer', 'details.product')->latest('creado_en')->latest('id');
-        $this->authorization->assertAllowed($request->user(), 'gestion.cotizaciones.consultar');
-        // Comprueba la condicion $this->authorization->allows($request->user(), 'gestion.cotizaciones.consultar') antes de ejecutar este bloque.
-        if ($this->authorization->allows($request->user(), 'gestion.cotizaciones.consultar')) {
-            $query->whereHas('customer', fn ($builder) => $builder->where('usuario_id', $request->user()->id));
+        $usuario = $request->user();
+        $this->authorization->assertAllowed($usuario, 'gestion.cotizaciones.consultar');
+
+        $consulta = Cotizacion::query()->with('customer')->where('activo', true);
+        $clientes = Cliente::query()->where('tipo', 'mayorista')->where('activo', true)
+            ->whereHas('empresa', fn (Builder $empresa) => $empresa->where('activo', true));
+        $consultaPersonal = $this->authorization->authorizedSiteIds($usuario, 'gestion.cotizaciones.consultar') === [];
+
+        if ($consultaPersonal) {
+            $clientes->whereBelongsTo($usuario, 'user');
+            $consulta->whereHas('customer', fn (Builder $cliente) => $cliente->whereIn('id', (clone $clientes)->select('id')));
         } else {
-            // Obtiene en $query la informacion de la solicitud o del usuario actual.
-            $query = $this->authorization->scopeRecordsFor($query, $request->user(), 'gestion.cotizaciones.consultar');
+            $consulta = $this->authorization->scopeRecordsFor($consulta, $usuario, 'gestion.cotizaciones.consultar');
+            $clientes->whereIn('empresa_id', $this->empresasParaCotizar($usuario));
         }
 
-        // Comprueba la condicion $this->authorization->allows($request->user(), 'gestion.cotizaciones.consultar') antes de ejecutar este bloque.
-        if ($this->authorization->allows($request->user(), 'gestion.cotizaciones.consultar')) {
-            // Prepara en $customers la consulta que obtiene o modifica los registros necesarios.
-            $customers = Cliente::query()->where('usuario_id', $request->user()->getKey())
-                ->where('tipo', 'mayorista')->where('activo', true)->orderBy('nombre_contacto')->get();
-            // Guarda en $empresasAutorizadas el resultado necesario para continuar esta operacion.
-            $empresasAutorizadas = $customers->pluck('empresa_id')->filter()->unique()->values();
-        } else {
-            // Obtiene en $sedesAutorizadas la informacion de la solicitud o del usuario actual.
-            $sedesAutorizadas = $this->authorization->authorizedSiteIds($request->user(), 'gestion.ventas.crear');
-            // Prepara en $empresasAutorizadas la consulta que obtiene o modifica los registros necesarios.
-            $empresasAutorizadas = DB::table('sedes')->whereIn('id', $sedesAutorizadas)->where('activa', true)
-                ->pluck('empresa_id')->unique()->values();
-            // Prepara en $customers la consulta que obtiene o modifica los registros necesarios.
-            $customers = Cliente::query()->whereIn('empresa_id', $empresasAutorizadas)
-                ->where('tipo', 'mayorista')->where('activo', true)->orderBy('nombre_contacto')->get();
-        }
+        $quotations = $consulta->latest('creado_en')->latest('id')->paginate(20);
+        $customers = $clientes->orderBy('nombre_contacto')->get();
+        $products = Producto::query()->active()->whereIn('empresa_id', $customers->pluck('empresa_id')->unique())->orderBy('nombre')->get();
 
-        // Devuelve la vista 'gestion.comercial.cotizaciones.listar' con los datos preparados por este controlador.
         return view('gestion.comercial.cotizaciones.listar', [
-            'quotations' => $query->paginate(20),
+            'quotations' => $quotations,
             'customers' => $customers,
-            'products' => Producto::query()->active()->whereIn('empresa_id', $empresasAutorizadas)->orderBy('nombre')->get(),
+            'products' => $products,
+            'preciosCotizacion' => $this->preciosMayoristas->preciosCotizables($products),
+            'puedeCotizar' => $this->authorization->allows($usuario, 'gestion.cotizaciones.crear'),
+            'consultaPersonal' => $consultaPersonal,
         ]);
     }
 
@@ -208,8 +205,8 @@ class CotizacionController extends Controller
             ->where('empresas.activo', true)
             ->orderBy('sedes.nombre')->orderBy('almacenes.nombre')
             ->get(['almacenes.id', 'almacenes.nombre', 'almacenes.sede_id', 'sedes.empresa_id', 'sedes.nombre as sede_nombre']);
-        // Guarda en $empresasAutorizadas el resultado necesario para continuar esta operacion.
-        $empresasAutorizadas = $almacenesVenta->pluck('empresa_id')->unique()->values();
+        $empresasAutorizadas = $this->empresasParaCotizar($request->user());
+        $products = Producto::query()->active()->whereIn('empresa_id', $empresasAutorizadas)->orderBy('nombre')->get();
         // Guarda en $quotationPresentation el resultado necesario para continuar esta operacion.
         $quotationPresentation = $quotations->getCollection()
             ->concat($recentQuotations)
@@ -241,7 +238,8 @@ class CotizacionController extends Controller
                 ->where('activo', true)
                 ->orderBy('nombre_contacto')
                 ->get(),
-            'products' => Producto::query()->active()->whereIn('empresa_id', $empresasAutorizadas)->orderBy('nombre')->get(),
+            'products' => $products,
+            'preciosCotizacion' => $this->preciosMayoristas->preciosCotizables($products),
             'filters' => $filters,
             'totalQuotations' => $totalQuotations,
             'pendingQuotations' => (clone $allQuotations)->whereIn('estado', ['Borrador', 'Pendiente', 'Enviada'])->count(),
@@ -312,6 +310,7 @@ class CotizacionController extends Controller
             'quotation' => $quotation,
             'customers' => $customers,
             'products' => $products,
+            'preciosCotizacion' => $this->preciosMayoristas->preciosCotizables($products),
         ]);
     }
 
@@ -419,11 +418,21 @@ class CotizacionController extends Controller
      */
     public function store(GuardarCotizacionRequest $request): RedirectResponse
     {
-        // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
-        $this->quotationService->create($request->validated(), $request->user());
+        $cotizacion = $this->quotationService->create($request->validated(), $request->user());
+        $mensaje = $cotizacion->estado === 'Pendiente'
+            ? 'Tu solicitud de cotización fue registrada y está pendiente de revisión.'
+            : 'Cotización guardada como borrador.';
 
-        // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
-        return back()->with('status', 'Cotización guardada como borrador; aún no se envía al cliente.');
+        return back()->with('status', $mensaje);
+    }
+
+    /** @return Collection<int, int> */
+    private function empresasParaCotizar(User $usuario): Collection
+    {
+        return DB::table('sedes')->join('empresas', 'empresas.id', '=', 'sedes.empresa_id')
+            ->whereIn('sedes.id', $this->authorization->authorizedSiteIds($usuario, 'gestion.cotizaciones.crear'))
+            ->where('sedes.activa', true)->where('empresas.activo', true)
+            ->pluck('sedes.empresa_id')->map(fn ($id): int => (int) $id)->unique();
     }
 
     /**

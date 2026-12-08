@@ -38,11 +38,22 @@ class GuardarCotizacionRequest extends FormRequest
             // Valida el campo 'notas' con las reglas definidas en la instruccion siguiente.
             'notas' => ['nullable', 'string', 'max:500'],
             // Valida el campo 'items' con las reglas definidas en la instruccion siguiente.
-            'items' => ['required', 'array', 'min:1'],
+            'items' => ['required', 'array', 'list', 'min:1'],
             // Valida el campo 'items.*.producto_id' con las reglas definidas en la instruccion siguiente.
-            'items.*.producto_id' => ['required', 'integer', 'exists:productos,id'],
+            'items.*.producto_id' => ['required', 'integer', 'distinct', 'exists:productos,id'],
             // Valida el campo 'items.*.cantidad' con las reglas definidas en la instruccion siguiente.
-            'items.*.cantidad' => ['required', 'integer', 'min:1'],
+            'items.*.cantidad' => ['required', 'integer', 'min:1', 'max:100000'],
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'cliente_id' => 'cliente',
+            'notas' => 'observaciones',
+            'items' => 'productos',
+            'items.*.producto_id' => 'producto',
+            'items.*.cantidad' => 'cantidad',
         ];
     }
 }

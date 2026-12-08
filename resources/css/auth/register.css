@@ -1,3 +1,14 @@
 /* Define los estilos visuales del modulo o componente 'register'. */
 
 @import './login.css';
+.auth-register-address { margin: 16px 0; padding: 14px; border: 1px solid #c8d9ee; border-radius: 12px; }
+.auth-register-address summary { color: #103667; font-weight: 750; cursor: pointer; }
+.auth-register-address summary small { font-weight: 400; }
+.auth-register-address p { margin: 10px 0; }
+.auth-register-address-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.auth-register-address-fields label { display: grid; align-content: start; gap: 5px; min-width: 0; }
+.auth-register-address-fields .tc-address-field--wide { grid-column: 1 / -1; }
+.auth-register-address-fields input, .auth-register-address-fields textarea {
+  width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #c8d9ee; border-radius: 8px; color: #10234c; background: #fff; font: inherit;
+}
+@media (max-width: 520px) { .auth-register-address-fields { grid-template-columns: minmax(0, 1fr); } }

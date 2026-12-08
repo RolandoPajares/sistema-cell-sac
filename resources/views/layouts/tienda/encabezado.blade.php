@@ -49,7 +49,7 @@
         <div class="nav-actions">
             <a class="icon-btn" href="{{ route('cart.index') }}" title="Carrito" aria-label="Ver carrito">
                 <i class="bi bi-cart3" aria-hidden="true"></i>
-                <sup>{{ collect((array) session('cart', []))->sum(fn (mixed $linea): int => is_array($linea) ? (int) ($linea['cantidad'] ?? 0) : (int) $linea) }}</sup>
+                <sup>{{ $cartItemCount }}</sup>
             </a>
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
             @if ($headerAuthenticated)

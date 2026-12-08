@@ -8,6 +8,7 @@ use App\Models\Comercio\Pedido;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Publico\Comercio\ServicioMercadoPago;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -109,6 +110,12 @@ final class ServicioEnviosPedidos
         }, 3);
     }
 
+    /** @return list<string> */
+    public static function estados(): array
+    {
+        return array_keys(self::TRANSICIONES_PERMITIDAS);
+    }
+
     public function permiteRevisarDireccion(EnvioPedido $envio, ?Pedido $pedido): bool
     {
         return $envio->despachado_en === null
@@ -148,7 +155,7 @@ final class ServicioEnviosPedidos
             $pedido = Pedido::query()->whereKey($envio->pedido_id)->lockForUpdate()->first();
             // Prepara en $locked la consulta que obtiene o modifica los datos necesarios.
             $locked = EnvioPedido::query()->whereKey($envio->getKey())->whereIn('sede_id', $sedes)->lockForUpdate()->firstOrFail();
-            // Guarda en $source el resultado necesario para continuar la operacion.
+            $status = $datos['estado'];
             $source = 'admin';
             // Guarda en $externalId el resultado necesario para continuar la operacion.
             $externalId = $datos['identificador_externo'] ?? null;
@@ -160,19 +167,23 @@ final class ServicioEnviosPedidos
                     ->where('fuente', $source)
                     ->where('identificador_externo', $externalId)
                     ->first();
-                // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
                 if ($existing !== null) {
+                    if ($existing->estado !== $status) {
+                        throw ValidationException::withMessages(['identificador_externo' => 'El identificador ya corresponde a otro estado del envío.']);
+                    }
+
                     return $existing;
                 }
             }
 
-            // Guarda en $status el resultado necesario para continuar la operacion.
-            $status = (string) $datos['estado'];
             abort_unless(in_array($status, self::TRANSICIONES_PERMITIDAS[(string) $locked->estado] ?? [], true), 409, 'La transiciÃ³n de estado del envÃ­o no estÃ¡ permitida.');
             // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
             abort_if(in_array($locked->estado, ['entregado', 'cancelado'], true) && $locked->estado !== $status, 409, 'El envío ya se encuentra en un estado terminal.');
             // Guarda en $occurredAt el resultado necesario para continuar la operacion.
             $occurredAt = isset($datos['ocurrido_en']) ? Carbon::parse($datos['ocurrido_en']) : now();
+            if (isset($datos['ocurrido_en']) && ($occurredAt->isFuture() || ($locked->creado_en !== null && $occurredAt->lt($locked->creado_en)))) {
+                throw ValidationException::withMessages(['ocurrido_en' => 'Registra una fecha entre la creación del envío y el momento actual.']);
+            }
             $constancia = trim($datos['constancia_entrega'] ?? '');
             $this->validarMovimiento($locked, $pedido, $status, $constancia, $occurredAt);
             // Guarda en $before el resultado necesario para continuar la operacion.
@@ -203,7 +214,7 @@ final class ServicioEnviosPedidos
             $event = EventoEnvioPedido::query()->create([
                 'envio_pedido_id' => $locked->getKey(),
                 'estado' => $status,
-                'descripcion' => $status === 'entregado' ? 'Entrega confirmada por la tienda.' : ($datos['descripcion'] ?? null),
+                'descripcion' => $datos['descripcion'] ?? ($status === 'entregado' ? 'Entrega confirmada por la tienda.' : null),
                 'fuente' => $source,
                 'identificador_externo' => $externalId,
                 'ocurrido_en' => $occurredAt,
@@ -223,10 +234,12 @@ final class ServicioEnviosPedidos
             if (in_array($pedido->estado, ['Entregado', 'Cancelado'], true)) {
                 throw ValidationException::withMessages(['estado' => 'El pedido está cerrado.']);
             }
-            if ($estado === 'despachado' && $envio->despachado_en === null
-                && (data_get($envio->destino_historico, 'revision_direccion') !== 'confirmada'
-                    || blank($envio->transportista) || blank($envio->numero_seguimiento))) {
-                throw ValidationException::withMessages(['estado' => 'Antes de despachar, confirma la dirección y registra el transportista y la guía o referencia.']);
+            if ($estado === 'despachado' && $envio->despachado_en === null) {
+                if (data_get($envio->destino_historico, 'revision_direccion') !== 'confirmada'
+                    || blank($envio->transportista) || blank($envio->numero_seguimiento)) {
+                    throw ValidationException::withMessages(['estado' => 'Antes de despachar, confirma la dirección y registra el transportista y la guía o referencia.']);
+                }
+                $this->validarPagoParaDespacho($pedido);
             }
             if (($estado === 'en_transito' && $envio->despachado_en === null)
                 || ($estado === 'preparando' && $envio->despachado_en !== null)) {
@@ -239,6 +252,19 @@ final class ServicioEnviosPedidos
 
         if ($estado === 'entregado' && ($envio->despachado_en === null || $fecha->lt($envio->despachado_en) || mb_strlen($constancia) < 5)) {
             throw ValidationException::withMessages(['constancia_entrega' => 'Registra un despacho previo y la referencia de la constancia de entrega.']);
+        }
+    }
+
+    private function validarPagoParaDespacho(Pedido $pedido): void
+    {
+        $cobrosEnLinea = DB::table('pagos')->join('medios_pago', 'medios_pago.id', '=', 'pagos.medio_pago_id')
+            ->where('pagos.pedido_id', $pedido->getKey())
+            ->where('pagos.tipo', 'cobro')
+            ->where('medios_pago.codigo', ServicioMercadoPago::CODIGO)
+            ->pluck('pagos.estado');
+
+        if ($cobrosEnLinea->isNotEmpty() && ! $cobrosEnLinea->contains('registrado')) {
+            throw ValidationException::withMessages(['estado' => 'Espera la confirmación del pago en línea antes de despachar el pedido.']);
         }
     }
 

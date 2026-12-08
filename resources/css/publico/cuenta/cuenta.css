@@ -764,6 +764,9 @@
   background: #e6f3ff;
 }
 
+.cuenta-fondo .cuenta-accesos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.cuenta-fondo .cuenta-accesos a { min-height: 44px; }
+
 .cuenta-recomendado {
   background:
     url("/assets/cell-legacy/img/publico/inicio/secciones/hero-devices.webp") right -30px bottom -10px / 150px no-repeat,

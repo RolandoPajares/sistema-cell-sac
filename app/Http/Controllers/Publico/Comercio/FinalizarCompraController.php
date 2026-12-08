@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -79,16 +80,20 @@ class FinalizarCompraController extends Controller
         $puedeConfirmar = $lines->isNotEmpty() && $lines->count() === count($cart)
             && $lines->every(fn (array $line): bool => $line['quantity'] <= $line['disponible']);
 
-        // Devuelve la vista 'publico.comercio.finalizar-compra' con los datos preparados por este controlador.
+        $subtotal = $lines->sum('subtotal');
+        $resumen = $this->orderService->resumenDescuento($request->session()->get('coupon_code'), $subtotal, $request->user());
+
         return view('publico.comercio.finalizar-compra', [
             'lines' => $lines,
-            'total' => $lines->sum('subtotal'),
+            'subtotal' => $subtotal,
+            ...$resumen,
             'checkoutToken' => $request->session()->get('checkout_token'),
             'puedeConfirmar' => $puedeConfirmar,
-            'paymentMethods' => Schema::hasTable('medios_pago')
-                ? DB::table('medios_pago')->where(function ($query): void {
+            'direccionGuardada' => $request->user()?->direccionEntrega() ?? [],
+            'paymentMethods' => Schema::hasTable('medios_pago') && Schema::hasTable('pagos')
+                ? DB::table('medios_pago')->where(function ($query) use ($resumen): void {
                     $query->where('activo', true)->where('codigo', '!=', ServicioMercadoPago::CODIGO);
-                    if ($this->mercadoPago->disponible()) {
+                    if ($resumen['total'] > 0 && $this->mercadoPago->disponible()) {
                         $query->orWhere('codigo', ServicioMercadoPago::CODIGO);
                     }
                 })->orderBy('nombre')->get(['id', 'codigo', 'nombre'])
@@ -127,6 +132,12 @@ class FinalizarCompraController extends Controller
                 // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
                 : $this->orderService->finalizarCompraInvitado($cart, $request->session()->get('coupon_code'), $request->ip(), $request->validated());
 
+            if ($esMercadoPago && (float) $order->total <= 0) {
+                throw ValidationException::withMessages([
+                    'medio_pago_id' => 'El total de este pedido es S/ 0.00. Continúa sin usar Mercado Pago.',
+                ]);
+            }
+
             $this->orderService->registrarPagoPendiente($order, $medioPagoId, $request->user()?->getKey(), $esMercadoPago);
 
             if ($esMercadoPago) {
@@ -162,6 +173,6 @@ class FinalizarCompraController extends Controller
         }
 
         // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
-        return redirect()->route('orders.show', $order)->with('status', 'Pedido registrado. El sistema todavía no procesa pagos.');
+        return redirect()->route('orders.show', $order)->with('status', 'Pedido registrado. Puedes consultar el estado del pago en el detalle.');
     }
 }

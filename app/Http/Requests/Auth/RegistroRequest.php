@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Rules\Auth\ContrasenaCompatibleConHash;
+use App\Rules\NombreCompleto;
+use App\Servicios\Cuenta\Perfil\ServicioDireccionEntrega;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -13,6 +16,14 @@ use Illuminate\Validation\Rules\Password;
  */
 class RegistroRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $correo = $this->input('correo');
+        if (is_string($correo)) {
+            $this->merge(['correo' => mb_strtolower($correo)]);
+        }
+    }
+
     /**
      * Determina si la operación cumple las condiciones de autorización o validación.
      *
@@ -36,13 +47,20 @@ class RegistroRequest extends FormRequest
             // Valida el campo 'tipo_cliente' con las reglas definidas en la instruccion siguiente.
             'tipo_cliente' => ['required', Rule::in(['minorista', 'mayorista'])],
             // Valida el campo 'nombre' con las reglas definidas en la instruccion siguiente.
-            'nombre' => ['required', 'string', 'max:120'],
+            'nombre' => ['bail', 'required', 'string', 'max:120', new NombreCompleto],
             // Valida el campo 'correo' con las reglas definidas en la instruccion siguiente.
-            'correo' => ['required', 'email', 'max:160', Rule::unique('usuarios', 'correo')],
+            'correo' => ['bail', 'required', 'string', 'max:160', 'email:filter', Rule::unique('usuarios', 'correo')],
             // Valida el campo 'ruc' con las reglas definidas en la instruccion siguiente.
-            'ruc' => ['nullable', 'required_if:tipo_cliente,mayorista', 'digits:11', Rule::unique('clientes', 'documento')],
+            'ruc' => ['exclude_unless:tipo_cliente,mayorista', 'required', 'digits:11', Rule::unique('clientes', 'documento')],
             // Valida el campo 'password' con las reglas definidas en la instruccion siguiente.
-            'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()],
+            'password' => ['bail', 'required', 'string', 'max:4096', new ContrasenaCompatibleConHash, 'confirmed', Password::min(12)->letters()->numbers()],
+            'password_confirmation' => ['required', 'string', 'max:4096'],
+            ...ServicioDireccionEntrega::reglas(false),
         ];
+    }
+
+    public function attributes(): array
+    {
+        return ServicioDireccionEntrega::atributos();
     }
 }

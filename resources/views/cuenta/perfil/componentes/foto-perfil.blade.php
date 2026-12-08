@@ -10,21 +10,24 @@
                 <span class="tc-profile-avatar">{{ $initials ?: 'U' }}</span>
             @endif
         </button>
-        <span class="tc-profile-avatar-status"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
         <div class="tc-profile-identity-copy">
             <h2>{{ $user->nombre }}</h2>
             <p><i class="bi bi-envelope" aria-hidden="true"></i>{{ $user->correo }}</p>
             <div class="tc-profile-badges"><span class="tc-profile-role"><i class="bi bi-award" aria-hidden="true"></i>{{ $roleLabel }}</span><span class="tc-profile-active"><i class="bi bi-check-circle" aria-hidden="true"></i>{{ $user->activo ? 'Cuenta activa' : 'Cuenta inactiva' }}</span></div>
         </div>
     </div>
-    <div class="tc-profile-last-access"><i class="bi bi-calendar3" aria-hidden="true"></i><span><strong>Último acceso</strong><small>Sesión actual validada</small></span></div>
+    <div class="tc-profile-last-access"><i class="bi bi-shield-check" aria-hidden="true"></i><span><strong>Sesión actual</strong><small>Cuenta autenticada</small></span></div>
     <div class="tc-profile-completion"><div><strong>Perfil completo <i class="bi bi-info-circle" aria-hidden="true"></i></strong><b>{{ $profileCompletion }}%</b></div><span><i style="width: {{ $profileCompletion }}%"></i></span></div>
     <div class="tc-profile-photo-actions">
 {{-- formulario que recopila datos y los envia a la ruta indicada. --}}
         <form method="post" action="{{ route($avatarRoute) }}" enctype="multipart/form-data" class="tc-profile-photo-form">
 {{-- proteccion CSRF que valida el origen del formulario. --}}
             @csrf @method('PUT')
-            <label class="tc-profile-photo-button"><i class="bi bi-camera" aria-hidden="true"></i> Cambiar fotografía<input type="file" name="foto_perfil" accept="image/jpeg,image/png,image/webp" data-profile-photo-input required></label>
+            <label class="tc-profile-photo-button"><i class="bi bi-camera" aria-hidden="true"></i> Cambiar fotografía<input type="file" name="foto_perfil" accept="image/jpeg,image/png,image/webp" data-profile-photo-input aria-describedby="perfil-foto-ayuda perfil-foto-error" @error('foto_perfil') aria-invalid="true" @enderror required></label>
+            <small id="perfil-foto-ayuda">JPG, PNG o WebP de hasta 2 MB.</small>
+            <span data-profile-photo-name aria-live="polite"></span>
+            <small class="text-danger" id="perfil-foto-error" role="alert" data-profile-photo-error @unless ($errors->has('foto_perfil')) hidden @endunless>{{ $errors->first('foto_perfil') }}</small>
+            <button class="tc-profile-primary" type="submit" data-profile-photo-submit>Guardar foto</button>
         </form>
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
         @if ($photoUrl)
@@ -32,7 +35,7 @@
             <form method="post" action="{{ route($avatarDeleteRoute) }}" class="tc-profile-photo-delete-form">
 {{-- proteccion CSRF que valida el origen del formulario. --}}
                 @csrf @method('DELETE')
-                <button class="tc-profile-secondary" type="submit">Eliminar</button>
+                <button class="tc-profile-secondary" type="submit">Quitar foto</button>
             </form>
         @endif
     </div>

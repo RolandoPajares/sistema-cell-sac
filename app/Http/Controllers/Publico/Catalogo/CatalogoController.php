@@ -121,7 +121,7 @@ class CatalogoController extends Controller
      */
     public function show(Request $request, Producto $product, ServicioCatalogo $catalogService, ServicioMetadatosSeo $seo): View
     {
-        abort_unless($product->activo, 404);
+        $this->validarProductoActivo($product);
 
         $details = $catalogService->detalle($product, $request->user());
         $canonical = route('catalog.show', $product);
@@ -146,7 +146,6 @@ class CatalogoController extends Controller
     public function storeFavorite(GuardarFavoritoProductoRequest $request, ServicioFavoritosCatalogo $favoritos): JsonResponse
     {
         $producto = Producto::query()->active()->findOrFail($request->integer('product_id'));
-        $this->validarProductoActivo($producto);
         $creado = $favoritos->guardar($producto, $this->usuarioAutenticado($request));
 
         $response = response()->json(['favorito' => true], $creado ? 201 : 200);
@@ -199,7 +198,7 @@ class CatalogoController extends Controller
 
     private function validarProductoActivo(Producto $producto): void
     {
-        abort_unless($producto->activo, 404);
+        abort_unless(Producto::query()->active()->whereKey($producto->getKey())->exists(), 404);
     }
 
     private function usuarioAutenticado(Request $request): User

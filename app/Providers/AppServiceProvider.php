@@ -16,12 +16,12 @@ use App\Servicios\Compartidos\Seguridad\ServicioMenuDinamico;
 use App\Servicios\Gestion\EcommerceMarketing\Campanas\ServicioPresentacionCampanias;
 use App\Servicios\Gestion\Finanzas\Comprobantes\ServicioPresentacionFinanzasFacturacion;
 use App\Servicios\Gestion\Finanzas\Reembolsos\ServicioPresentacionReembolsos;
+use App\Servicios\Publico\Comercio\ServicioCarrito;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -114,9 +114,7 @@ class AppServiceProvider extends ServiceProvider
                 fn (Campania $campaign): bool => $principalCampaign !== null
                     && $campaign->id !== $principalCampaign->id,
             );
-            $cartItemCount = collect((array) session('cart', []))->sum(
-                fn (mixed $line): int => is_array($line) ? (int) ($line['cantidad'] ?? 0) : (int) $line,
-            );
+            $cartItemCount = app(ServicioCarrito::class)->contarUnidades((array) session('cart', []));
 
             $view->with([
                 'publicCampaigns' => $eligible,
@@ -125,7 +123,7 @@ class AppServiceProvider extends ServiceProvider
                 'advertisingContext' => request()->routeIs('home') ? 'inicio' : 'general',
                 'headerAuthenticated' => $user !== null,
                 'headerUser' => $user,
-                'headerUserPhotoUrl' => $user?->foto_perfil ? Storage::disk('public')->url($user->foto_perfil) : null,
+                'headerUserPhotoUrl' => $user?->urlFotografia(),
                 'cartItemCount' => $cartItemCount,
             ]);
         });

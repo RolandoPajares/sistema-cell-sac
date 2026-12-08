@@ -4,6 +4,7 @@ namespace App\Servicios\Inteligente;
 
 use App\Models\Catalogo\Producto;
 use App\Models\Marketing\Campania;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -29,7 +30,7 @@ class ServicioInteligenciaComercial
      */
     public function optimizar(float $budget, string $goal): array
     {
-        $products = $this->celulares()->sortBy(fn (Producto $product): float => (float) $product->effective_price)->values();
+        $products = $this->consultaCelulares()->get()->sortBy(fn (Producto $product): float => (float) $product->effective_price)->values();
 
         // Comprueba la condicion indicada antes de ejecutar este bloque del servicio.
         if ($goal === 'premium') {
@@ -105,18 +106,13 @@ class ServicioInteligenciaComercial
         ];
     }
 
-    /** @return Collection<int, Producto> */
-    public function productosMayoristas(): Collection
+    /**
+     * @param  list<int>  $empresas
+     * @return Collection<int, Producto>
+     */
+    public function productosMayoristas(array $empresas): Collection
     {
-        return $this->celulares()->take(6)->map(function (Producto $product): Producto {
-            // Guarda en $price el resultado necesario para continuar la operacion.
-            $price = (float) $product->effective_price;
-            $product->wholesale_price_10 = round($price * .95, 2);
-            $product->wholesale_price_50 = round($price * .90, 2);
-            $product->wholesale_image = $product->url_imagen_principal ?: asset('assets/cell-legacy/img/marca/logo.webp');
-
-            return $product;
-        });
+        return $this->consultaCelulares()->whereIn('empresa_id', $empresas)->limit(6)->get();
     }
 
     /** @return array{active:int, views:int, clicks:int, ctr:float, campaigns:Collection} */
@@ -139,8 +135,8 @@ class ServicioInteligenciaComercial
         ];
     }
 
-    /** @return Collection<int, Producto> */
-    private function celulares(): Collection
+    /** @return Builder<Producto> */
+    private function consultaCelulares(): Builder
     {
         // Devuelve el resultado obtenido mediante el modelo correspondiente.
         return Producto::query()
@@ -152,7 +148,6 @@ class ServicioInteligenciaComercial
                     ->orWhere('nombre', 'like', '%iphone%')
                     ->orWhere('nombre', 'like', '%galaxy%');
             })
-            ->orderBy('nombre')
-            ->get();
+            ->orderBy('nombre');
     }
 }

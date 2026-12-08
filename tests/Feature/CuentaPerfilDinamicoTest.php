@@ -3,8 +3,36 @@
 use App\Models\Cuenta\PerfilCampo;
 use App\Models\Seguridad\Rol;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\SpanishAccessFixture;
+
+it('sirve la fotografía de la sesión desde la cuenta y muestra los errores de carga', function (): void {
+    Storage::fake('public');
+    $usuario = SpanishAccessFixture::user('cliente_mayorista');
+    $otraCuenta = SpanishAccessFixture::user('cliente_minorista');
+    $this->actingAs($usuario);
+
+    $this->post(route('management.account.avatar'), [
+        '_method' => 'PUT', 'foto_perfil' => UploadedFile::fake()->create('no-es-imagen.txt', 1),
+    ])->assertSessionHasErrors('foto_perfil');
+    expect($usuario->fresh()->foto_perfil)->toBeNull();
+
+    $this->post(route('management.account.avatar'), [
+        '_method' => 'PUT', 'foto_perfil' => UploadedFile::fake()->image('avatar.png', 80, 80),
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    Storage::disk('public')->assertExists($ruta = $usuario->fresh()->foto_perfil);
+    $this->actingAs($usuario->fresh())->get(route('account.profile.show'))->assertOk()->assertSee(route('account.avatar.show'));
+    $imagen = $this->get(route('account.avatar.show'))->assertOk()->assertHeader('Content-Type', 'image/png');
+    expect($imagen->headers->hasCacheControlDirective('no-store'))->toBeTrue()
+        ->and($imagen->streamedContent())->toBe(Storage::disk('public')->get($ruta));
+
+    $this->actingAs($otraCuenta)->get(route('account.avatar.show'))->assertNotFound();
+    Storage::disk('public')->delete($ruta);
+    $this->actingAs($usuario)->get(route('account.profile.show'))->assertOk()->assertDontSee(route('account.avatar.show'));
+});
 
 it('muestra y actualiza campos de perfil habilitados por el rol vigente', function (): void {
     $role = Rol::query()->create([

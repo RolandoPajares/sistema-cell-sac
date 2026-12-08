@@ -85,22 +85,31 @@
 
                 <aside class="cart-summary-card panel" aria-labelledby="cart-summary-title">
                     <h2 id="cart-summary-title"><i class="bi bi-receipt" aria-hidden="true"></i> Resumen del pedido</h2>
-                    <div class="cart-summary-row"><span>Subtotal ({{ $lines->sum('quantity') }} productos)</span><strong data-cart-total>S/ {{ number_format($total, 2) }}</strong></div>
-                    <div class="cart-summary-row cart-summary-discount"><span>Descuento</span><strong>- S/ 0.00</strong></div>
+                    <div class="cart-summary-row"><span>Subtotal ({{ $lines->sum('quantity') }} productos)</span><strong data-cart-total>S/ {{ number_format($subtotal, 2) }}</strong></div>
+                    <div class="cart-summary-row cart-summary-discount"><span>Descuento</span><strong data-cart-discount>- S/ {{ number_format($descuento, 2) }}</strong></div>
                     <form class="cart-coupon-form" method="post" action="{{ route('cart.coupon') }}">
                         @csrf
                         <label class="visually-hidden" for="cart-coupon">Código de cupón</label>
                         <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
-                        <input id="cart-coupon" name="codigo" value="{{ old('codigo', session('coupon_code')) }}" maxlength="50" placeholder="SALE10" autocomplete="off" @error('codigo') aria-invalid="true" @enderror>
+                        <input id="cart-coupon" name="codigo" value="{{ old('codigo', session('coupon_code')) }}" maxlength="50" placeholder="SALE10" autocomplete="off" @if ($errors->has('codigo') || $errorCupon !== null) aria-invalid="true" aria-describedby="cart-coupon-error" @endif>
                         <button type="submit">Aplicar</button>
                     </form>
+                    @if (session()->has('coupon_code'))
+                        <form method="post" action="{{ route('cart.coupon') }}">
+                            @csrf
+                            <button class="btn btn-link btn-sm px-0" type="submit" name="accion" value="quitar">Quitar cupón</button>
+                        </form>
+                    @endif
+                    <p class="small text-danger" id="cart-coupon-error" data-cart-coupon-error role="alert" @if (! $errors->has('codigo') && $errorCupon === null) hidden @endif>
+                        {{ $errors->first('codigo') ?: $errorCupon }}
+                    </p>
                     <div class="cart-summary-total"><span>Total a pagar</span><strong data-cart-grand-total>S/ {{ number_format($total, 2) }}</strong></div>
                     @guest
                         <a class="btn btn-primary cart-checkout-button" href="{{ route('checkout.form') }}" data-checkout-trigger data-login-url="{{ route('login', ['continuar' => 'checkout']) }}" data-register-url="{{ route('register', ['continuar' => 'checkout']) }}"><i class="bi bi-lock-fill" aria-hidden="true"></i> Continuar con la compra <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                     @else
                         <a class="btn btn-primary cart-checkout-button" href="{{ route('checkout.form') }}"><i class="bi bi-lock-fill" aria-hidden="true"></i> Continuar con la compra <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                     @endguest
-                    <p class="cart-protection"><i class="bi bi-shield-check" aria-hidden="true"></i> Compra 100% segura y protegida</p>
+                    <p class="cart-protection"><i class="bi bi-shield-check" aria-hidden="true"></i> Los pagos en línea se procesan en la pasarela de pago.</p>
                 </aside>
             </div>
 

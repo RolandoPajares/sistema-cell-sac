@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Cuenta\Perfil;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cuenta\Perfil\ActualizarAvatarRequest;
 use App\Http\Requests\Cuenta\Perfil\ActualizarContrasenaRequest;
+use App\Http\Requests\Cuenta\Perfil\ActualizarDireccionEntregaRequest;
 use App\Http\Requests\Cuenta\Perfil\ActualizarPerfilRequest;
 use App\Http\Requests\Cuenta\Perfil\ActualizarPreferenciasRequest;
 use App\Models\Auditoria\RegistroAuditoria;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Notificaciones\ServicioNotificaciones;
+use App\Servicios\Cuenta\Perfil\ServicioDireccionEntrega;
 use App\Servicios\Cuenta\Perfil\ServicioPerfil;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +22,9 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Define la responsabilidad de la clase CuentaAdministracionController dentro de su módulo.
@@ -29,6 +33,17 @@ use Illuminate\View\View;
  */
 class CuentaAdministracionController extends Controller
 {
+    public function updateDeliveryAddress(ActualizarDireccionEntregaRequest $request, ServicioDireccionEntrega $direcciones, RegistradorAuditoria $audit): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $direcciones, $audit): void {
+            $usuario = User::query()->lockForUpdate()->findOrFail($request->user()->getKey());
+            $direcciones->guardar($usuario, $request->validated('direccion_entrega'));
+            $audit->record($usuario->getKey(), 'actualizar_direccion_entrega', 'usuarios', $usuario->getKey(), null, null, $request->ip());
+        }, 3);
+
+        return redirect()->route('account.profile.show', ['seccion' => 'direccion'])->with('status', 'Dirección de entrega guardada.');
+    }
+
     /**
      * Actualiza la información existente con los datos recibidos.
      *
@@ -85,7 +100,9 @@ class CuentaAdministracionController extends Controller
         // Ejecuta la consulta o modificacion de base de datos indicada en la instruccion siguiente.
         DB::transaction(function () use ($request, $user, $audit): void {
             // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
-            $user->update(['password' => Hash::make($request->validated('password'))]);
+            $user->fill(['password' => Hash::make($request->validated('password'))]);
+            $user->setRememberToken(Str::random(60));
+            $user->save();
             // Comprueba la condicion Schema::hasTable('sesiones_usuarios') antes de ejecutar este bloque.
             if (Schema::hasTable('sesiones_usuarios')) {
                 // Ejecuta la consulta o modificacion de base de datos indicada en la instruccion siguiente.
@@ -233,12 +250,28 @@ class CuentaAdministracionController extends Controller
         // Ejecuta la consulta o modificacion de base de datos indicada en la instruccion siguiente.
         DB::transaction(function () use ($user, $request, $audit, $before): void {
             // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
-            $user->update(['preferencias' => array_replace((array) $user->preferencias, $request->validated())]);
+            $usuario = User::query()->lockForUpdate()->findOrFail($user->getKey());
+            $usuario->update(['preferencias' => array_replace((array) $usuario->preferencias, $request->validated())]);
             $audit->record($user->getKey(), 'actualizar_preferencias', 'usuarios', $user->getKey(), ['campos' => $before], ['campos' => $before], $request->ip());
         });
 
         // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
         return back()->with('status', 'Preferencias guardadas.');
+    }
+
+    public function showAvatar(Request $request): StreamedResponse
+    {
+        $ruta = $request->user()->rutaFotografia();
+        $disco = Storage::disk('public');
+        abort_unless($ruta !== null && $disco->exists($ruta), 404);
+
+        $tipo = strtolower(pathinfo($ruta, PATHINFO_EXTENSION));
+
+        return $disco->response($ruta, null, [
+            'Content-Type' => 'image/'.($tipo === 'jpg' ? 'jpeg' : $tipo),
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**
@@ -254,17 +287,21 @@ class CuentaAdministracionController extends Controller
         abort_unless(Schema::hasColumn('usuarios', 'foto_perfil'), 503, 'La fotografía de perfil requiere la actualizacion SQL de seguridad de cuenta.');
         // Obtiene en $user la informacion de la solicitud o del usuario actual.
         $user = $request->user();
-        // Guarda en $previousPath el resultado necesario para continuar esta operacion.
-        $previousPath = $user->foto_perfil;
-        // Guarda en $newPath el resultado necesario para continuar esta operacion.
         $newPath = $request->file('foto_perfil')->storePublicly('avatars', 'public');
+        if ($newPath === false) {
+            throw ValidationException::withMessages(['foto_perfil' => 'No se pudo guardar la fotografía. Vuelve a intentarlo.']);
+        }
 
         // Ejecuta la operacion dentro de un bloque controlado para atender posibles excepciones.
         try {
             // Ejecuta la consulta o modificacion de base de datos indicada en la instruccion siguiente.
-            DB::transaction(function () use ($user, $newPath, $request, $audit): void {
-                $user->update(['foto_perfil' => $newPath]);
+            $previousPath = DB::transaction(function () use ($user, $newPath, $request, $audit): ?string {
+                $usuario = User::query()->lockForUpdate()->findOrFail($user->getKey());
+                $anterior = $usuario->rutaFotografia();
+                $usuario->update(['foto_perfil' => $newPath]);
                 $audit->record($user->getKey(), 'actualizar_fotografia_perfil', 'usuarios', $user->getKey(), null, ['fotografia_actualizada' => true], $request->ip());
+
+                return $anterior;
             });
         } catch (\Throwable $exception) {
             Storage::disk('public')->delete($newPath);
@@ -272,7 +309,7 @@ class CuentaAdministracionController extends Controller
         }
 
         // Comprueba la condicion is_string($previousPath) && str_starts_with($previousPath, 'avatars/') antes de ejecutar este bloque.
-        if (is_string($previousPath) && str_starts_with($previousPath, 'avatars/')) {
+        if ($previousPath !== null) {
             Storage::disk('public')->delete($previousPath);
         }
 
@@ -292,17 +329,18 @@ class CuentaAdministracionController extends Controller
         abort_unless(Schema::hasColumn('usuarios', 'foto_perfil'), 503, 'La fotografia de perfil requiere el SQL actualizado de seguridad de cuenta.');
         // Obtiene en $user la informacion de la solicitud o del usuario actual.
         $user = $request->user();
-        // Guarda en $previousPath el resultado necesario para continuar esta operacion.
-        $previousPath = $user->foto_perfil;
-
         // Ejecuta la consulta o modificacion de base de datos indicada en la instruccion siguiente.
-        DB::transaction(function () use ($user, $request, $audit): void {
-            $user->update(['foto_perfil' => null]);
+        $previousPath = DB::transaction(function () use ($user, $request, $audit): ?string {
+            $usuario = User::query()->lockForUpdate()->findOrFail($user->getKey());
+            $anterior = $usuario->rutaFotografia();
+            $usuario->update(['foto_perfil' => null]);
             $audit->record($user->getKey(), 'eliminar_fotografia_perfil', 'usuarios', $user->getKey(), ['fotografia_actualizada' => true], ['fotografia_eliminada' => true], $request->ip());
+
+            return $anterior;
         });
 
         // Comprueba la condicion is_string($previousPath) && str_starts_with($previousPath, 'avatars/') antes de ejecutar este bloque.
-        if (is_string($previousPath) && str_starts_with($previousPath, 'avatars/')) {
+        if ($previousPath !== null) {
             Storage::disk('public')->delete($previousPath);
         }
 

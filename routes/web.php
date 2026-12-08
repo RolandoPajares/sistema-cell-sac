@@ -203,6 +203,8 @@ Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (
     Route::get('/mi-cuenta/perfil', [CuentaController::class, 'profile'])->name('account.profile.show');
     // [PUT /mi-cuenta/perfil] Solicita actualizar los datos del perfil. Controlador: CuentaAdministracionController::updateProfile(). Nombre: account.profile.
     Route::put('/mi-cuenta/perfil', [CuentaAdministracionController::class, 'updateProfile'])->name('account.profile');
+    Route::put('/mi-cuenta/direccion', [CuentaAdministracionController::class, 'updateDeliveryAddress'])->name('account.address.update');
+    Route::get('/mi-cuenta/fotografia', [CuentaAdministracionController::class, 'showAvatar'])->name('account.avatar.show');
     // [PUT /mi-cuenta/password] Solicita cambiar la contraseña. Controlador: CuentaAdministracionController::updatePassword(). Nombre: account.password.
     Route::put('/mi-cuenta/password', [CuentaAdministracionController::class, 'updatePassword'])->name('account.password');
 
@@ -501,6 +503,8 @@ Route::prefix('gestion')->middleware(['auth', 'cuenta.activa', 'sesion.usuario',
     Route::post('/clientes/importar', [ClienteController::class, 'import'])->name('customers.import');
     // [PUT /gestion/clientes/{customer}] Envía una actualización de los clientes. Controlador: ClienteController::update(). Nombre: management.customers.update.
     Route::put('/clientes/{customer}', [ClienteController::class, 'update'])->name('customers.update');
+    Route::patch('/clientes/{customer}/habilitar-mayorista', [ClienteController::class, 'habilitarMayorista'])
+        ->whereNumber('customer')->name('customers.update.enable_wholesale');
     // [DELETE /gestion/clientes/{customer}] Solicita desactivar los clientes. Controlador: ClienteController::deactivate(). Nombre: management.customers.deactivate.
     Route::delete('/clientes/{customer}', [ClienteController::class, 'deactivate'])->name('customers.deactivate');
 
@@ -1010,7 +1014,7 @@ Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (
     // [GET /cart] Abre el listado o pantalla principal del carrito. Controlador: CarritoController::index(). Nombre: legacy.cart.
     Route::get('/cart', [CarritoController::class, 'index'])->name('legacy.cart');
     // [POST /cart] Actualiza el carrito mediante la ruta antigua. Controlador: CarritoController::updateLegacy(). Nombre: legacy.cart.update.
-    Route::post('/cart', [CarritoController::class, 'updateLegacy'])->name('legacy.cart.update');
+    Route::post('/cart', [CarritoController::class, 'updateLegacy'])->middleware('carrito.ecommerce')->name('legacy.cart.update');
     // [GET /mayorista] Muestra el portal mayorista. Controlador: InteligenciaComercialController::wholesale(). Nombre: legacy.wholesale. Permiso adicional indicado en la ruta.
     Route::get('/mayorista', [InteligenciaComercialController::class, 'wholesale'])
         ->middleware('permiso:ruta')->name('legacy.wholesale');

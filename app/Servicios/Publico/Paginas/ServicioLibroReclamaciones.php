@@ -8,15 +8,24 @@ use App\Models\Organizacion\Empresa;
 use App\Models\Organizacion\Sede;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 final class ServicioLibroReclamaciones
 {
+    public function disponible(): bool
+    {
+        return Schema::hasTable('reclamaciones')
+            && Schema::hasTable('reclamacion_historial')
+            && Empresa::query()->where('activo', true)->exists();
+    }
+
     /** @param array<string,mixed> $datos */
     public function registrar(array $datos, ?int $clienteId = null): Reclamacion
     {
         return DB::transaction(function () use ($datos, $clienteId): Reclamacion {
-            $empresa = Empresa::query()->where('activo', true)->orderBy('id')->lockForUpdate()->firstOrFail();
+            $empresa = Empresa::query()->where('activo', true)->orderBy('id')->lockForUpdate()->first();
+            abort_if($empresa === null, 503, 'El registro de reclamaciones no está disponible en este momento.');
             $sede = Sede::query()->where('empresa_id', $empresa->id)->where('activa', true)->orderBy('id')->first();
             $numero = ((int) Reclamacion::query()->where('empresa_id', $empresa->id)->max('numero_correlativo')) + 1;
             $registrado = CarbonImmutable::now(config('app.timezone', 'America/Lima'));

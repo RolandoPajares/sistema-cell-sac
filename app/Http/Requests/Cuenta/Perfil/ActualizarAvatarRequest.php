@@ -31,7 +31,19 @@ class ActualizarAvatarRequest extends FormRequest
     {
         return [
             // Valida el campo 'foto_perfil' con las reglas definidas en la instruccion siguiente.
-            'foto_perfil' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'foto_perfil' => ['bail', 'required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'foto_perfil.required' => 'Selecciona una fotografía.',
+            'foto_perfil.image' => 'Selecciona una imagen JPG, PNG o WebP.',
+            'foto_perfil.mimes' => 'Selecciona una imagen JPG, PNG o WebP.',
+            'foto_perfil.max' => 'La fotografía puede pesar hasta 2 MB.',
+            'foto_perfil.dimensions' => 'La fotografía puede medir hasta 4096 × 4096 píxeles.',
+            'foto_perfil.uploaded' => 'No se pudo subir la fotografía. Verifica que pese hasta 2 MB.',
         ];
     }
 }

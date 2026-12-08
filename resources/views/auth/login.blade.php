@@ -52,14 +52,15 @@
 
             {{-- Formulario principal de inicio de sesión con token CSRF --}}
             {{-- formulario que recopila datos y los envia a la ruta indicada. --}}
-            <form method="POST" action="{{ route('login.store') }}" novalidate>
+            <form method="POST" action="{{ route('login.store') }}">
                 {{-- proteccion CSRF que valida el origen del formulario. --}}
                 @csrf
 
                 {{-- Campo de entrada para el correo electrónico --}}
                 <div class="form-group">
                     <label for="correo">Correo electrónico</label>
-                    <input id="correo" class="input" type="email" name="correo" value="{{ old('correo') }}" maxlength="160" required autocomplete="email" inputmode="email" placeholder="ejemplo@correo.com">
+                    <input id="correo" class="input" type="email" name="correo" value="{{ is_string(old('correo')) ? old('correo') : '' }}" maxlength="160" required autocomplete="email" inputmode="email" placeholder="ejemplo@correo.com">
+                    @error('correo') <span class="text-danger">{{ $message }}</span> @enderror
                 </div>
 
                 {{-- Campo de entrada para la contraseña con botón para toggle visibilidad --}}
@@ -71,6 +72,7 @@
                             <i class="bi bi-eye" aria-hidden="true"></i>
                         </button>
                     </div>
+                    @error('password') <span class="text-danger">{{ $message }}</span> @enderror
                 </div>
 
                 {{-- Opciones auxiliares: Checkbox recordar sesión y enlace de recuperación --}}

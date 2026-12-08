@@ -31,7 +31,8 @@
                 <input type="hidden" name="token" value="{{ $token }}">
                 <div class="form-group">
                     <label for="correo">Correo electrónico</label>
-                    <input id="correo" class="input" type="email" name="correo" value="{{ old('correo', $correo) }}" maxlength="160" required autocomplete="email" inputmode="email">
+                    <input id="correo" class="input" type="email" name="correo" value="{{ is_string(old('correo')) ? old('correo') : $correo }}" maxlength="160" required autocomplete="email" inputmode="email">
+                    @error('correo') <span class="text-danger">{{ $message }}</span> @enderror
                 </div>
                 <div class="form-group">
                     <label for="password">Nueva contraseña</label>
@@ -39,6 +40,7 @@
                         <input id="password" class="input" type="password" name="password" minlength="12" maxlength="4096" required autocomplete="new-password">
                         <button type="button" data-password-toggle aria-label="Mostrar u ocultar contraseña"><i class="bi bi-eye" aria-hidden="true"></i></button>
                     </div>
+                    @error('password') <span class="text-danger">{{ $message }}</span> @enderror
                 </div>
                 <div class="form-group">
                     <label for="password_confirmation">Confirmar contraseña</label>
@@ -46,6 +48,7 @@
                         <input id="password_confirmation" class="input" type="password" name="password_confirmation" minlength="12" maxlength="4096" required autocomplete="new-password">
                         <button type="button" data-password-toggle aria-label="Mostrar u ocultar contraseña"><i class="bi bi-eye" aria-hidden="true"></i></button>
                     </div>
+                    @error('password_confirmation') <span class="text-danger">{{ $message }}</span> @enderror
                 </div>
                 <button type="submit" class="btn btn-primary auth-submit">Restablecer contraseña</button>
             </form>

@@ -22,7 +22,7 @@ class ServicioMercadoPago
 
     public function habilitado(): bool
     {
-        return app()->environment('local', 'testing')
+        return (app()->environment('local', 'testing') || config('services.mercado_pago.allow_hosted_test') === true)
             && config('services.mercado_pago.enabled')
             && filled(config('services.mercado_pago.access_token'));
     }
