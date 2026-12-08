@@ -69,11 +69,17 @@
         const controls = [...step.querySelectorAll('input, select, textarea')];
         const invalid = controls.filter((control) => {
             if (control instanceof HTMLInputElement && control.type !== 'hidden') {
-                control.value = control.value.trim();
+                const value = control.value.trim();
+                if (value !== control.value) {
+                    control.value = value;
+                }
             }
             const valid = control.checkValidity();
-            const formatError = control.validity.patternMismatch || control.validity.typeMismatch;
-            showFieldError(control, valid ? '' : (formatError && control.dataset.checkoutFormatError) || control.validationMessage);
+            const { patternMismatch, typeMismatch, valueMissing } = control.validity;
+            const message = (valueMissing && control.dataset.checkoutRequiredError)
+                || ((patternMismatch || typeMismatch) && control.dataset.checkoutFormatError)
+                || control.validationMessage;
+            showFieldError(control, valid ? '' : message);
             return !valid;
         })[0];
 

@@ -99,8 +99,14 @@
                     @foreach (['direccion' => ['Dirección', 255], 'departamento' => ['Departamento', 100],
                         'provincia' => ['Provincia', 100], 'distrito' => ['Distrito o localidad', 100],
                         'telefono' => ['Celular de entrega', 21], 'referencia' => ['Referencia', 500]] as $campo => [$etiqueta, $maximo])
+                        @php($regla = match ($campo) {
+                            'direccion' => \App\Rules\DireccionEntrega::class,
+                            'departamento', 'provincia', 'distrito' => \App\Rules\UbicacionEntrega::class,
+                            'telefono' => \App\Rules\CelularPeruano::class,
+                            default => null,
+                        })
                         <label>{{ $etiqueta }}
-                            <input type="{{ $campo === 'telefono' ? 'tel' : 'text' }}" name="{{ $campo }}" value="{{ is_string(old($campo, $direccion[$campo] ?? '')) ? old($campo, $direccion[$campo] ?? '') : '' }}" maxlength="{{ $maximo }}" class="form-control" @if ($campo === 'telefono') inputmode="tel" pattern="{{ \App\Rules\CelularPeruano::PATRON }}" title="{{ \App\Rules\CelularPeruano::MENSAJE }}" @endif @error($campo) aria-invalid="true" aria-describedby="destino-error-{{ $campo }}" @enderror>
+                            <input type="{{ $campo === 'telefono' ? 'tel' : 'text' }}" name="{{ $campo }}" value="{{ is_string(old($campo, $direccion[$campo] ?? '')) ? old($campo, $direccion[$campo] ?? '') : '' }}" maxlength="{{ $maximo }}" class="form-control" @if ($campo === 'telefono') inputmode="tel" @endif @if ($regla !== null) pattern="{{ $regla::PATRON }}" title="{{ $regla::MENSAJE }}" @endif @error($campo) aria-invalid="true" aria-describedby="destino-error-{{ $campo }}" @enderror>
                             @error($campo) <small id="destino-error-{{ $campo }}" class="text-danger">{{ $message }}</small> @enderror
                         </label>
                     @endforeach

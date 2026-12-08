@@ -306,6 +306,7 @@ body.modulo-checkout .checkout-guest-fields legend {
 /* Aplica estos estilos al bloque 'body.modulo-checkout .checkout-field'. */
 body.modulo-checkout .checkout-field {
   display: grid;
+  align-self: start;
   gap: 7px;
   color: #315784;
   font-size: .82rem;
@@ -387,7 +388,8 @@ body.modulo-checkout .checkout-step {
 }
 
 body.modulo-checkout [data-checkout-step][hidden],
-body.modulo-checkout [data-checkout-actions][hidden] {
+body.modulo-checkout [data-checkout-actions][hidden],
+body.modulo-checkout .checkout-field [hidden] {
   display: none;
 }
 

@@ -7,11 +7,11 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 final class NombreCompleto implements ValidationRule
 {
-    public const PATRON_PALABRA = '\p{L}[\p{L}\p{M}]*(?:[\-\'’]\p{L}[\p{L}\p{M}]*)*';
+    private const PATRON_PALABRA = '(?:\p{L}\p{M}*){2,}';
 
     public const PATRON = self::PATRON_PALABRA.'(?:\p{Zs}+'.self::PATRON_PALABRA.')+';
 
-    public const MENSAJE = 'Escribe tu nombre y al menos un apellido. Puedes usar letras, espacios, guiones y apóstrofos.';
+    public const MENSAJE = 'Escribe tu nombre y al menos un apellido. "Puedes usar letras, espacios, pero no guiones y apóstrofos".';
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

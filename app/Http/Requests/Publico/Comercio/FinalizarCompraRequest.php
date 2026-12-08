@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Publico\Comercio;
 
 use App\Rules\CelularPeruano;
+use App\Rules\DireccionEntrega;
 use App\Rules\NombreCompleto;
+use App\Rules\UbicacionEntrega;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use App\Servicios\Publico\Comercio\ServicioMercadoPago;
 use Closure;
@@ -65,10 +67,10 @@ class FinalizarCompraRequest extends FormRequest
             'nombre' => ['bail', $invitado, 'nullable', 'string', 'max:160', new NombreCompleto],
             'correo' => ['bail', $invitado, 'nullable', 'string', 'max:160', 'email:filter'],
             'telefono' => ['bail', $invitado, 'required_with:departamento,provincia,distrito,referencia', 'nullable', 'string', 'max:21', new CelularPeruano],
-            'direccion' => [$invitado, 'required_with:departamento,provincia,distrito,telefono,referencia', 'nullable', 'string', 'min:8', 'max:255'],
-            'departamento' => ['required_with:provincia,distrito,telefono,referencia', 'nullable', 'string', 'min:2', 'max:100'],
-            'provincia' => ['required_with:departamento,distrito,telefono,referencia', 'nullable', 'string', 'min:2', 'max:100'],
-            'distrito' => ['required_with:departamento,provincia,telefono,referencia', 'nullable', 'string', 'min:2', 'max:100'],
+            'direccion' => ['bail', $invitado, 'required_with:departamento,provincia,distrito,telefono,referencia', 'nullable', 'string', 'max:255', new DireccionEntrega],
+            'departamento' => ['bail', 'required_with:provincia,distrito,telefono,referencia', 'nullable', 'string', 'max:100', new UbicacionEntrega],
+            'provincia' => ['bail', 'required_with:departamento,distrito,telefono,referencia', 'nullable', 'string', 'max:100', new UbicacionEntrega],
+            'distrito' => ['bail', 'required_with:departamento,provincia,telefono,referencia', 'nullable', 'string', 'max:100', new UbicacionEntrega],
             'referencia' => ['nullable', 'string', 'max:500'],
             'medio_pago_id' => ['bail', Rule::requiredIf($medioManualDisponible), 'nullable', 'integer', 'min:1', $medioDisponible],
         ];
@@ -79,7 +81,7 @@ class FinalizarCompraRequest extends FormRequest
     {
         return [
             'checkout_token.*' => 'La solicitud de compra ha vencido; vuelve a revisar el carrito.',
-            'nombre.required' => 'Escribe tu nombre y al menos un apellido.',
+            'nombre.required' => NombreCompleto::MENSAJE,
             'correo.required' => 'Escribe tu correo electrónico.',
             'correo.email' => 'Escribe un correo electrónico válido, como nombre@ejemplo.com.',
             'telefono.required' => 'Escribe el celular de contacto para la entrega.',

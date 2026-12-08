@@ -176,10 +176,10 @@ it('completes a guest checkout and exposes only tokenized tracking', function ()
     $response = $this->withSession(['checkout_token' => $token])
         ->post(route('checkout'), [
             'checkout_token' => $token,
-            'nombre' => 'María-José D’Ávila',
+            'nombre' => 'María José Núñez',
             'correo' => 'invitado@example.test',
             'telefono' => '+51 987 654 321',
-            'direccion' => 'Av. Principal 123',
+            'direccion' => 'Mz. A Lt. 3',
             'departamento' => 'Amazonas',
             'provincia' => 'Bagua',
             'distrito' => 'Bagua',
@@ -189,26 +189,41 @@ it('completes a guest checkout and exposes only tokenized tracking', function ()
     $order = Pedido::query()->whereNull('usuario_id')->latest('id')->firstOrFail();
     expect($order->direccion_entrega_snapshot['distrito'])->toBe('Bagua');
     expect($order->cliente_invitado_telefono)->toBe('+51 987 654 321');
-    $this->get(route('orders.tracking', [$order, 'token' => $token]))->assertOk()->assertSee('María-José D’Ávila');
+    $this->get(route('orders.tracking', [$order, 'token' => $token]))->assertOk()->assertSee('María José Núñez');
     $this->get(route('orders.tracking', [$order, 'token' => str_repeat('a', 64)]))->assertNotFound();
 });
 
-it('rechaza datos inválidos de identificación y celular antes de crear un pedido invitado', function (): void {
+it('rechaza datos inválidos de identificación y celular antes de crear un pedido invitado', function (string $nombre): void {
     $product = productoParaCarritoEcommerce();
     $token = bin2hex(random_bytes(32));
 
     $respuesta = $this->withSession(['cart' => [$product->id => 1], 'checkout_token' => $token])
         ->postJson(route('checkout'), [
-            'checkout_token' => $token, 'nombre' => '3455', 'correo' => 'cliente@ejemplo',
+            'checkout_token' => $token, 'nombre' => $nombre, 'correo' => 'cliente@ejemplo',
             'telefono' => '812345678', 'direccion' => 'Av. Principal 123',
             'departamento' => 'Amazonas', 'provincia' => 'Bagua', 'distrito' => 'Bagua',
         ]);
 
     $respuesta->assertUnprocessable()->assertJsonValidationErrors(['nombre', 'correo', 'telefono']);
-    $respuesta->assertJsonPath('errors.nombre.0', 'Escribe tu nombre y al menos un apellido. Puedes usar letras, espacios, guiones y apóstrofos.');
+    $respuesta->assertJsonPath('errors.nombre.0', 'Escribe tu nombre y al menos un apellido. "Puedes usar letras, espacios, pero no guiones y apóstrofos".');
     $respuesta->assertJsonPath('errors.telefono.0', 'Escribe un celular peruano de 9 dígitos que empiece en 9.');
     $this->assertDatabaseEmpty('pedidos');
-});
+})->with(['solo números' => '3455', 'guion' => 'Ana Soto-Núñez', 'apóstrofo' => 'Ana D’Ávila', 'inicial' => 'Ana N', 'sin apellido' => 'Ana', 'símbolo' => 'Ana @Núñez']);
+
+it('rechaza una dirección abreviada o numérica y ubicaciones inválidas sin crear un pedido', function (string $direccion): void {
+    $product = productoParaCarritoEcommerce();
+    $token = bin2hex(random_bytes(32));
+
+    $respuesta = $this->withSession(['cart' => [$product->id => 1], 'checkout_token' => $token])
+        ->postJson(route('checkout'), [
+            'checkout_token' => $token, 'nombre' => 'María Núñez', 'correo' => 'cliente@example.test',
+            'telefono' => '987654321', 'direccion' => $direccion,
+            'departamento' => 'a', 'provincia' => 'Bagua 2', 'distrito' => '2',
+        ]);
+
+    $respuesta->assertUnprocessable()->assertJsonValidationErrors(['direccion', 'departamento', 'provincia', 'distrito']);
+    $this->assertDatabaseEmpty('pedidos');
+})->with(['abreviatura' => 'av', 'solo números' => '123456789']);
 
 it('vuelve al paso de identificación con los errores sin intentar mostrar arreglos como texto', function (): void {
     $product = productoParaCarritoEcommerce();

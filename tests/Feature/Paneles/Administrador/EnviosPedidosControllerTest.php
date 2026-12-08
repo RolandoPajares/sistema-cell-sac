@@ -161,6 +161,10 @@ it('detiene los despachos sin destino confirmado y exige constancia para cerrar 
     $this->get(route('management.orders'))->assertOk()->assertSee('Dirección por corregir');
     $this->post(route('orders.tracking.search'), $rastreo)->assertOk()->assertSee('Dirección pendiente de confirmar');
     $this->patchJson($revision, ['revision_direccion' => 'confirmada'])->assertUnprocessable()->assertJsonValidationErrors(['direccion', 'distrito', 'telefono']);
+    $this->patchJson($revision, [
+        'revision_direccion' => 'confirmada', 'direccion' => '12345678',
+        'departamento' => 'a', 'provincia' => 'Bagua 2', 'distrito' => '2', 'telefono' => '987654321',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['direccion', 'departamento', 'provincia', 'distrito']);
     $this->patch($revision, [
         'revision_direccion' => 'confirmada', 'direccion' => 'Av. Corregida 135',
         'departamento' => 'Amazonas', 'provincia' => 'Bagua', 'distrito' => 'Bagua', 'telefono' => '987654321',
