@@ -271,6 +271,80 @@
 .tc-il__review-list dt, .tc-il__detail-list dt { color: #63799b; font-size: .68rem; font-weight: 800; }
 /* Aplica estos estilos al bloque '.tc-il__review-list dd, .tc-il__detail-list dd'. */
 .tc-il__review-list dd, .tc-il__detail-list dd { margin: 0; color: #193c70; font-size: .72rem; overflow-wrap: anywhere; }
+
+.tc-il--detalle-envio {
+  --envio-espacio: clamp(14px, 1.25vw, 20px);
+}
+.admin-main .tc-il--detalle-envio .tc-il__envio-panel {
+  padding: var(--envio-espacio);
+  overflow-wrap: anywhere;
+}
+.tc-il--detalle-envio > .tc-il__envio-panel { margin-bottom: var(--envio-espacio); }
+.tc-il--detalle-envio .tc-il__metric > div { min-width: 0; }
+.tc-il--detalle-envio .tc-il__metric strong,
+.tc-il--detalle-envio .tc-il__metric div > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tc-il--detalle-envio .tc-il__form-grid { gap: 12px 16px; }
+.tc-il--detalle-envio .tc-il__form-grid :is(input, select, textarea) { min-width: 0; }
+.tc-il__envio-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.tc-il__envio-acciones .tc-il__button { white-space: normal; }
+.tc-il__envio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: var(--envio-espacio);
+  margin-bottom: var(--envio-espacio);
+}
+.tc-il__envio-panel .tc-il__card-heading {
+  flex-wrap: wrap;
+  padding: 0 0 12px;
+}
+.tc-il__envio-panel .tc-il__detail-list > div:last-child { border-bottom: 0; }
+.tc-il__envio-eventos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tc-il__envio-eventos li {
+  padding: 10px 0;
+  border-top: 1px solid #e8eef6;
+}
+.tc-il__envio-eventos li:last-child { padding-bottom: 0; }
+.tc-il__envio-evento-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 12px;
+  color: #193c70;
+  font-size: .8rem;
+}
+.tc-il__envio-evento-cabecera time {
+  color: #5b7197;
+  font-size: .7rem;
+  font-variant-numeric: tabular-nums;
+}
+.tc-il__envio-eventos p {
+  margin: 4px 0 0;
+  color: #455f85;
+  font-size: .76rem;
+  line-height: 1.5;
+}
+@media (max-width: 520px) {
+  .tc-il--detalle-envio .tc-il__form-grid,
+  .tc-il--detalle-envio .tc-il__detail-list > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tc-il--detalle-envio .tc-il__detail-list > div { gap: 3px; }
+}
+
 /* Aplica estos estilos al bloque '.tc-il__shipment-timeline h3'. */
 .tc-il__shipment-timeline h3 { color: #12366d; font-size: .83rem; }
 /* Aplica estos estilos al bloque '.tc-il__shipment-timeline ol'. */

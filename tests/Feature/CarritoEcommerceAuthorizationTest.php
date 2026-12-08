@@ -148,6 +148,13 @@ it('completes a guest checkout and exposes only tokenized tracking', function ()
 
     $this->post(route('cart.add', $product), ['cantidad' => 1])->assertRedirect();
     $token = bin2hex(random_bytes(32));
+    $this->withSession(['checkout_token' => $token])->postJson(route('checkout'), [
+        'checkout_token' => $token,
+        'nombre' => 'Comprador Invitado',
+        'correo' => 'invitado@example.test',
+        'direccion' => 'abc',
+        'departamento' => 'Amazonas',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['direccion', 'provincia', 'distrito', 'telefono']);
     $response = $this->withSession(['checkout_token' => $token])
         ->post(route('checkout'), [
             'checkout_token' => $token,
@@ -155,10 +162,14 @@ it('completes a guest checkout and exposes only tokenized tracking', function ()
             'correo' => 'invitado@example.test',
             'telefono' => '999999999',
             'direccion' => 'Av. Principal 123',
+            'departamento' => 'Amazonas',
+            'provincia' => 'Bagua',
+            'distrito' => 'Bagua',
         ]);
 
     $response->assertRedirect();
     $order = Pedido::query()->whereNull('usuario_id')->latest('id')->firstOrFail();
+    expect($order->direccion_entrega_snapshot['distrito'])->toBe('Bagua');
     $this->get(route('orders.tracking', [$order, 'token' => $token]))->assertOk()->assertSee('Comprador Invitado');
     $this->get(route('orders.tracking', [$order, 'token' => str_repeat('a', 64)]))->assertNotFound();
 });

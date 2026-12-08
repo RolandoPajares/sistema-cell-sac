@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Publico\Comercio;
 
 use App\Http\Controllers\Controller;
 use App\Models\Comercio\Pedido;
+use App\Servicios\Publico\Comercio\ServicioMercadoPago;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -18,7 +20,7 @@ class SeguimientoPedidoController extends Controller
     }
 
     /** Busca un pedido usando el número visible y el correo asociado a la compra. */
-    public function search(Request $request): View|RedirectResponse
+    public function search(Request $request): Response|RedirectResponse
     {
         $validated = $request->validate([
             'numero_pedido' => ['required', 'string', 'max:40'],
@@ -28,12 +30,7 @@ class SeguimientoPedidoController extends Controller
         $orderId = preg_match('/^(?:#\s*)?(?:CELL|PED)\s*-\s*(\d+)$/i', $orderNumber, $matches) === 1
             ? $matches[1]
             : (ctype_digit($orderNumber) ? $orderNumber : null);
-        $query = Pedido::query()->with(['details.product', 'user']);
-        if (Schema::hasTable('envios_pedidos')) {
-            $query->with(['shipment.events' => static fn ($events) => $events->orderByDesc('ocurrido_en')->orderByDesc('id')]);
-        }
-
-        $order = $query
+        $order = Pedido::query()
             ->whereKey($orderId === null ? 0 : (int) $orderId)
             ->where(function ($query) use ($validated): void {
                 $query->where('cliente_invitado_correo', $validated['correo'])
@@ -47,23 +44,39 @@ class SeguimientoPedidoController extends Controller
                 ->withErrors(['numero_pedido' => 'No encontramos un pedido con esos datos. Verifica el número y el correo.']);
         }
 
-        return view('publico.comercio.seguimiento-publico', compact('order'));
+        $this->cargarDetalle($order);
+
+        return response()->view('publico.comercio.seguimiento-publico', compact('order'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
-    public function show(Request $request, Pedido $order): View
+    public function show(Request $request, Pedido $order, ServicioMercadoPago $mercadoPago): Response
     {
-        // Guarda en $token el resultado necesario para continuar esta operacion.
-        $token = $request->string('token')->toString();
-        // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless(preg_match('/^[a-f0-9]{64}$/', $token) === 1, 404);
-        // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless($order->usuario_id === null && hash_equals((string) $order->token_acceso_publico, hash('sha256', 'guest:'.$token)), 404);
-        $order->load('details.product');
-        if (Schema::hasTable('envios_pedidos')) {
-            $order->load(['shipment.events' => static fn ($events) => $events->orderByDesc('ocurrido_en')->orderByDesc('id')]);
+        $token = $request->query('token');
+        abort_unless($order->permiteSeguimientoInvitado($token), 404);
+        $this->cargarDetalle($order);
+
+        $intentoMercadoPago = $mercadoPago->disponible() ? $mercadoPago->intento($order) : null;
+        if ($intentoMercadoPago !== null) {
+            $request->session()->put('mercado_pago_invitados.'.$order->id, $token);
         }
 
-        // Devuelve la vista 'publico.comercio.seguimiento-invitado' con los datos preparados por este controlador.
-        return view('publico.comercio.seguimiento-invitado', compact('order'));
+        return response()->view('publico.comercio.seguimiento-invitado', compact('order', 'intentoMercadoPago', 'token'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    private function cargarDetalle(Pedido $order): void
+    {
+        $order->load('details.product', 'user');
+
+        if (Schema::hasTable('pagos')) {
+            $order->load('payments');
+        }
+
+        if (Schema::hasTable('envios_pedidos')) {
+            $order->load(Schema::hasTable('eventos_envios_pedidos')
+                ? ['shipment.eventos' => static fn ($eventos) => $eventos->latest('ocurrido_en')->latest('id')]
+                : 'shipment');
+        }
     }
 }

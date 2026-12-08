@@ -9,6 +9,7 @@ use App\Models\Comercio\Pedido;
 use App\Servicios\Compartidos\Comercio\ServicioPedidos;
 use App\Servicios\Gestion\InventarioLogistica\ServicioInventario;
 use App\Servicios\Publico\Comercio\ServicioCarrito;
+use App\Servicios\Publico\Comercio\ServicioMercadoPago;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -33,6 +34,7 @@ class FinalizarCompraController extends Controller
         private readonly ServicioPedidos $orderService,
         private readonly ServicioInventario $inventario,
         private readonly ServicioCarrito $carritoService,
+        private readonly ServicioMercadoPago $mercadoPago,
     ) {}
 
     /**
@@ -84,7 +86,12 @@ class FinalizarCompraController extends Controller
             'checkoutToken' => $request->session()->get('checkout_token'),
             'puedeConfirmar' => $puedeConfirmar,
             'paymentMethods' => Schema::hasTable('medios_pago')
-                ? DB::table('medios_pago')->where('activo', true)->orderBy('nombre')->get(['id', 'nombre'])
+                ? DB::table('medios_pago')->where(function ($query): void {
+                    $query->where('activo', true)->where('codigo', '!=', ServicioMercadoPago::CODIGO);
+                    if ($this->mercadoPago->disponible()) {
+                        $query->orWhere('codigo', ServicioMercadoPago::CODIGO);
+                    }
+                })->orderBy('nombre')->get(['id', 'codigo', 'nombre'])
                 : new Collection,
         ]);
     }
@@ -108,19 +115,44 @@ class FinalizarCompraController extends Controller
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
         abort_if($cart === [], 422, 'El carrito está vacío.');
 
-        $order = DB::transaction(function () use ($request, $cart): Pedido {
+        $medioPagoId = $request->validated('medio_pago_id');
+        $esMercadoPago = $medioPagoId !== null
+            && DB::table('medios_pago')->where('id', $medioPagoId)->value('codigo') === ServicioMercadoPago::CODIGO;
+        abort_if($esMercadoPago && ! $this->mercadoPago->disponible(), 422, 'Mercado Pago no está disponible.');
+
+        $order = DB::transaction(function () use ($request, $cart, $medioPagoId, $esMercadoPago): Pedido {
             $order = $request->user() !== null
                 // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
                 ? $this->orderService->finalizarCompra($request->user(), $cart, $request->session()->get('coupon_code'), $request->ip(), $request->validated('checkout_token'), $request->validated())
                 // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
                 : $this->orderService->finalizarCompraInvitado($cart, $request->session()->get('coupon_code'), $request->ip(), $request->validated());
 
-            $this->orderService->registrarPagoPendiente($order, $request->validated('medio_pago_id'), $request->user()?->getKey());
+            $this->orderService->registrarPagoPendiente($order, $medioPagoId, $request->user()?->getKey(), $esMercadoPago);
+
+            if ($esMercadoPago) {
+                $this->mercadoPago->prepararIntento($order, (int) $medioPagoId);
+            } elseif (Schema::hasTable('intentos_pago')) {
+                abort_if($this->mercadoPago->intento($order) !== null, 409, 'El pedido ya inició su pago en Mercado Pago.');
+            }
 
             return $order;
         }, 3);
 
         $request->session()->forget(['cart', 'coupon_code', 'checkout_token']);
+
+        if ($esMercadoPago) {
+            if ($request->user() === null) {
+                $request->session()->put('mercado_pago_invitados.'.$order->id, $request->validated('checkout_token'));
+            }
+
+            $intento = $this->mercadoPago->intento($order);
+            $url = $intento === null ? null : $this->mercadoPago->abrirCheckout($order, $intento);
+
+            $respuesta = redirect()->route('checkout.mercado-pago.estado', $order);
+
+            return $url !== null ? $respuesta->with('mercado_pago.abrir.'.$intento->id, $url) : $respuesta
+                ->with('error', 'El pedido quedó registrado. Puedes volver a abrir Mercado Pago desde el estado del pago.');
+        }
 
         // Comprueba la condicion $request->user() === null antes de ejecutar este bloque.
         if ($request->user() === null) {

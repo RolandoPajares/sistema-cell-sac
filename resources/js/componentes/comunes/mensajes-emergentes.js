@@ -84,6 +84,9 @@
     const detail = popup.querySelector('[data-popup-detail]');
     let activeForm = null;
     let previousFocus = null;
+    let confirmedCheckout = null;
+    let processingCheckout = null;
+    let checkoutButton = null;
 
     const close = () => {
         clearTimeout(popupTimer);
@@ -327,15 +330,29 @@
                 button('Confirmar pedido', 'btn-primary', () => {
                     const checkoutForm = activeForm;
                     if (!checkoutForm) return;
-                    checkoutForm.dataset.checkoutSubmitting = 'true';
-                    show({ heading: 'Estamos procesando tu pedido', text: 'Por favor, no cierres esta ventana.', type: 'info', popupActions: [] });
-                    checkoutForm.requestSubmit();
+                    close();
+                    confirmedCheckout = checkoutForm;
+                    try {
+                        checkoutForm.requestSubmit();
+                    } finally {
+                        confirmedCheckout = null;
+                    }
                 }),
                 button('Regresar y revisar', 'btn-ghost', close),
             ],
             form,
         });
     };
+
+    window.addEventListener('pageshow', (event) => {
+        if (!event.persisted || !processingCheckout) return;
+
+        processingCheckout.removeAttribute('aria-busy');
+        if (checkoutButton) checkoutButton.disabled = false;
+        processingCheckout = null;
+        checkoutButton = null;
+        close();
+    });
 
     popup.querySelectorAll('[data-popup-close]').forEach((element) => element.addEventListener('click', close));
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !popup.hidden) close(); });
@@ -389,8 +406,17 @@
     document.addEventListener('submit', (event) => {
         const checkoutForm = event.target.closest('[data-checkout-form]');
         if (checkoutForm) {
-            if (checkoutForm.dataset.checkoutSubmitting === 'true') {
-                delete checkoutForm.dataset.checkoutSubmitting;
+            if (checkoutForm === processingCheckout) {
+                event.preventDefault();
+                return;
+            }
+            if (event.defaultPrevented) return;
+            if (checkoutForm === confirmedCheckout) {
+                processingCheckout = checkoutForm;
+                checkoutButton = checkoutForm.querySelector('[data-checkout-confirm]:enabled');
+                checkoutForm.setAttribute('aria-busy', 'true');
+                if (checkoutButton) checkoutButton.disabled = true;
+                show({ heading: 'Estamos procesando tu pedido', text: 'Por favor, no cierres esta ventana.', type: 'info', popupActions: [] });
                 return;
             }
             event.preventDefault();

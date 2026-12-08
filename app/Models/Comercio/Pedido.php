@@ -40,6 +40,19 @@ class Pedido extends Model
         ];
     }
 
+    public function numeroPublico(): string
+    {
+        return 'CELL-'.str_pad((string) $this->getKey(), 6, '0', STR_PAD_LEFT);
+    }
+
+    public function permiteSeguimientoInvitado(mixed $token): bool
+    {
+        return $this->usuario_id === null
+            && is_string($token)
+            && preg_match('/^[a-f0-9]{64}$/D', $token) === 1
+            && hash_equals((string) $this->token_acceso_publico, hash('sha256', 'guest:'.$token));
+    }
+
     /**
      * Ejecuta la operación user definida por la clase Pedido.
      *

@@ -35,6 +35,12 @@ return [
         ],
     ],
 
+    'mercado_pago' => [
+        'enabled' => env('MERCADO_PAGO_HABILITADO', false),
+        'access_token' => env('MERCADO_PAGO_ACCESS_TOKEN'),
+        'webhook_secret' => env('MERCADO_PAGO_WEBHOOK_SECRET'),
+    ],
+
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),

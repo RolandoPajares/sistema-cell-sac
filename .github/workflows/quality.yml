@@ -21,7 +21,7 @@ jobs:
         with:
           php-version: '8.5'
           extensions: mbstring, fileinfo, pdo_sqlite, pdo_mysql, gd
-          coverage: xdebug
+          coverage: none
           tools: composer:v2
 
       - name: Set up Node.js
@@ -71,20 +71,8 @@ jobs:
       - name: Check whitespace errors
         run: git diff --check
 
-      - name: Run automated tests
-        run: php artisan test --compact
-
-      - name: Measure PHP coverage
-        run: |
-          mkdir -p coverage
-          php artisan test --branch-coverage --coverage-text --coverage-clover=coverage/clover.xml
-
-      - name: Upload PHP coverage report
-        uses: actions/upload-artifact@v4
-        with:
-          name: php-coverage
-          path: coverage/clover.xml
-          if-no-files-found: error
-
       - name: Build frontend assets
         run: npm run build
+
+      - name: Run automated tests
+        run: php artisan test --compact

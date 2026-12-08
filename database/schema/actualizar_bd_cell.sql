@@ -335,3 +335,4 @@ SET @sql = IF((SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- Reejecución segura: las tablas/columnas/índices se conservan y los INSERT IGNORE no duplican datos.
+
