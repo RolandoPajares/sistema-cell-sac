@@ -17,8 +17,8 @@
     <details class="admin-user-menu">
         <summary class="admin-user" aria-label="Abrir menú de usuario">
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
-            @if ($panelUser?->foto_perfil)
-                <img class="admin-avatar admin-avatar--photo" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($panelUser->foto_perfil) }}" alt="">
+            @if ($panelPhotoUrl = $panelUser?->urlFotografia())
+                <img class="admin-avatar admin-avatar--photo" src="{{ $panelPhotoUrl }}" alt="">
 {{-- alternativa del condicional cuando la condicion anterior no se cumple. --}}
             @else
                 <span class="admin-avatar">{{ $panelUserInitials }}</span>

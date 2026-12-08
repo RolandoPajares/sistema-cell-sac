@@ -814,3 +814,10 @@
 .perfil-referencia-aside .tc-profile-role-functions .tc-profile-function-list { max-height: 160px; overflow: auto; }
 @media (max-width: 1050px) { .perfil-referencia-layout { grid-template-columns: 190px minmax(0, 1fr); } .perfil-referencia-aside { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); } .perfil-referencia-aside .tc-profile-role-functions { grid-column: 1 / -1; } }
 @media (max-width: 700px) { .perfil-referencia-layout { grid-template-columns: 1fr; } .perfil-referencia-aside { grid-column: auto; grid-template-columns: 1fr; } .perfil-referencia-tabs { overflow-x: auto; } .perfil-referencia-tabs button { flex: 0 0 auto; } }
+
+.perfil-referencia-layout > .tc-profile-summary .tc-profile-photo-form,
+.perfil-referencia-layout > .tc-profile-summary .tc-profile-photo-delete-form { display: grid; gap: 8px; justify-self: stretch; min-width: 0; margin: 0; }
+.perfil-referencia-layout > .tc-profile-summary .tc-profile-photo-button { min-height: 42px; font-size: .76rem; }
+.tc-profile-photo-form > small, .tc-profile-photo-form > [data-profile-photo-name] { font-size: .72rem; overflow-wrap: anywhere; }
+.tc-profile-photo-form > [data-profile-photo-name]:empty { display: none; }
+.tc-profile-photo-form button:disabled { opacity: .58; cursor: default; }

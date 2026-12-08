@@ -203,6 +203,7 @@ Route::middleware(['auth', 'cuenta.activa', 'sesion.usuario'])->group(function (
     Route::get('/mi-cuenta/perfil', [CuentaController::class, 'profile'])->name('account.profile.show');
     // [PUT /mi-cuenta/perfil] Solicita actualizar los datos del perfil. Controlador: CuentaAdministracionController::updateProfile(). Nombre: account.profile.
     Route::put('/mi-cuenta/perfil', [CuentaAdministracionController::class, 'updateProfile'])->name('account.profile');
+    Route::get('/mi-cuenta/fotografia', [CuentaAdministracionController::class, 'showAvatar'])->name('account.avatar.show');
     // [PUT /mi-cuenta/password] Solicita cambiar la contraseña. Controlador: CuentaAdministracionController::updatePassword(). Nombre: account.password.
     Route::put('/mi-cuenta/password', [CuentaAdministracionController::class, 'updatePassword'])->name('account.password');
 

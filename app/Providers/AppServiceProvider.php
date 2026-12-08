@@ -22,7 +22,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -124,7 +123,7 @@ class AppServiceProvider extends ServiceProvider
                 'advertisingContext' => request()->routeIs('home') ? 'inicio' : 'general',
                 'headerAuthenticated' => $user !== null,
                 'headerUser' => $user,
-                'headerUserPhotoUrl' => $user?->foto_perfil ? Storage::disk('public')->url($user->foto_perfil) : null,
+                'headerUserPhotoUrl' => $user?->urlFotografia(),
                 'cartItemCount' => $cartItemCount,
             ]);
         });

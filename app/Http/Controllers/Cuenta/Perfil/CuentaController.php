@@ -10,7 +10,6 @@ use App\Servicios\Publico\Comercio\ServicioCarrito;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 /**
@@ -89,7 +88,8 @@ class CuentaController extends Controller
         // Guarda en $customer el resultado necesario para continuar esta operacion.
         $customer = $user->customer;
         // Agrupa en $profileValues los datos que se utilizaran en la siguiente operacion.
-        $profileValues = [$user->nombre, $user->correo, $profile?->telefono, $profile?->documento, $user->foto_perfil, $preferences['idioma'] ?? null, ...array_values($dynamicValues)];
+        $photoUrl = $user->urlFotografia();
+        $profileValues = [$user->nombre, $user->correo, $profile?->telefono, $profile?->documento, $photoUrl, $preferences['idioma'] ?? null, ...array_values($dynamicValues)];
         // Guarda en $initials el resultado necesario para continuar esta operacion.
         $initials = mb_strtoupper(collect(preg_split('/\s+/', trim((string) $user->nombre)) ?: [])
             ->map(static fn (string $part): string => mb_substr($part, 0, 1))
@@ -113,7 +113,7 @@ class CuentaController extends Controller
             'phone' => $profile?->telefono ?: 'No registrado',
             'document' => $profile?->documento ?: 'No registrado',
             'primarySite' => $perfil->sedePrincipalPara($user) ?: 'No registrada',
-            'photoUrl' => $user->foto_perfil ? Storage::disk('public')->url($user->foto_perfil) : null,
+            'photoUrl' => $photoUrl,
             'avatarRoute' => 'management.account.avatar',
             'avatarDeleteRoute' => 'management.account.avatar.delete',
             'securityRoute' => 'management.account.security',

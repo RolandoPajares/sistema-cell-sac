@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 // Declara los atributos permitidos para asignacion masiva en este modelo.
 #[Fillable(['nombre', 'correo', 'password', 'resumen_contrasena', 'rol', 'foto_perfil', 'preferencias', 'activo', 'bloqueado_hasta', 'acceso_controlado'])]
@@ -43,6 +44,20 @@ class User extends Authenticatable implements CanResetPasswordContract
     protected $table = 'usuarios';
 
     protected $rememberTokenName = 'token_recordatorio';
+
+    public function rutaFotografia(): ?string
+    {
+        $ruta = $this->foto_perfil;
+
+        return is_string($ruta) && preg_match('~\Aavatars/[a-zA-Z0-9_-]+\.(?:jpe?g|png|webp)\z~i', $ruta) === 1 ? $ruta : null;
+    }
+
+    public function urlFotografia(): ?string
+    {
+        $ruta = $this->rutaFotografia();
+
+        return $ruta !== null && Storage::disk('public')->exists($ruta) ? route('account.avatar.show') : null;
+    }
 
     /** @return array<int, string> */
     public static function availableRoleCodes(): array
