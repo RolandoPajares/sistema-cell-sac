@@ -61,7 +61,9 @@ function ordenFicticiaMercadoPago(string $id, string $clave, string $url, array 
     ];
 }
 
-it('abre Mercado Pago una sola vez al confirmar el pedido y conserva el enlace de pago', function (): void {
+it('abre Mercado Pago una sola vez al confirmar el pedido y conserva el enlace de pago', function (string $entorno, bool $pruebaRemota): void {
+    $this->app->instance('env', $entorno);
+    config(['services.mercado_pago.allow_hosted_test' => $pruebaRemota]);
     $cliente = SpanishAccessFixture::user('cliente_minorista');
     Http::fake(fn (ClientRequest $peticion) => Http::response(
         ordenFicticiaMercadoPago($this->idMercado, $peticion->method() === 'POST'
@@ -69,11 +71,11 @@ it('abre Mercado Pago una sola vez al confirmar el pedido y conserva el enlace d
         $peticion->method() === 'POST' ? 201 : 200,
     ));
 
-    $this->actingAs($cliente)->withSession(['cart' => [$this->producto->id => 1], 'checkout_token' => $this->tokenCompra])
+    $this->actingAs($cliente)->withSession(['cart' => [$this->producto->id => 1], 'checkout_token' => $this->tokenCompra, '_token' => $this->tokenCompra])
         ->get(route('checkout.form'))->assertOk()
         ->assertSee('value="'.$this->medioMercado.'" selected>Mercado Pago</option>', false)
         ->assertDontSee('Mercado Pago (prueba)');
-    $this->post(route('checkout'), ['checkout_token' => $this->tokenCompra, 'medio_pago_id' => $this->medioMercado])
+    $this->post(route('checkout'), ['_token' => $this->tokenCompra, 'checkout_token' => $this->tokenCompra, 'medio_pago_id' => $this->medioMercado])
         ->assertRedirect(route('checkout.mercado-pago.estado', Pedido::sole()));
 
     $pedido = Pedido::sole();
@@ -98,6 +100,55 @@ it('abre Mercado Pago una sola vez al confirmar el pedido y conserva el enlace d
     $this->actingAs(SpanishAccessFixture::user('administrador'))->get(route('management.orders'))
         ->assertOk()->assertViewHas('paidOrders', 0)
         ->assertViewHas('presentationOrders', fn (array $pedidos): bool => $pedidos[$pedido->id]['payment']['label'] === 'Pendiente de pago');
+})->with([
+    'entorno de pruebas' => ['testing', false],
+    'despliegue con pruebas habilitadas' => ['production', true],
+]);
+
+it('oculta Mercado Pago en un despliegue sin la configuración de prueba completa', function (bool $pruebaRemota, bool $habilitado, string $token): void {
+    $this->app->instance('env', 'production');
+    config([
+        'services.mercado_pago.allow_hosted_test' => $pruebaRemota,
+        'services.mercado_pago.enabled' => $habilitado,
+        'services.mercado_pago.access_token' => $token,
+    ]);
+    $cliente = SpanishAccessFixture::user('cliente_minorista');
+
+    $this->actingAs($cliente)->withSession(['cart' => [$this->producto->id => 1], 'checkout_token' => $this->tokenCompra, '_token' => $this->tokenCompra])
+        ->get(route('checkout.form'))->assertOk()->assertDontSee('>Mercado Pago</option>', false);
+    $this->postJson(route('checkout'), ['_token' => $this->tokenCompra, 'checkout_token' => $this->tokenCompra, 'medio_pago_id' => $this->medioMercado])
+        ->assertUnprocessable();
+
+    $this->assertDatabaseCount('pedidos', 0)->assertDatabaseCount('intentos_pago', 0);
+    Http::assertNothingSent();
+})->with([
+    'sin permiso de pruebas en servidor' => [false, true, 'token-ficticio'],
+    'con la integración desactivada' => [true, false, 'token-ficticio'],
+    'sin token' => [true, true, ''],
+]);
+
+it('descarta un enlace para una orden real cuando el servidor acepta únicamente pruebas', function (): void {
+    $this->app->instance('env', 'production');
+    config(['services.mercado_pago.allow_hosted_test' => true]);
+    $cliente = SpanishAccessFixture::user('cliente_minorista');
+    $ordenReal = 'ORD01JYH1Z1YJN4HZ8J3Q0RB3YP6D';
+    $enlaceReal = 'https://www.mercadopago.com.pe/checkout/v1/redirect?order_id='.$ordenReal;
+    Http::fake([
+        'https://api.mercadopago.com/v1/orders' => fn (ClientRequest $peticion) => Http::response(
+            ordenFicticiaMercadoPago($ordenReal, $peticion['external_reference'], $enlaceReal),
+            201,
+        ),
+    ]);
+
+    $this->actingAs($cliente)->withSession(['cart' => [$this->producto->id => 1], 'checkout_token' => $this->tokenCompra, '_token' => $this->tokenCompra])
+        ->post(route('checkout'), ['_token' => $this->tokenCompra, 'checkout_token' => $this->tokenCompra, 'medio_pago_id' => $this->medioMercado])
+        ->assertRedirect(route('checkout.mercado-pago.estado', Pedido::sole()));
+
+    $this->get(route('checkout.mercado-pago.estado', Pedido::sole()))
+        ->assertOk()->assertHeaderMissing('Refresh')->assertDontSee($enlaceReal);
+    $this->assertDatabaseHas('intentos_pago', ['estado' => 'iniciado', 'referencia_externa' => null])
+        ->assertDatabaseHas('pagos', ['estado' => 'pendiente']);
+    Http::assertSentCount(1);
 });
 
 it('permite reintentar el pago de un invitado sin duplicar el pedido, el pago ni el descuento de stock', function (): void {

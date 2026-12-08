@@ -37,6 +37,7 @@ return [
 
     'mercado_pago' => [
         'enabled' => env('MERCADO_PAGO_HABILITADO', false),
+        'allow_hosted_test' => env('MERCADO_PAGO_PRUEBAS_EN_SERVIDOR', false),
         'access_token' => env('MERCADO_PAGO_ACCESS_TOKEN'),
         'webhook_secret' => env('MERCADO_PAGO_WEBHOOK_SECRET'),
     ],
