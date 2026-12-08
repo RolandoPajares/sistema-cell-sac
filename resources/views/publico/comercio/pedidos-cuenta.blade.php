@@ -1,4 +1,4 @@
-@extends($isAdmin ? 'layouts.panel.principal' : 'layouts.tienda.principal')
+@extends('layouts.panel.principal')
 
 
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
@@ -128,17 +128,27 @@
         @endforeach
 {{-- alternativa del condicional cuando la condicion anterior no se cumple. --}}
     @else
-        <section class="container content-page">
-            <header class="admin-page-head">
-                <div><span class="eyebrow">Operación comercial</span><h1>Pedidos <i class="bi bi-cart3"></i></h1><p>Consulta el historial y actualiza el estado según tu rol.</p></div>
+        <section class="cotizaciones-page cotizaciones-cuenta">
+            <header class="cotizaciones-hero">
+                <div>
+                    <nav class="cotizaciones-breadcrumb" aria-label="Ruta de navegación"><a href="{{ route('dashboard') }}">Mi panel</a><span aria-hidden="true">/</span><span aria-current="page">Mis pedidos</span></nav>
+                    <h1>Mis pedidos</h1><p>Consulta tus compras y el estado de cada entrega.</p>
+                </div>
+                <a class="cotizaciones-filter-button" href="{{ route('catalog.index') }}"><i class="bi bi-grid" aria-hidden="true"></i> Ver catálogo</a>
             </header>
-{{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
-            @forelse ($orders as $order)
-                <article class="data-row"><div><b>Pedido #{{ $order->id }}</b><small>{{ $order->creado_en?->setTimezone(config('app.timezone'))->format('d/m/Y H:i') ?? $order->creado_en }} · {{ $order->estado }}</small></div><strong>S/ {{ number_format((float) $order->total, 2) }}</strong><a class="btn btn-secondary" href="{{ route('orders.show', $order) }}">Ver detalle</a></article>
-            @empty
-                <p>Aún no hay pedidos.</p>
-            @endforelse
-            {{ $orders->links() }}
+            <section class="cotizaciones-cuenta-card" aria-labelledby="historial-pedidos">
+                <h2 id="historial-pedidos">Historial</h2>
+                @forelse ($orders as $order)
+                    <article class="cotizaciones-cuenta-item">
+                        <div><b>Pedido #{{ $order->id }}</b><small>{{ $order->creado_en?->setTimezone(config('app.timezone'))->format('d/m/Y H:i') }} · {{ $order->estado }}</small></div>
+                        <strong>S/ {{ number_format((float) $order->total, 2) }}</strong>
+                        <a class="cotizaciones-filter-button" href="{{ route('orders.show', $order) }}">Ver detalle</a>
+                    </article>
+                @empty
+                    <p class="cotizaciones-cuenta-vacio"><i class="bi bi-bag" aria-hidden="true"></i> Aún no hay pedidos.</p>
+                @endforelse
+                {{ $orders->links() }}
+            </section>
         </section>
     @endif
 @endsection

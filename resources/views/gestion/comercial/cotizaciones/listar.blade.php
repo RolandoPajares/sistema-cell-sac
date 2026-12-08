@@ -2,7 +2,7 @@
 
 
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
-@section('title', 'Gestión de cotizaciones')
+@section('title', isset($totalQuotations) ? 'Gestión de cotizaciones' : 'Mis cotizaciones')
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('body_class', 'modulo-cotizaciones')
 
@@ -328,18 +328,41 @@
 @else
 
 {{-- Listado de cotizaciones del cliente autenticado. --}}
-<section class="container content-page">
-    <h1>Cotizaciones</h1>
+<section class="cotizaciones-page cotizaciones-cuenta">
+    <header class="cotizaciones-hero">
+        <div>
+            <nav class="cotizaciones-breadcrumb" aria-label="Ruta de navegación">
+                <a href="{{ route('dashboard') }}">Mi panel</a><span aria-hidden="true">/</span><span aria-current="page">Mis cotizaciones</span>
+            </nav>
+            <h1>Mis cotizaciones</h1>
+            <p>Solicita una propuesta mayorista y consulta su estado.</p>
+        </div>
+        <a class="cotizaciones-filter-button" href="{{ route('catalog.index') }}"><i class="bi bi-grid" aria-hidden="true"></i> Ver catálogo</a>
+    </header>
     @if ($puedeCotizar && $customers->isNotEmpty() && $products->isNotEmpty())
-        @include('gestion.comercial.cotizaciones.registrar')
+        <div class="cotizaciones-cuenta-card">@include('gestion.comercial.cotizaciones.registrar')</div>
     @elseif ($puedeCotizar)
-        <p>{{ $consultaPersonal ? 'Se requiere un perfil mayorista activo y productos disponibles para solicitar una cotización.' : 'Para crear cotizaciones se requiere una sede autorizada, un cliente mayorista activo y productos activos.' }}</p>
-    @endif
-{{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
-    @forelse ($quotations as $quotation)
-        <article class="data-row">
+        <section class="cotizaciones-cuenta-card cotizaciones-cuenta-aviso">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
             <div>
-                <strong>Cotización #{{ $quotation->id }} — {{ $quotation->customer->nombre_contacto }}</strong>
+                <h2>Solicitud de cotización</h2>
+                @if ($consultaPersonal && $customers->isEmpty())
+                    <p>La tienda debe habilitar tu perfil mayorista para que puedas solicitar una cotización.</p>
+                @elseif ($consultaPersonal)
+                    <p>Por ahora el catálogo mayorista no tiene productos disponibles para cotizar.</p>
+                @else
+                    <p>Para crear cotizaciones se requiere una sede autorizada, un cliente mayorista activo y productos activos.</p>
+                @endif
+            </div>
+            <a class="cotizaciones-filter-button" href="{{ route('pages.contact') }}">Contactar a la tienda</a>
+        </section>
+    @endif
+    <section class="cotizaciones-cuenta-card" aria-labelledby="historial-cotizaciones">
+        <h2 id="historial-cotizaciones">Historial</h2>
+    @forelse ($quotations as $quotation)
+        <article class="cotizaciones-cuenta-item">
+            <div>
+                <strong>Cotización #{{ $quotation->id }} @unless ($consultaPersonal) — {{ $quotation->customer?->nombre_contacto }} @endunless</strong>
                 <small>{{ $quotation->estado }} · {{ $quotation->creado_en?->format('d/m/Y') }}</small>
                 @if ($quotation->vence_en)
                     <small>Vigencia hasta el {{ $quotation->vence_en->format('d/m/Y') }}</small>
@@ -348,9 +371,10 @@
             <strong>S/ {{ number_format((float) $quotation->total, 2) }}</strong>
         </article>
     @empty
-        <p>No tienes cotizaciones registradas.</p>
+        <p class="cotizaciones-cuenta-vacio"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> No tienes cotizaciones registradas.</p>
     @endforelse
     {{ $quotations->links() }}
+    </section>
 </section>
 @endif
 @endsection

@@ -77,6 +77,7 @@
                     <div class="cuenta-accesos">
                         <a href="{{ route('orders.index') }}"><i class="bi bi-box-seam"></i> Mis pedidos</a>
                         <a href="{{ route('cart.index') }}"><i class="bi bi-cart3"></i> Mi carrito</a>
+                        <a href="{{ route('account.profile.show', ['seccion' => 'direccion']) }}"><i class="bi bi-geo-alt" aria-hidden="true"></i> Dirección de entrega</a>
                         <a href="{{ route('pages.contact') }}"><i class="bi bi-headset"></i> Contactar asesor</a>
                     </div>
                 </section>
