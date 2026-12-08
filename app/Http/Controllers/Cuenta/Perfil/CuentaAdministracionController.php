@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Cuenta\Perfil;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cuenta\Perfil\ActualizarAvatarRequest;
 use App\Http\Requests\Cuenta\Perfil\ActualizarContrasenaRequest;
+use App\Http\Requests\Cuenta\Perfil\ActualizarDireccionEntregaRequest;
 use App\Http\Requests\Cuenta\Perfil\ActualizarPerfilRequest;
 use App\Http\Requests\Cuenta\Perfil\ActualizarPreferenciasRequest;
 use App\Models\Auditoria\RegistroAuditoria;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Notificaciones\ServicioNotificaciones;
+use App\Servicios\Cuenta\Perfil\ServicioDireccionEntrega;
 use App\Servicios\Cuenta\Perfil\ServicioPerfil;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +33,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class CuentaAdministracionController extends Controller
 {
+    public function updateDeliveryAddress(ActualizarDireccionEntregaRequest $request, ServicioDireccionEntrega $direcciones, RegistradorAuditoria $audit): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $direcciones, $audit): void {
+            $usuario = User::query()->lockForUpdate()->findOrFail($request->user()->getKey());
+            $direcciones->guardar($usuario, $request->validated('direccion_entrega'));
+            $audit->record($usuario->getKey(), 'actualizar_direccion_entrega', 'usuarios', $usuario->getKey(), null, null, $request->ip());
+        }, 3);
+
+        return redirect()->route('account.profile.show', ['seccion' => 'direccion'])->with('status', 'Dirección de entrega guardada.');
+    }
+
     /**
      * Actualiza la información existente con los datos recibidos.
      *
@@ -237,7 +250,8 @@ class CuentaAdministracionController extends Controller
         // Ejecuta la consulta o modificacion de base de datos indicada en la instruccion siguiente.
         DB::transaction(function () use ($user, $request, $audit, $before): void {
             // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
-            $user->update(['preferencias' => array_replace((array) $user->preferencias, $request->validated())]);
+            $usuario = User::query()->lockForUpdate()->findOrFail($user->getKey());
+            $usuario->update(['preferencias' => array_replace((array) $usuario->preferencias, $request->validated())]);
             $audit->record($user->getKey(), 'actualizar_preferencias', 'usuarios', $user->getKey(), ['campos' => $before], ['campos' => $before], $request->ip());
         });
 

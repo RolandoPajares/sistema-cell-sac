@@ -45,8 +45,8 @@
                         @endif
 
                         @php
-                            $valorAnterior = static function (string $campo): string {
-                                $valor = old($campo);
+                            $valorAnterior = static function (string $campo, string $predeterminado = ''): string {
+                                $valor = old($campo, $predeterminado);
 
                                 return is_string($valor) ? $valor : '';
                             };
@@ -90,21 +90,27 @@
 
                             <fieldset class="checkout-step checkout-delivery-fields" data-checkout-step="delivery" hidden>
                                 <legend>2. Entrega</legend>
+                                @auth
+                                    <p class="checkout-field--wide checkout-address-note">
+                                        {{ filled($direccionGuardada['direccion'] ?? null) ? 'Usamos tu dirección guardada. Puedes ajustar los datos para este pedido.' : 'Completa el destino para este pedido.' }}
+                                        <a href="{{ route('account.profile.show', ['seccion' => 'direccion']) }}">{{ filled($direccionGuardada['direccion'] ?? null) ? 'Editar dirección guardada' : 'Guardar una dirección en mi perfil' }}</a>
+                                    </p>
+                                @endauth
                                 <label class="checkout-field checkout-field--wide">Dirección de entrega
-                                    <input name="direccion" value="{{ $valorAnterior('direccion') }}" required maxlength="255" pattern="{{ \App\Rules\DireccionEntrega::PATRON }}" placeholder="Calle y número, manzana y lote, o sector y vivienda" autocomplete="street-address" aria-describedby="checkout-error-direccion" data-checkout-format-error="{{ \App\Rules\DireccionEntrega::MENSAJE }}" @error('direccion') aria-invalid="true" @enderror>
+                                    <input name="direccion" value="{{ $valorAnterior('direccion', $direccionGuardada['direccion'] ?? '') }}" required maxlength="255" pattern="{{ \App\Rules\DireccionEntrega::PATRON }}" placeholder="Calle y número, manzana y lote, o sector y vivienda" autocomplete="street-address" aria-describedby="checkout-error-direccion" data-checkout-format-error="{{ \App\Rules\DireccionEntrega::MENSAJE }}" @error('direccion') aria-invalid="true" @enderror>
                                     <small class="text-danger" id="checkout-error-direccion" role="alert" @if (!$errors->has('direccion')) hidden @endif>{{ $errors->first('direccion') }}</small>
                                 </label>
                                 @foreach (['departamento' => ['Departamento', 'address-level1'], 'provincia' => ['Provincia', 'address-level2'], 'distrito' => ['Distrito o localidad', 'address-level3']] as $campo => [$etiqueta, $autocompletar])
                                     <label class="checkout-field">{{ $etiqueta }}
-                                        <input name="{{ $campo }}" value="{{ $valorAnterior($campo) }}" required maxlength="100" pattern="{{ \App\Rules\UbicacionEntrega::PATRON }}" autocomplete="{{ $autocompletar }}" aria-describedby="checkout-error-{{ $campo }}" data-checkout-format-error="{{ \App\Rules\UbicacionEntrega::MENSAJE }}" @error($campo) aria-invalid="true" @enderror>
+                                        <input name="{{ $campo }}" value="{{ $valorAnterior($campo, $direccionGuardada[$campo] ?? '') }}" required maxlength="100" pattern="{{ \App\Rules\UbicacionEntrega::PATRON }}" autocomplete="{{ $autocompletar }}" aria-describedby="checkout-error-{{ $campo }}" data-checkout-format-error="{{ \App\Rules\UbicacionEntrega::MENSAJE }}" @error($campo) aria-invalid="true" @enderror>
                                         <small class="text-danger" id="checkout-error-{{ $campo }}" role="alert" @if (!$errors->has($campo)) hidden @endif>{{ $errors->first($campo) }}</small>
                                     </label>
                                 @endforeach
                                 <label class="checkout-field">Celular para la entrega
-                                    <input type="tel" name="telefono" value="{{ $valorAnterior('telefono') }}" required maxlength="21" pattern="{{ \App\Rules\CelularPeruano::PATRON }}" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" aria-describedby="checkout-error-telefono" data-checkout-format-error="{{ \App\Rules\CelularPeruano::MENSAJE }}" @error('telefono') aria-invalid="true" @enderror>
+                                    <input type="tel" name="telefono" value="{{ $valorAnterior('telefono', $direccionGuardada['telefono'] ?? '') }}" required maxlength="21" pattern="{{ \App\Rules\CelularPeruano::PATRON }}" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" aria-describedby="checkout-error-telefono" data-checkout-format-error="{{ \App\Rules\CelularPeruano::MENSAJE }}" @error('telefono') aria-invalid="true" @enderror>
                                     <small class="text-danger" id="checkout-error-telefono" role="alert" @if (!$errors->has('telefono')) hidden @endif>{{ $errors->first('telefono') }}</small>
                                 </label>
-                                <label class="checkout-field checkout-field--wide">Referencia <small>(opcional)</small><textarea name="referencia" maxlength="500" placeholder="Número, piso, urbanización u otra indicación" @error('referencia') aria-invalid="true" aria-describedby="checkout-error-referencia" @enderror>{{ $valorAnterior('referencia') }}</textarea>
+                                <label class="checkout-field checkout-field--wide">Referencia <small>(opcional)</small><textarea name="referencia" maxlength="500" placeholder="Número, piso, urbanización u otra indicación" @error('referencia') aria-invalid="true" aria-describedby="checkout-error-referencia" @enderror>{{ $valorAnterior('referencia', $direccionGuardada['referencia'] ?? '') }}</textarea>
                                     @error('referencia')<small class="text-danger" id="checkout-error-referencia" role="alert">{{ $message }}</small>@enderror
                                 </label>
                             </fieldset>

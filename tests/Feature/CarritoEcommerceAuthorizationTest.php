@@ -246,6 +246,49 @@ it('rechaza una dirección abreviada o numérica y ubicaciones inválidas sin cr
     $this->assertDatabaseEmpty('pedidos');
 })->with(['abreviatura' => 'av', 'solo números' => '123456789']);
 
+it('usa la dirección guardada en el registro y conserva el destino de un pedido anterior al editar el perfil', function (): void {
+    $producto = productoParaCarritoEcommerce();
+    $direccion = [
+        'direccion' => 'Jr. Amazonas 325', 'departamento' => 'Amazonas', 'provincia' => 'Bagua',
+        'distrito' => 'Bagua', 'telefono' => '987654321', 'referencia' => 'Segundo piso',
+    ];
+
+    $this->post(route('register.store'), [
+        'tipo_cliente' => 'minorista', 'nombre' => 'María Núñez', 'correo' => 'direccion@example.test',
+        'password' => 'ClavePrueba1234', 'password_confirmation' => 'ClavePrueba1234', 'direccion_entrega' => $direccion,
+    ])->assertRedirect(route('dashboard'));
+    $usuario = auth()->user();
+    expect($usuario->direccionEntrega())->toBe($direccion);
+
+    $this->post(route('cart.add', $producto), ['cantidad' => 1])->assertRedirect();
+    $this->get(route('checkout.form'))->assertOk()->assertViewHas('direccionGuardada', $direccion)->assertSee('Jr. Amazonas 325');
+    $this->post(route('checkout'), ['checkout_token' => session('checkout_token'), ...$direccion])->assertRedirect();
+    $pedido = Pedido::sole();
+
+    $nueva = array_replace($direccion, ['direccion' => 'Mz. A Lt. 3', 'referencia' => null]);
+    $this->put(route('account.address.update'), ['direccion_entrega' => $nueva])
+        ->assertRedirect(route('account.profile.show', ['seccion' => 'direccion']));
+    $this->put(route('management.account.preferences.update'), ['idioma' => 'es', 'menu_compacto' => '1'])->assertRedirect();
+
+    expect($usuario->fresh()->direccionEntrega()['direccion'])->toBe('Mz. A Lt. 3')
+        ->and($pedido->fresh()->direccion_entrega_snapshot['direccion'])->toBe('Jr. Amazonas 325');
+
+    $this->post(route('cart.add', $producto), ['cantidad' => 1])->assertRedirect();
+    $this->get(route('checkout.form'))->assertOk()->assertSee('Mz. A Lt. 3');
+});
+
+it('rechaza una dirección incompleta al registrar una cuenta', function (): void {
+    SpanishAccessFixture::organization();
+
+    $this->postJson(route('register.store'), [
+        'tipo_cliente' => 'minorista', 'nombre' => 'María Núñez', 'correo' => 'incompleta@example.test',
+        'password' => 'ClavePrueba1234', 'password_confirmation' => 'ClavePrueba1234',
+        'direccion_entrega' => ['direccion' => 'Av. Principal 125'],
+    ])->assertUnprocessable()->assertJsonValidationErrors(['direccion_entrega.departamento', 'direccion_entrega.telefono']);
+
+    $this->assertDatabaseMissing('usuarios', ['correo' => 'incompleta@example.test']);
+});
+
 it('vuelve al paso de identificación con los errores sin intentar mostrar arreglos como texto', function (): void {
     $product = productoParaCarritoEcommerce();
     $token = bin2hex(random_bytes(32));

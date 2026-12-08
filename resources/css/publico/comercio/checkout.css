@@ -318,6 +318,17 @@ body.modulo-checkout .checkout-field--wide {
   grid-column: 1 / -1;
 }
 
+.checkout-address-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #eef5ff;
+  color: #254775;
+  font-size: .88rem;
+}
+
+.checkout-address-note a { display: inline-block; margin-inline-start: 4px; font-weight: 700; }
+
 body.modulo-checkout .checkout-field input,
 body.modulo-checkout .checkout-field textarea,
 /* Aplica estos estilos al bloque 'body.modulo-checkout #medio_pago_id'. */

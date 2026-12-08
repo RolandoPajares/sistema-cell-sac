@@ -89,6 +89,7 @@ class FinalizarCompraController extends Controller
             ...$resumen,
             'checkoutToken' => $request->session()->get('checkout_token'),
             'puedeConfirmar' => $puedeConfirmar,
+            'direccionGuardada' => $request->user()?->direccionEntrega() ?? [],
             'paymentMethods' => Schema::hasTable('medios_pago') && Schema::hasTable('pagos')
                 ? DB::table('medios_pago')->where(function ($query) use ($resumen): void {
                     $query->where('activo', true)->where('codigo', '!=', ServicioMercadoPago::CODIGO);

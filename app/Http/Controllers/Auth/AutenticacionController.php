@@ -11,6 +11,7 @@ use App\Models\Clientes\Cliente;
 use App\Models\User;
 use App\Servicios\Compartidos\Auditoria\RegistradorAuditoria;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
+use App\Servicios\Cuenta\Perfil\ServicioDireccionEntrega;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -186,7 +187,7 @@ class AutenticacionController extends Controller
      * @param  mixed  $audit  Parámetro recibido por la operación.
      * @return RedirectResponse Resultado de la operación.
      */
-    public function register(RegistroRequest $request, RegistradorAuditoria $audit): RedirectResponse
+    public function register(RegistroRequest $request, RegistradorAuditoria $audit, ServicioDireccionEntrega $direcciones): RedirectResponse
     {
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $data = $request->validated();
@@ -194,7 +195,7 @@ class AutenticacionController extends Controller
         abort_unless(Schema::hasTable('roles') && Schema::hasTable('usuarios_roles'), 503, 'El registro no está disponible hasta inicializar el control de acceso.');
 
         // Prepara en $user la consulta que obtiene o modifica los registros necesarios.
-        $user = DB::transaction(function () use ($data, $audit, $request): User {
+        $user = DB::transaction(function () use ($data, $audit, $request, $direcciones): User {
             $role = $data['tipo_cliente'] === 'mayorista' ? 'cliente_mayorista' : 'cliente_minorista';
             // Prepara en $roleId la consulta que obtiene o modifica los registros necesarios.
             $roleId = DB::table('roles')
@@ -212,6 +213,10 @@ class AutenticacionController extends Controller
                 'password' => Hash::make($data['password']),
                 'rol' => $role,
             ]);
+
+            if (filled($data['direccion_entrega']['direccion'] ?? null)) {
+                $direcciones->guardar($user, $data['direccion_entrega']);
+            }
 
             // Ejecuta la consulta o modificacion de base de datos indicada en la instruccion siguiente.
             DB::table('usuarios_roles')->insert([

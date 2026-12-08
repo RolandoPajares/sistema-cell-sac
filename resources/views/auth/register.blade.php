@@ -72,6 +72,19 @@
                 @error('ruc') <span class="text-danger">{{ $message }}</span> @enderror
             </div>
 
+            <details class="auth-register-address" @if ($errors->has('direccion_entrega') || $errors->has('direccion_entrega.*') || filled(old('direccion_entrega.direccion'))) open @endif>
+                <summary>Dirección de entrega <small>(opcional)</small></summary>
+                <p>Guárdala para tus próximas compras. Si decides agregarla, completa la dirección, la ubicación y el celular.</p>
+                @error('direccion_entrega')<p class="text-danger" role="alert">{{ $message }}</p>@enderror
+                <div class="auth-register-address-fields">
+                    @include('cuenta.perfil.componentes.campos-direccion', [
+                        'direccion' => [],
+                        'direccionRequerida' => false,
+                        'erroresDireccion' => $errors->getBag('default'),
+                    ])
+                </div>
+            </details>
+
             {{-- Campo de contraseña de seguridad --}}
             <div class="form-group">
                 <label for="password">Contraseña</label>

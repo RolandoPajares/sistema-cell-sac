@@ -89,6 +89,7 @@ class CuentaController extends Controller
         $customer = $user->customer;
         // Agrupa en $profileValues los datos que se utilizaran en la siguiente operacion.
         $photoUrl = $user->urlFotografia();
+        $direccionEntrega = $user->direccionEntrega();
         $profileValues = [$user->nombre, $user->correo, $profile?->telefono, $profile?->documento, $photoUrl, $preferences['idioma'] ?? null, ...array_values($dynamicValues)];
         // Guarda en $initials el resultado necesario para continuar esta operacion.
         $initials = mb_strtoupper(collect(preg_split('/\s+/', trim((string) $user->nombre)) ?: [])
@@ -114,6 +115,7 @@ class CuentaController extends Controller
             'document' => $profile?->documento ?: 'No registrado',
             'primarySite' => $perfil->sedePrincipalPara($user) ?: 'No registrada',
             'photoUrl' => $photoUrl,
+            'direccionEntrega' => $direccionEntrega,
             'avatarRoute' => 'management.account.avatar',
             'avatarDeleteRoute' => 'management.account.avatar.delete',
             'securityRoute' => 'management.account.security',

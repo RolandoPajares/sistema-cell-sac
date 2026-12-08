@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Rules\Auth\ContrasenaCompatibleConHash;
 use App\Rules\NombreCompleto;
+use App\Servicios\Cuenta\Perfil\ServicioDireccionEntrega;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -54,6 +55,12 @@ class RegistroRequest extends FormRequest
             // Valida el campo 'password' con las reglas definidas en la instruccion siguiente.
             'password' => ['bail', 'required', 'string', 'max:4096', new ContrasenaCompatibleConHash, 'confirmed', Password::min(12)->letters()->numbers()],
             'password_confirmation' => ['required', 'string', 'max:4096'],
+            ...ServicioDireccionEntrega::reglas(false),
         ];
+    }
+
+    public function attributes(): array
+    {
+        return ServicioDireccionEntrega::atributos();
     }
 }

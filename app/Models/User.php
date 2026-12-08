@@ -45,6 +45,14 @@ class User extends Authenticatable implements CanResetPasswordContract
 
     protected $rememberTokenName = 'token_recordatorio';
 
+    /** @return array<string, string> */
+    public function direccionEntrega(): array
+    {
+        $direccion = $this->preferencias['direccion_entrega'] ?? [];
+
+        return is_array($direccion) ? array_filter($direccion, 'is_string') : [];
+    }
+
     public function rutaFotografia(): ?string
     {
         $ruta = $this->foto_perfil;

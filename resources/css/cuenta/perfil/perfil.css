@@ -523,17 +523,11 @@
     color: #6d82a5;
     font-size: 0.68rem;
 }
-.tc-profile-outline,
-.tc-profile-link {
+.tc-profile-outline {
     flex: 0 0 auto;
     color: #086be7;
     border: 1px solid #6ca6ed;
     background: #fff;
-}
-.tc-profile-link {
-    font-size: 0.72rem;
-    font-weight: 800;
-    text-decoration: none;
 }
 .tc-profile-select {
     grid-template-columns: 1fr;
@@ -815,9 +809,40 @@
 @media (max-width: 1050px) { .perfil-referencia-layout { grid-template-columns: 190px minmax(0, 1fr); } .perfil-referencia-aside { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); } .perfil-referencia-aside .tc-profile-role-functions { grid-column: 1 / -1; } }
 @media (max-width: 700px) { .perfil-referencia-layout { grid-template-columns: 1fr; } .perfil-referencia-aside { grid-column: auto; grid-template-columns: 1fr; } .perfil-referencia-tabs { overflow-x: auto; } .perfil-referencia-tabs button { flex: 0 0 auto; } }
 
+.perfil-referencia { width: min(100%, 1440px); margin-inline: auto; }
+.perfil-referencia-layout--cuenta { grid-template-columns: minmax(215px, 260px) minmax(0, 1fr); gap: clamp(14px, 2vw, 26px); }
+.perfil-referencia-tabs { flex-wrap: wrap; overflow: visible; }
+.perfil-referencia-tabs button { min-height: 42px; padding-inline: 12px; font-size: .78rem; }
+.perfil-referencia-tabs button:focus-visible, .tc-profile-photo-button:focus-within { outline: 2px solid #2563eb; outline-offset: 2px; }
+.perfil-referencia-feedback { margin: 0; }
+.admin-main .perfil-referencia-panel > .tc-profile-card,
+.perfil-referencia-panel > .tc-profile-password { padding: clamp(15px, 2vw, 26px); }
+.admin-main .perfil-referencia-layout > .tc-profile-summary { padding: 0 16px 16px; }
+.perfil-referencia-layout > .tc-profile-summary::before { margin-inline: -16px; }
+.tc-profile-fields > label { align-self: start; min-width: 0; }
+.tc-profile-fields .tc-address-field--wide { grid-column: 1 / -1; }
+.tc-profile-fields textarea {
+    width: 100%; min-height: 68px; padding: 10px; border: 1px solid #d1dfef;
+    border-radius: 8px; color: #10234c; background: #fff; font: inherit; resize: vertical;
+}
+.perfil-referencia-layout > .tc-profile-summary .tc-profile-identity-copy { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .perfil-referencia-layout > .tc-profile-summary .tc-profile-photo-form,
 .perfil-referencia-layout > .tc-profile-summary .tc-profile-photo-delete-form { display: grid; gap: 8px; justify-self: stretch; min-width: 0; margin: 0; }
 .perfil-referencia-layout > .tc-profile-summary .tc-profile-photo-button { min-height: 42px; font-size: .76rem; }
 .tc-profile-photo-form > small, .tc-profile-photo-form > [data-profile-photo-name] { font-size: .72rem; overflow-wrap: anywhere; }
 .tc-profile-photo-form > [data-profile-photo-name]:empty { display: none; }
 .tc-profile-photo-form button:disabled { opacity: .58; cursor: default; }
+.tc-profile-switch input:focus-visible + i { outline: 2px solid #2563eb; outline-offset: 3px; }
+
+@media (max-width: 900px) {
+    .perfil-referencia-layout--cuenta { grid-template-columns: minmax(0, 1fr); }
+    .perfil-referencia-layout--cuenta > .tc-profile-summary::before { height: 70px; }
+    .perfil-referencia-layout--cuenta > .tc-profile-summary .tc-profile-identity { margin-top: -44px; }
+}
+@media (max-width: 520px) {
+    .perfil-referencia-tabs button { flex: 1 1 42%; }
+    .perfil-referencia-panel .tc-profile-card-actions { justify-content: stretch; }
+    .perfil-referencia-panel .tc-profile-card-actions button { flex: 1; }
+    .tc-profile-security-row { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+    .tc-profile-security-row > a { grid-column: 2; justify-self: start; }
+}
