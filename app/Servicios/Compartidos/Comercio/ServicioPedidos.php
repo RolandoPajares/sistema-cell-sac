@@ -138,10 +138,7 @@ class ServicioPedidos
             // Crea y guarda en $order el registro gestionado por este servicio.
             $order = Pedido::create([
                 'usuario_id' => $user->id,
-                'direccion_entrega_snapshot' => [
-                    'direccion' => $delivery['direccion'] ?? null,
-                    'referencia' => $delivery['referencia'] ?? null,
-                ],
+                'direccion_entrega_snapshot' => array_intersect_key($delivery, array_flip(EnvioPedido::CAMPOS_DESTINO)),
                 'canal' => 'ecommerce',
                 'subtotal' => $subtotalCents / 100,
                 'descuento' => $descuentoCupon['descuento_centimos'] / 100,
@@ -255,7 +252,7 @@ class ServicioPedidos
             $order = Pedido::create([
                 'usuario_id' => null, 'cliente_invitado_nombre' => $guest['nombre'], 'cliente_invitado_correo' => $guest['correo'],
                 'cliente_invitado_telefono' => $guest['telefono'] ?? null, 'token_acceso_publico' => $tokenHash,
-                'direccion_entrega_snapshot' => ['direccion' => $guest['direccion'], 'referencia' => $guest['referencia'] ?? null],
+                'direccion_entrega_snapshot' => array_intersect_key($guest, array_flip(EnvioPedido::CAMPOS_DESTINO)),
                 'canal' => 'ecommerce', 'subtotal' => $subtotalCents / 100, 'descuento' => $discount['descuento_centimos'] / 100,
                 'cupon_id' => $discount['cupon_id'], 'cupon_codigo' => $couponCode,
                 'total' => ($subtotalCents - $discount['descuento_centimos']) / 100, 'estado' => 'Pendiente', 'creado_en' => now(), ...$location,

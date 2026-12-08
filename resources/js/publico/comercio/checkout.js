@@ -41,6 +41,8 @@
         addSummaryRow('Cliente', controlValue('nombre') || document.querySelector('.checkout-identity-summary strong')?.textContent?.trim() || 'Cliente registrado');
         addSummaryRow('Correo', controlValue('correo') || document.querySelector('.checkout-identity-summary span')?.textContent?.trim() || 'Cuenta activa');
         addSummaryRow('Entrega', controlValue('direccion'));
+        addSummaryRow('Distrito, provincia y departamento', ['distrito', 'provincia', 'departamento'].map(controlValue).filter(Boolean).join(', '));
+        addSummaryRow('Teléfono de entrega', controlValue('telefono'));
         addSummaryRow('Referencia', controlValue('referencia'));
         addSummaryRow('Medio de pago', form.elements.namedItem('medio_pago_id')?.selectedOptions?.[0]?.textContent?.trim() || 'Pendiente de coordinación');
         addSummaryRow('Total', document.querySelector('.cart-total strong')?.textContent?.trim() || '');
@@ -96,5 +98,5 @@
         }
     });
 
-    showStep(0);
+    showStep(Number(form.dataset.checkoutInitialStep) || 0);
 })();
