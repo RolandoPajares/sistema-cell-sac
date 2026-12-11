@@ -38,6 +38,13 @@ final class RbacReportesSeeder extends Seeder
                 return;
             }
 
+            $permissionTimestamps = [];
+            foreach (['creado_en', 'actualizado_en'] as $timestampColumn) {
+                if (Schema::hasColumn('permisos', $timestampColumn)) {
+                    $permissionTimestamps[$timestampColumn] = now();
+                }
+            }
+
             foreach (self::PERMISOS as $action => $name) {
                 DB::table('permisos')->insertOrIgnore([
                     'modulo_id' => $moduleId,
@@ -46,8 +53,7 @@ final class RbacReportesSeeder extends Seeder
                     'accion' => $action,
                     'nombre' => $name,
                     'activo' => true,
-                    'creado_en' => now(),
-                    'actualizado_en' => now(),
+                    ...$permissionTimestamps,
                 ]);
             }
 

@@ -1662,7 +1662,7 @@ it('enforces the role matrix for protected module entry points', function (): vo
         'management.suppliers' => ['administrador', 'compras_logistica'],
         'management.quotations' => ['administrador'],
         'management.segments' => ['administrador', 'marketing'],
-        'management.reports' => ['administrador', 'marketing'],
+        'management.reports' => ['administrador', 'compras_logistica', 'ventas_minoristas', 'marketing'],
         'quotations.index' => ['administrador', 'ventas_mayoristas', 'cliente_mayorista'],
     ];
 
