@@ -59,7 +59,7 @@ class ReporteController extends Controller
         $orders = $authorization->scopeRecordsFor(Pedido::query(), $user, $permission);
         $movements = $authorization->scopeRecordsFor(MovimientoInventario::query(), $user, $permission);
         $products = Producto::query()->whereIn('productos.empresa_id', $companies);
-        $categories = Categoria::query()->whereIn('empresa_id', $companies);
+        $categories = Categoria::query()->whereIn('empresa_id', $companies)->where('activo', true);
         $campaigns = Campania::query()->whereIn('empresa_id', $companies);
         $customers = Cliente::query()->whereIn('empresa_id', $companies);
         $stockColumn = 'productos.existencias';
@@ -510,7 +510,7 @@ class ReporteController extends Controller
         $colors = ['#2583f7', '#18b78d', '#139bc3', '#f35b3e', '#fb9a17', '#7b7cf6'];
         // Guarda en $rows el resultado necesario para continuar esta operacion.
         $rows = $details
-            ->groupBy(static fn (DetallePedido $detail): string => $detail->product?->category?->nombre ?? $detail->product?->categoria ?? 'Sin categoría')
+            ->groupBy(static fn (DetallePedido $detail): string => $detail->product?->category?->nombre ?? 'Sin categoría')
             ->map(function (Collection $categoryDetails, string $name) use ($total): array {
                 $revenue = (float) $categoryDetails->sum(static fn (DetallePedido $detail): float => (float) $detail->cantidad * (float) $detail->precio_unitario);
 

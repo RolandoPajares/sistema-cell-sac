@@ -128,8 +128,48 @@ it('completes the administrator category lifecycle and records audit events', fu
         ->assertRedirect();
 
     $this->actingAs($administrator)
+        ->get(route('management.categories'))
+        ->assertOk()
+        ->assertSee('Accesorios premium');
+
+    $product = Producto::factory()->create([
+        'nombre' => 'Producto de categoría eliminada',
+        'categoria_id' => $category->id,
+        'categoria' => $category->nombre,
+        'empresa_id' => SpanishAccessFixture::organization()['empresa_id'],
+    ]);
+
+    $this->actingAs($administrator)
         ->delete(route('management.categories.deactivate', $category))
         ->assertRedirect();
+
+    $this->actingAs($administrator)
+        ->get(route('management.categories'))
+        ->assertOk()
+        ->assertDontSee('Accesorios premium');
+
+    $this->actingAs($administrator)
+        ->get(route('management.categories', ['estado' => 'inactiva']))
+        ->assertOk()
+        ->assertDontSee('Accesorios premium');
+
+    $this->actingAs($administrator)
+        ->put(route('management.categories.update', $category), ['nombre' => 'Categoría recuperada'])
+        ->assertNotFound();
+
+    $this->getJson(route('api.v1.catalog.index', ['q' => $product->nombre]))
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.category_name', 'Sin categoría')
+        ->assertDontSee('Accesorios premium');
+
+    $this->getJson(route('api.v1.catalog.index', ['categoria' => $category->id]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['categoria']);
+
+    $exportacion = $this->actingAs($administrator)->get(route('management.categories.export'));
+    $exportacion->assertOk()->assertDownload('categorias.csv');
+    expect($exportacion->streamedContent())->not->toContain('Accesorios premium');
 
     $this->assertDatabaseHas('categorias', [
         'id' => $category->id,

@@ -12,6 +12,7 @@
  * correspondiente en este mismo directorio.
  */
 import '../modulos/gestion/index.js';
+import '../modulos/gestion/modulos-pendientes.js';
 import './analitica/index.js';
 import './analitica/analisis-auditoria/analisis-auditoria.js';
 import './ecommerce-marketing/campanas.js';

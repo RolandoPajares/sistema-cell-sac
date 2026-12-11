@@ -90,7 +90,7 @@
                                     <span><strong>{{ $product->marca }} {{ $product->nombre }}</strong><small>{{ $product->nombre }}</small></span>
                                 </td>
                                 <td class="inventario-sku">{{ $productPresentation[$product->id]['sku'] }}</td>
-                                <td>{{ $product->category?->nombre ?: ($product->categoria ?: 'Sin categoría') }}</td>
+                                <td>{{ $product->category?->nombre ?: 'Sin categoría' }}</td>
                                 <td><span class="inventario-stock inventario-stock--{{ $productPresentation[$product->id]['status']['class'] }}">{{ number_format($product->existencias_alcance) }} unidades</span></td>
                                 <td class="inventario-minimum">{{ number_format($product->existencias_reservadas) }}</td>
                                 <td>{{ $product->suppliers->first()?->nombre ?: 'Sin proveedor' }}</td>

@@ -48,7 +48,7 @@ class GuardarProductoRequest extends FormRequest
             // Valida el campo 'nombre' con las reglas definidas en la instruccion siguiente.
             'nombre' => ['required', 'string', 'max:160'],
             // Valida el campo 'categoria_id' con las reglas definidas en la instruccion siguiente.
-            'categoria_id' => ['required', 'integer', Rule::exists('categorias', 'id')->where('empresa_id', $alcance['empresa_id'])],
+            'categoria_id' => ['required', 'integer', Rule::exists('categorias', 'id')->where('empresa_id', $alcance['empresa_id'])->where('activo', true)],
             // Valida el campo 'precio' con las reglas definidas en la instruccion siguiente.
             'precio' => ['required', ...self::REGLAS_PRECIO],
             // Valida el campo 'precio_original' con las reglas definidas en la instruccion siguiente.

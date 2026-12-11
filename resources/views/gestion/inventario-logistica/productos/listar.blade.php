@@ -125,7 +125,7 @@
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
                                     @if ($productPresentation[$product->id]['image'])<img class="productos-image" src="{{ $productPresentation[$product->id]['image'] }}" alt="{{ $product->nombre }}">@else<span class="productos-image productos-image--placeholder"><i class="bi bi-phone" aria-hidden="true"></i></span>@endif
                                 </td>
-                                <td class="productos-name"><strong>{{ $product->nombre }}</strong><small>{{ $product->marca }} {{ $product->nombre }} · {{ $product->categoria ?: 'Sin categoría' }}</small></td>
+                                <td class="productos-name"><strong>{{ $product->nombre }}</strong><small>{{ $product->marca }} {{ $product->nombre }} · {{ $product->category?->nombre ?: 'Sin categoría' }}</small></td>
                                 <td class="productos-sku">{{ $productPresentation[$product->id]['sku'] }}</td>
                                 <td><span class="productos-category">{{ $product->category?->nombre ?: 'Sin categoría' }}</span></td>
                                 <td><strong class="productos-price">S/ {{ number_format((float) $product->effective_price, 2) }}</strong></td>

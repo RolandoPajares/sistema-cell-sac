@@ -90,7 +90,7 @@ class Producto extends Model
      */
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Categoria::class, 'categoria_id');
+        return $this->belongsTo(Categoria::class, 'categoria_id')->where('categorias.activo', true);
     }
 
     /**

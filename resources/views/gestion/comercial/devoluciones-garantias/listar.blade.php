@@ -118,7 +118,14 @@
     <section class="gestion-operacion-bottom-grid" aria-label="Resumen del módulo">
 {{-- ciclo que recorre los datos recibidos para generar elementos repetidos. --}}
         @foreach ($module['operacion_ui']['panels'] as $panel)
-            <article class="gestion-operacion-summary-card"><header><div><span class="gestion-operacion-summary-icon gestion-operacion-summary-icon--{{ $panel['tone'] }}"><i class="bi {{ $panel['icon'] }}" aria-hidden="true"></i></span><div><h2>{{ $panel['title'] }}</h2><p>{{ $panel['subtitle'] }}</p></div></div><button type="button" data-pending-notice="{{ $panel['notice'] }}">{{ $panel['link'] }} <i class="bi bi-arrow-right" aria-hidden="true"></i></button></header><div class="gestion-operacion-summary-empty"><i class="bi {{ $panel['empty_icon'] ?? 'bi-inbox' }}" aria-hidden="true"></i><strong>{{ $panel['empty_title'] }}</strong><span>{{ $panel['empty'] }}</span></div></article>
+            <article class="gestion-operacion-summary-card{{ ($panel['type'] ?? 'empty') === 'performance' ? ' gestion-operacion-performance-card' : '' }}">
+                <header><div><span class="gestion-operacion-summary-icon gestion-operacion-summary-icon--{{ $panel['tone'] }}"><i class="bi {{ $panel['icon'] }}" aria-hidden="true"></i></span><div><h2>{{ $panel['title'] }}</h2><p>{{ $panel['subtitle'] }}</p></div></div><button type="button" data-pending-notice="{{ $panel['notice'] }}">{{ $panel['link'] }} <i class="bi bi-arrow-right" aria-hidden="true"></i></button></header>
+                @if (($panel['type'] ?? 'empty') === 'performance')
+                    <div class="gestion-operacion-performance-empty"><strong>—</strong><span>{{ $panel['metric'] }}</span><div class="gestion-operacion-performance-bar"><span></span></div><small>{{ $panel['empty'] }}</small></div>
+                @else
+                    <div class="gestion-operacion-summary-empty"><i class="bi {{ $panel['empty_icon'] ?? 'bi-inbox' }}" aria-hidden="true"></i><strong>{{ $panel['empty_title'] }}</strong><span>{{ $panel['empty'] }}</span></div>
+                @endif
+            </article>
         @endforeach
     </section>
 

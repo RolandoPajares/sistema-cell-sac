@@ -149,7 +149,7 @@ class CarritoController extends Controller
                 'product' => [
                     'name' => $product->nombre,
                     'brand' => $product->marca,
-                    'category' => $product->category?->nombre ?: $product->categoria,
+                    'category' => $product->category?->nombre ?: 'Sin categoría',
                     'image' => $product->url_imagen_principal,
                     'variant' => $variant?->nombre_color,
                     'quantity' => $nuevaCantidad,

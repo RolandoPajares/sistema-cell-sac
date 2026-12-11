@@ -93,7 +93,7 @@ final class ServicioHerramientasAsistente
                 'id' => (int) $producto->id,
                 'nombre' => $producto->nombre,
                 'marca' => $producto->marca,
-                'categoria' => $producto->category?->nombre ?? $producto->categoria,
+                'categoria' => $producto->category?->nombre ?? 'Sin categoría',
                 'precio' => (float) $producto->effective_price,
                 'precio_original' => $producto->precio_original,
                 'descripcion' => $producto->descripcion,

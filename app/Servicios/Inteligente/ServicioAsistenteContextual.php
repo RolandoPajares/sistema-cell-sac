@@ -71,7 +71,7 @@ final class ServicioAsistenteContextual
             'id' => (int) $producto->id,
             'nombre' => $producto->nombre,
             'marca' => $producto->marca,
-            'categoria' => $producto->category?->nombre ?? $producto->categoria,
+            'categoria' => $producto->category?->nombre ?? 'Sin categoría',
             'precio' => (float) $producto->effective_price,
             'imagen' => $producto->url_imagen_principal,
             'disponible' => (int) ($producto->existencias_disponibles ?? 0) > 0,

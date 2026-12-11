@@ -28,7 +28,7 @@ class RecursoProducto extends JsonResource
             'image_path' => $this->url_imagen,
             'image_url' => $this->url_imagen_principal,
             'detail_url' => route('catalog.show', $this->id),
-            'category_name' => $this->category?->nombre ?: $this->categoria,
+            'category_name' => $this->category?->nombre ?: 'Sin categoría',
             'storage' => $this->almacenamiento,
             'badge' => $this->etiqueta,
             'original_price' => (float) ($this->precio_original ?? $this->precio),
@@ -39,7 +39,7 @@ class RecursoProducto extends JsonResource
                 'id' => (int) $variant->id,
                 'label' => $variant->nombre_color ?: "Variante {$variant->id}",
             ])->values()->all()),
-            'category' => $this->whenLoaded('category', fn (): array => [
+            'category' => $this->whenLoaded('category', fn (): ?array => $this->category === null ? null : [
                 'id' => (int) $this->category->id,
                 'name' => $this->category->nombre,
             ]),
