@@ -8,6 +8,33 @@
 
 {{-- seccion Blade que la plantilla principal mostrara en esta vista. --}}
 @section('content')
+@if($productosDestacados->isNotEmpty())
+<dialog class="home-offers-dialog" data-home-offers aria-labelledby="homeOffersTitle">
+    <div class="home-offers-content">
+        <form method="dialog"><button class="home-offers-close" type="submit" aria-label="Cerrar ofertas"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+        <span class="home-offers-kicker"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Oportunidades para ti</span>
+        <h2 id="homeOffersTitle">Ofertas destacadas de hoy</h2>
+        <p>Descubre equipos disponibles a un precio especial.</p>
+        <div class="home-offers-grid">
+            @foreach($productosDestacados->take(2) as $producto)
+                <a class="home-offers-product" href="{{ route('catalog.show', $producto) }}">
+                    @if($producto->url_imagen_principal)
+                        <img src="{{ $producto->url_imagen_principal }}" alt="{{ $producto->marca }} {{ $producto->nombre }}" loading="lazy">
+                    @else
+                        <span class="home-offers-placeholder"><i class="bi bi-phone" aria-hidden="true"></i></span>
+                    @endif
+                    <span class="home-offers-product-info">
+                        <strong>{{ $producto->marca }} {{ $producto->nombre }}</strong>
+                        <span><del>S/ {{ number_format($producto->display_original_price, 2) }}</del> <b>S/ {{ number_format((float) $producto->precio_oferta, 2) }}</b></span>
+                        <small>Ver equipo <i class="bi bi-arrow-right" aria-hidden="true"></i></small>
+                    </span>
+                </a>
+            @endforeach
+        </div>
+        <a class="home-offers-all" href="{{ route('catalog.index') }}">Explorar el catálogo <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+</dialog>
+@endif
 <section class="home-hero home-hero-banner">
     <a class="home-hero-banner-link" href="{{ route('catalog.index') }}" aria-label="Ver catálogo de celulares y accesorios">
         <img class="home-hero-banner-image" src="{{ asset('assets/cell-legacy/img/publico/inicio/banners/bannerInicio.webp') }}" alt="Celulares y accesorios de MD Technology Digital Cell">

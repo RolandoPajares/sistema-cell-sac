@@ -1849,3 +1849,36 @@
     grid-template-columns: 1fr;
   }
 }
+.home-offers-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-height: min(90vh, 760px);
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  color: #102753;
+  background: #fff;
+  box-shadow: 0 24px 80px rgba(9, 38, 93, .28);
+}
+.home-offers-dialog::backdrop { background: rgba(4, 24, 58, .66); }
+.home-offers-content { position: relative; padding: 28px; }
+.home-offers-close { position: absolute; top: 18px; right: 18px; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #eaf2ff; color: #164caa; cursor: pointer; }
+.home-offers-close:hover, .home-offers-close:focus-visible { background: #d5e7ff; }
+.home-offers-kicker { color: #0869d8; font-weight: 700; }
+.home-offers-content h2 { margin: 8px 44px 4px 0; font-size: clamp(1.5rem, 3vw, 2rem); }
+.home-offers-content > p { margin: 0 0 20px; color: #546b90; }
+.home-offers-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.home-offers-product { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px; border: 1px solid #dbe7f8; border-radius: 15px; color: inherit; text-decoration: none; }
+.home-offers-product:hover, .home-offers-product:focus-visible { border-color: #1688f5; background: #f5faff; }
+.home-offers-product img, .home-offers-placeholder { width: 96px; height: 96px; flex: none; object-fit: contain; border-radius: 11px; background: #f0f6ff; }
+.home-offers-placeholder { display: grid; place-items: center; color: #1688f5; font-size: 2rem; }
+.home-offers-product-info { display: grid; gap: 7px; min-width: 0; }
+.home-offers-product-info strong { line-height: 1.25; }
+.home-offers-product-info del { color: #7285a0; font-size: .85rem; }
+.home-offers-product-info b { color: #075fd0; white-space: nowrap; }
+.home-offers-product-info small { color: #0872df; font-weight: 700; }
+.home-offers-all { display: inline-flex; gap: 8px; align-items: center; margin-top: 18px; color: #0869d8; font-weight: 700; text-decoration: none; }
+@media (max-width: 620px) {
+  .home-offers-content { padding: 20px; }
+  .home-offers-grid { grid-template-columns: 1fr; }
+  .home-offers-product img, .home-offers-placeholder { width: 82px; height: 82px; }
+}
