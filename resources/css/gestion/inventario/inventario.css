@@ -19,7 +19,7 @@
 .inventario-date-card,
 .inventario-toolbar,
 .inventario-kpi,
-.inventario-product-cell,
+.inventario-product-content,
 .inventario-status,
 .inventario-stock,
 .inventario-actions-cell,
@@ -500,7 +500,7 @@
   background: #f7fbff;
 }
 
-.inventario-product-cell {
+.inventario-product-content {
   gap: 8px;
   min-width: 0;
 }
@@ -524,7 +524,7 @@
   font-size: 1rem;
 }
 
-.inventario-product-cell > span:last-child {
+.inventario-product-info {
   min-width: 0;
 }
 
@@ -539,6 +539,8 @@
 .inventario-product-cell strong {
   color: #17335f;
   font-size: 0.65rem;
+  white-space: normal;
+  overflow: visible;
 }
 
 .inventario-product-cell small,
@@ -1037,6 +1039,21 @@
 
 .inventario-movement-form label b {
   color: #ef334f;
+}
+
+.inventario-movement-form .inventario-field-error {
+  color: #c52238;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.inventario-movement-form .inventario-field-error[hidden] {
+  display: none;
+}
+
+.inventario-movement-form [aria-invalid="true"] {
+  border-color: #c52238;
 }
 
 .inventario-movement-form select,

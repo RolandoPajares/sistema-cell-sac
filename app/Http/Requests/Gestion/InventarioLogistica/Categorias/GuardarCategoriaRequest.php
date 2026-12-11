@@ -41,4 +41,14 @@ class GuardarCategoriaRequest extends FormRequest
             'activo' => ['sometimes', 'boolean'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'nombre.required' => 'Ingresa el nombre de la categoría.',
+            'nombre.max' => 'El nombre de la categoría no debe superar 120 caracteres.',
+            'nombre.unique' => 'Ya existe una categoría con ese nombre. Ingresa uno diferente.',
+            'descripcion.max' => 'La descripción no debe superar 500 caracteres.',
+        ];
+    }
 }

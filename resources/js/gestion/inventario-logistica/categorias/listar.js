@@ -15,6 +15,24 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    if (createDialog.dataset.createCategoryError === '1') {
+        const popup = document.querySelector('[data-popup]');
+        if (!popup || !document.querySelector('[data-popup-flash]')) {
+            createDialog.showModal();
+        } else {
+            let popupMostrado = !popup.hidden;
+            const observarCierre = new MutationObserver(() => {
+                if (!popup.hidden) {
+                    popupMostrado = true;
+                } else if (popupMostrado) {
+                    observarCierre.disconnect();
+                    createDialog.showModal();
+                }
+            });
+            observarCierre.observe(popup, { attributes: true, attributeFilter: ['hidden'] });
+        }
+    }
+
     // Recorrido: usa forEach para procesar cada elemento y obtener o actualizar datos.
     page.querySelectorAll('[data-open-category-create]').forEach((button) => {
         // Evento: escucha el evento click y ejecuta la funcion asociada cuando ocurre.
@@ -22,7 +40,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Evento: escucha el evento click y ejecuta la funcion asociada cuando ocurre.
-    createDialog.querySelector('[data-close-category-create]')?.addEventListener('click', () => createDialog.close());
+    createDialog.querySelectorAll('[data-close-category-create]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            createDialog.close();
+        });
+    });
     // Evento: escucha el evento click y ejecuta la funcion asociada cuando ocurre.
     createDialog.addEventListener('click', (event) => {
         // Condicional: evalua "event.target === createDialog" para decidir si ejecuta el bloque siguiente.

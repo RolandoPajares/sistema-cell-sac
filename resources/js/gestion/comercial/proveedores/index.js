@@ -71,6 +71,7 @@ if (paginaProveedores) {
         const naturalFields = formulario.querySelector('[data-provider-natural-fields]');
         const juridicaFields = formulario.querySelector('[data-provider-juridica-fields]');
         const nombre = formulario.querySelector('[data-provider-name-input]');
+        const nombreLabel = formulario.querySelector('[data-provider-name-label]');
         const nombres = formulario.querySelector('[data-provider-first-name]');
         const apellidos = formulario.querySelector('[data-provider-last-name]');
         const razonSocial = formulario.querySelector('[data-provider-legal-name]');
@@ -85,6 +86,8 @@ if (paginaProveedores) {
         if (apellidos) apellidos.required = !juridica;
         // Condicional: evalua "razonSocial" para decidir si ejecuta el bloque siguiente.
         if (razonSocial) razonSocial.required = juridica;
+        if (nombreLabel) nombreLabel.innerHTML = `${juridica ? 'Razón social' : 'Nombre completo'} <b>*</b>`;
+        if (nombre) nombre.placeholder = juridica ? 'Razón social del proveedor' : 'Nombre completo del proveedor';
 
         // Funcion: sincronizarNombre concentra una tarea reutilizable del modulo.
         const sincronizarNombre = () => {
@@ -105,11 +108,13 @@ if (paginaProveedores) {
             });
         }
         // Condicional: evalua "documentoLabel" para decidir si ejecuta el bloque siguiente.
-        if (documentoLabel) documentoLabel.textContent = juridica ? 'Número de identificación fiscal' : 'Número de documento';
+        if (documentoLabel) documentoLabel.textContent = juridica ? 'Número de RUC' : 'Número de DNI';
         // Condicional: evalua "documento" para decidir si ejecuta el bloque siguiente.
         if (documento) {
             documento.placeholder = juridica ? 'Ingresar RUC' : 'Ingresar DNI';
             documento.maxLength = juridica ? 11 : 8;
+            documento.minLength = juridica ? 11 : 8;
+            documento.pattern = juridica ? '[0-9]{11}' : '[0-9]{8}';
         }
         // Recorrido: usa filter para procesar cada elemento y obtener o actualizar datos.
         [nombres, apellidos, razonSocial].filter(Boolean).forEach((campo) => { campo.oninput = sincronizarNombre; });
@@ -120,12 +125,14 @@ if (paginaProveedores) {
     paginaProveedores.querySelectorAll('.proveedores-form').forEach((formulario) => {
         const tipoPersona = formulario.querySelector('[data-provider-person-type]');
         // Condicional: evalua "formulario.closest('#nuevo-proveedor') && tipoPersona" para decidir si ejecuta el bloque siguiente.
-        if (formulario.closest('#nuevo-proveedor') && tipoPersona) {
-            tipoPersona.value = 'natural';
-        }
         actualizarCamposIdentificacion(formulario);
         // Evento: escucha el evento change y ejecuta la funcion asociada cuando ocurre.
-        tipoPersona?.addEventListener('change', () => actualizarCamposIdentificacion(formulario));
+        tipoPersona?.addEventListener('change', () => {
+            const documento = formulario.querySelector('[data-provider-document-input]');
+            const tipoAnterior = formulario.querySelector('[data-provider-document-type]')?.value;
+            actualizarCamposIdentificacion(formulario);
+            if (documento && tipoAnterior !== formulario.querySelector('[data-provider-document-type]')?.value) documento.value = '';
+        });
         // Evento: escucha el evento submit y ejecuta la funcion asociada cuando ocurre.
         formulario.addEventListener('submit', () => actualizarCamposIdentificacion(formulario));
     });

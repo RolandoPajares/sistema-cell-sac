@@ -53,8 +53,22 @@ class AjustarInventarioRequest extends FormRequest
     {
         return [
             'producto_id.required' => 'Selecciona el producto del movimiento.',
+            'producto_id.integer' => 'Selecciona un producto válido.',
+            'producto_id.exists' => 'El producto seleccionado no existe.',
             'almacen_id.required' => 'Selecciona el almacén donde se registrará el movimiento.',
+            'almacen_id.integer' => 'Selecciona un almacén válido.',
+            'almacen_id.exists' => 'El almacén seleccionado no existe.',
+            'variante_id.integer' => 'Selecciona una variante válida.',
+            'variante_id.exists' => 'La variante seleccionada no existe.',
+            'tipo_movimiento.required' => 'Selecciona el tipo de movimiento.',
+            'tipo_movimiento.in' => 'Selecciona un tipo de movimiento válido.',
+            'cantidad.required' => 'Ingresa la cantidad del movimiento.',
+            'cantidad.integer' => 'La cantidad debe ser un número entero.',
+            'cantidad.min' => 'La cantidad no puede ser menor que el mínimo permitido.',
             'cantidad.max' => 'La cantidad supera el máximo de existencias permitido.',
+            'notas.required' => 'Ingresa el motivo u observación.',
+            'notas.string' => 'Ingresa un motivo u observación válido.',
+            'notas.max' => 'El motivo u observación no puede superar los 500 caracteres.',
         ];
     }
 }
