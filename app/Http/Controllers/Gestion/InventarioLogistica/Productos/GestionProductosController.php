@@ -581,9 +581,9 @@ class GestionProductosController extends Controller
                 $validator = Validator::make($row, [
                     'marca' => ['required', 'string', 'max:80'],
                     'nombre' => ['required', 'string', 'max:160'],
-                    'categoria_id' => ['required', 'integer', Rule::exists('categorias', 'id')->where('empresa_id', $alcance['empresa_id'])->where('activo', true)],
-                    'precio' => ['required', ...GuardarProductoRequest::REGLAS_PRECIO],
-                    'precio_original' => ['nullable', ...GuardarProductoRequest::REGLAS_PRECIO],
+                    'categoria_id' => ['required', 'integer', Rule::exists('categorias', 'id')->where('empresa_id', $alcance['empresa_id'])],
+                    'precio' => ['required', 'numeric', 'min:0'],
+                    'precio_original' => ['nullable', 'numeric', 'min:0'],
                     'descuento' => ['nullable', 'string', 'max:20'],
                     'precio_oferta' => ['nullable', ...GuardarProductoRequest::REGLAS_PRECIO, 'lte:precio'],
                     'url_imagen' => ['nullable', 'string', 'max:255'],

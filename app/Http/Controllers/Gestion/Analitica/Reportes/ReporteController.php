@@ -49,41 +49,7 @@ class ReporteController extends Controller
      */
     public function index(FiltroReporteRequest $request, ServicioAutorizacion $authorization): View
     {
-        $user = $request->user();
-        $permission = 'gestion.reportes.consultar';
-        $companyWide = $authorization->allowsGlobal($user, $permission);
-        $sites = $companyWide ? [] : $authorization->authorizedSiteIds($user, $permission);
-        $companies = $companyWide
-            ? [$authorization->activeCompanyId()]
-            : DB::table('sedes')->whereIn('id', $sites)->distinct()->pluck('empresa_id')->all();
-        $orders = $authorization->scopeRecordsFor(Pedido::query(), $user, $permission);
-        $movements = $authorization->scopeRecordsFor(MovimientoInventario::query(), $user, $permission);
-        $products = Producto::query()->whereIn('productos.empresa_id', $companies);
-        $categories = Categoria::query()->whereIn('empresa_id', $companies)->where('activo', true);
-        $campaigns = Campania::query()->whereIn('empresa_id', $companies);
-        $customers = Cliente::query()->whereIn('empresa_id', $companies);
-        $stockColumn = 'productos.existencias';
-
-        if (! $companyWide) {
-            $balances = DB::table('existencias_almacen')
-                ->select('producto_id', 'empresa_id')
-                ->selectRaw('SUM(cantidad_fisica) AS cantidad')
-                ->whereIn('sede_id', $sites)
-                ->whereIn('empresa_id', $companies)
-                ->groupBy('producto_id', 'empresa_id');
-            $products->leftJoinSub($balances, 'stock_reporte', static function ($join): void {
-                $join->on('stock_reporte.producto_id', '=', 'productos.id')
-                    ->on('stock_reporte.empresa_id', '=', 'productos.empresa_id');
-            });
-            $stockColumn = 'COALESCE(stock_reporte.cantidad, 0)';
-
-            $customers->where(static function (Builder $query) use ($orders): void {
-                $query->whereIn('clientes.id', (clone $orders)->select('pedidos.cliente_id'))
-                    ->orWhereIn('clientes.usuario_id', (clone $orders)->select('pedidos.usuario_id'));
-            });
-        }
-
-        $stockMinimum = $this->stockMinimumFor($user);
+        $stockMinimum = $this->stockMinimumFor($request->user());
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $filters = $this->filtrosReporte($request->validated());
         // Guarda en $period el resultado necesario para continuar esta operacion.
