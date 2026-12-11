@@ -32,6 +32,31 @@ const cargarModulosDeVista = async () => {
 // Funcion: inicializarVistasPublicas concentra una tarea reutilizable del modulo.
 const inicializarVistasPublicas = () => {
     cargarModulosDeVista();
+
+    const ofertas = document.querySelector('[data-home-offers]');
+    if (!ofertas || typeof ofertas.showModal !== 'function') return;
+
+    const clave = 'cell-ofertas-inicio-v1';
+    const hoy = new Date().toDateString();
+    try {
+        if (localStorage.getItem(clave) === hoy) return;
+    } catch {
+        // El modal sigue disponible si el navegador bloquea el almacenamiento.
+    }
+
+    window.setTimeout(() => {
+        if (!ofertas.isConnected || ofertas.open) return;
+        ofertas.showModal();
+        try {
+            localStorage.setItem(clave, hoy);
+        } catch {
+            // El cierre sigue funcionando sin almacenamiento local.
+        }
+    }, 700);
+
+    ofertas.addEventListener('click', (evento) => {
+        if (evento.target === ofertas) ofertas.close();
+    });
 };
 
 // Condicional: evalua "document.readyState === 'loading'" para decidir si ejecuta el bloque siguiente.
