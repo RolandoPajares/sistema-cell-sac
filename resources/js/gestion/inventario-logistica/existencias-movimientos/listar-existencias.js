@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const productId = productSelect.value;
         productInput.value = productId;
         movementForm.action = productId ? `${movementBaseUrl}/${encodeURIComponent(productId)}` : `${movementBaseUrl}/0`;
-        saveButton.disabled = productId === '' || warehouseSelect.value === '' || movementForm.dataset.hayProductos !== '1' || movementForm.dataset.hayAlmacenes !== '1';
+        saveButton.disabled = movementForm.dataset.hayProductos !== '1' || movementForm.dataset.hayAlmacenes !== '1';
     };
 
     // Funcion: updateAvailableVariants concentra una tarea reutilizable del modulo.
@@ -80,6 +80,47 @@ document.addEventListener('DOMContentLoaded', () => {
     updateMovementUrl();
     updateAvailableVariants();
     updateQuantityLabel();
+
+    const notesInput = movementForm.querySelector('[name="notas"]');
+    const fields = [
+        [productSelect, 'producto_id', 'Selecciona un producto.'],
+        [warehouseSelect, 'almacen_id', 'Selecciona un almacén.'],
+        [variantSelect, 'variante_id', 'Selecciona una variante.'],
+        [typeSelect, 'tipo_movimiento', 'Selecciona el tipo de movimiento.'],
+        [quantityInput, 'cantidad', 'Ingresa la cantidad del movimiento.'],
+        [notesInput, 'notas', 'Ingresa el motivo u observación.'],
+    ];
+    const mostrarError = (control, nombre, mensaje) => {
+        const salida = movementForm.querySelector(`[data-inventory-field-error="${nombre}"]`);
+        salida.textContent = mensaje;
+        salida.hidden = mensaje === '';
+        control.setAttribute('aria-invalid', mensaje ? 'true' : 'false');
+    };
+
+    movementForm.noValidate = true;
+    fields.forEach(([control, nombre]) => {
+        control.addEventListener('input', () => mostrarError(control, nombre, ''));
+        control.addEventListener('change', () => mostrarError(control, nombre, ''));
+    });
+    movementForm.addEventListener('submit', (event) => {
+        updateMovementUrl();
+        let primerError = null;
+        fields.forEach(([control, nombre, requerido]) => {
+            let mensaje = control.required && !String(control.value).trim() ? requerido : '';
+            if (!mensaje && control === quantityInput && control.value !== '') {
+                const cantidad = Number(control.value);
+                if (!Number.isInteger(cantidad) || cantidad < Number(control.min) || cantidad > Number(control.max)) {
+                    mensaje = `Ingresa una cantidad entera entre ${control.min} y ${control.max}.`;
+                }
+            }
+            mostrarError(control, nombre, mensaje);
+            if (mensaje && !primerError) primerError = control;
+        });
+        if (primerError) {
+            event.preventDefault();
+            primerError.focus();
+        }
+    });
 
     // Evento: escucha el evento change y ejecuta la funcion asociada cuando ocurre.
     page.querySelector('[data-inventory-per-page]')?.addEventListener('change', (event) => event.currentTarget.form.submit());
@@ -172,7 +213,20 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Condicional: evalua "page.dataset.hasErrors === '1'" para decidir si ejecuta el bloque siguiente.
-    if (page.dataset.hasErrors === '1') {
-        dialog.showModal();
+    if (page.dataset.hasErrors === '1' && movementForm.dataset.formError === '1') {
+        const popup = document.querySelector('[data-popup]');
+        if (!popup || !document.querySelector('[data-popup-flash]')) {
+            dialog.showModal();
+        } else {
+            let popupMostrado = !popup.hidden;
+            const observarCierre = new MutationObserver(() => {
+                if (!popup.hidden) popupMostrado = true;
+                else if (popupMostrado) {
+                    observarCierre.disconnect();
+                    dialog.showModal();
+                }
+            });
+            observarCierre.observe(popup, { attributes: true, attributeFilter: ['hidden'] });
+        }
     }
 });

@@ -5,6 +5,7 @@
     @csrf
 {{-- metodo HTTP que permite simular PUT, PATCH o DELETE desde el formulario. --}}
     @method('PUT')
+    @php($tipoProveedor = old('tipo_persona', preg_match('/^[0-9]{8}$/', (string) $supplier->ruc) ? 'natural' : 'juridica'))
 
     {{-- Encabezado y contexto del formulario de edición. --}}
     <header class="proveedores-form-heading">
@@ -15,12 +16,12 @@
     {{-- Identificación legal y comercial previamente registrada. --}}
     <fieldset class="proveedores-form-section">
         <legend>1. Identificación</legend>
-        <label class="proveedores-form-field proveedores-form-field--full"><span>Tipo de persona</span><select name="tipo_persona" data-provider-person-type><option value="natural">Persona natural</option><option value="juridica" selected>Persona jurídica</option></select></label>
+        <label class="proveedores-form-field proveedores-form-field--full"><span>Tipo de persona</span><select name="tipo_persona" data-provider-person-type><option value="natural" @selected($tipoProveedor === 'natural')>Persona natural</option><option value="juridica" @selected($tipoProveedor === 'juridica')>Persona jurídica</option></select></label>
         <div class="proveedores-form-grid">
-            <label class="proveedores-form-field"><span data-provider-document-type-label>Tipo de documento</span><select name="tipo_documento" data-provider-document-type><option value="ruc" selected>RUC</option><option value="dni">DNI</option></select></label>
+            <label class="proveedores-form-field"><span>Tipo de documento</span><select name="tipo_documento" data-provider-document-type><option value="ruc" @selected(old('tipo_documento', $tipoProveedor === 'juridica' ? 'ruc' : 'dni') === 'ruc')>RUC</option><option value="dni" @selected(old('tipo_documento', $tipoProveedor === 'juridica' ? 'ruc' : 'dni') === 'dni')>DNI</option></select></label>
             <label class="proveedores-form-field"><span data-provider-document-label>Número de documento <b>*</b></span><input name="ruc" required maxlength="20" placeholder="Ingresar documento" value="{{ old('ruc', $supplier->ruc) }}" data-provider-document-input></label>
         </div>
-        <label class="proveedores-form-field proveedores-form-field--full"><span data-provider-name-label>Razón social <b>*</b></span><input name="nombre" required maxlength="160" placeholder="Razón social del proveedor" value="{{ old('nombre', $supplier->nombre) }}" data-provider-name-input></label>
+        <label class="proveedores-form-field proveedores-form-field--full"><span data-provider-name-label>{{ $tipoProveedor === 'natural' ? 'Nombre completo' : 'Razón social' }} <b>*</b></span><input name="nombre" required maxlength="160" placeholder="{{ $tipoProveedor === 'natural' ? 'Nombre completo del proveedor' : 'Razón social del proveedor' }}" value="{{ old('nombre', $supplier->nombre) }}" data-provider-name-input></label>
         <label class="proveedores-form-field proveedores-form-field--full"><span>Nombre comercial <small>(opcional)</small></span><input name="nombre_comercial" maxlength="160" placeholder="Nombre comercial" value="{{ old('nombre_comercial') }}"></label>
     </fieldset>
 

@@ -16,4 +16,6 @@ import '../modulos/gestion/modulos-pendientes.js';
 import './analitica/index.js';
 import './analitica/analisis-auditoria/analisis-auditoria.js';
 import './ecommerce-marketing/campanas.js';
+import './inventario-logistica/validacion-formularios.js';
+import './inventario-logistica/validacion-formularios.js';
 

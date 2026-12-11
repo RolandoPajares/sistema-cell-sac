@@ -165,7 +165,7 @@
 </dialog>
 @endforeach
 
-<dialog class="categorias-dialog" id="nueva-categoria" aria-labelledby="categoria-crear-titulo">
+<dialog class="categorias-dialog" id="nueva-categoria" aria-labelledby="categoria-crear-titulo" data-create-category-error="{{ $errors->any() && old('_category_form') === 'create' ? '1' : '0' }}">
     <div class="categorias-dialog-card">
         <header class="categorias-dialog-header">
             <div><span class="categorias-eyebrow">Catálogo</span>
