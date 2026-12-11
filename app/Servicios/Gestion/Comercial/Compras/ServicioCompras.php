@@ -128,12 +128,11 @@ class ServicioCompras
                 $costo = $this->centimos((string) $item['costo_unitario']);
                 // Guarda en $descuento el resultado necesario para continuar la operacion.
                 $descuento = $this->centimos(number_format((float) ($item['descuento'] ?? 0), 2, '.', ''));
-                // Guarda en $impuesto el resultado necesario para continuar la operacion.
-                $impuesto = $this->centimos(number_format((float) ($item['impuesto'] ?? 0), 2, '.', ''));
-                // Guarda en $importe el resultado necesario para continuar la operacion.
-                $importe = ($costo * $cantidad) - $descuento + $impuesto;
+                // El costo ingresado ya incluye IGV; se desglosa sobre el importe tras el descuento.
+                $importe = ($costo * $cantidad) - $descuento;
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
                 abort_if($importe < 0, 422, 'El descuento no puede superar el importe de la línea.');
+                $impuesto = intdiv($importe * 18 + 59, 118);
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
                 abort_if($importe > self::MAX_CENTIMOS - $total, 422, 'La compra supera el importe permitido.');
                 $total += $importe;
@@ -261,12 +260,11 @@ class ServicioCompras
                 $costo = $this->centimos((string) $item['costo_unitario']);
                 // Guarda en $descuento el resultado necesario para continuar la operacion.
                 $descuento = $this->centimos(number_format((float) ($item['descuento'] ?? 0), 2, '.', ''));
-                // Guarda en $impuesto el resultado necesario para continuar la operacion.
-                $impuesto = $this->centimos(number_format((float) ($item['impuesto'] ?? 0), 2, '.', ''));
-                // Guarda en $importe el resultado necesario para continuar la operacion.
-                $importe = ($costo * $cantidad) - $descuento + $impuesto;
+                // El costo ingresado ya incluye IGV; se desglosa sobre el importe tras el descuento.
+                $importe = ($costo * $cantidad) - $descuento;
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
                 abort_if($importe < 0, 422, 'El descuento no puede superar el importe de la línea.');
+                $impuesto = intdiv($importe * 18 + 59, 118);
                 // Detiene la operacion cuando la condicion de seguridad o negocio no se cumple.
                 abort_if($importe > self::MAX_CENTIMOS - $total, 422, 'La compra supera el importe permitido.');
                 $total += $importe;

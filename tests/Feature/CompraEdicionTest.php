@@ -12,6 +12,33 @@ use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\SpanishAccessFixture;
 
+it('desglosa el IGV incluido al registrar sin aumentar el costo ingresado', function (): void {
+    $actor = SpanishAccessFixture::user('administrador');
+    $scope = SpanishAccessFixture::organization();
+    $supplier = Proveedor::create(['nombre' => 'Proveedor con IGV incluido', 'ruc' => 'RUC-IGV-001', 'correo' => 'igv@example.test', 'activo' => true, 'creado_en' => now(), 'empresa_id' => $scope['empresa_id']]);
+    $category = Categoria::factory()->create(['empresa_id' => $scope['empresa_id']]);
+    $product = Producto::factory()->create(['empresa_id' => $scope['empresa_id'], 'categoria_id' => $category->id]);
+
+    $purchase = app(ServicioCompras::class)->registrar([
+        'proveedor_id' => $supplier->id,
+        'fecha_compra' => '2026-11-05',
+        'items' => [[
+            'producto_id' => $product->id,
+            'cantidad' => 1,
+            'costo_unitario' => '118.00',
+            'descuento' => '0.00',
+            'impuesto' => '999.00',
+        ]],
+    ], $actor, str_repeat('d', 64), null);
+
+    expect((float) $purchase->total)->toBe(118.0);
+    $this->assertDatabaseHas('detalles_compras', [
+        'compra_id' => $purchase->id,
+        'impuesto' => 18.0,
+        'total_linea' => 118.0,
+    ]);
+});
+
 it('actualiza una compra pendiente sin duplicar su encabezado ni sus detalles', function (): void {
     $actor = SpanishAccessFixture::user('administrador');
     $scope = SpanishAccessFixture::organization();
@@ -48,8 +75,9 @@ it('actualiza una compra pendiente sin duplicar su encabezado ni sus detalles', 
 
     expect(Compra::query()->count())->toBe(1)
         ->and($purchase->fresh()->fecha_compra->toDateString())->toBe('2026-11-05')
-        ->and((float) $purchase->fresh()->total)->toBe(29.0);
+        ->and((float) $purchase->fresh()->total)->toBe(28.0);
     $this->assertDatabaseHas('detalles_compras', ['compra_id' => $purchase->id, 'producto_id' => $secondProduct->id, 'cantidad' => 2]);
+    $this->assertDatabaseHas('detalles_compras', ['compra_id' => $purchase->id, 'impuesto' => 4.27, 'total_linea' => 28.0]);
     $this->assertDatabaseMissing('detalles_compras', ['compra_id' => $purchase->id, 'producto_id' => $firstProduct->id]);
     $this->assertDatabaseHas('registros_auditoria', ['accion' => 'compra.actualizada', 'entidad' => 'compras', 'entidad_id' => $purchase->id]);
 });

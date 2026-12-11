@@ -1,13 +1,3 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Editar compra</title>
-</head>
-<body>
-    
 {{-- formulario que recopila datos y los envia a la ruta indicada. --}}
     <form method="post" action="{{ route('management.purchases.update', $purchase) }}" class="form-card compras-form" data-purchase-form>
 {{-- proteccion CSRF que valida el origen del formulario. --}}
@@ -50,7 +40,7 @@
             </div>
         </section>
 
-        {{-- Detalle: permite actualizar productos, cantidades, costos, descuentos e impuestos. --}}
+        {{-- Detalle: permite actualizar productos, cantidades, costos y descuentos. El IGV se calcula internamente. --}}
         <section class="compras-form-section">
             <div class="compras-form-section-heading"><h3>2. Detalle de productos</h3><button class="compras-secondary-button" type="button" data-purchase-add><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar producto</button></div>
             <div class="compras-items" data-purchase-items>
@@ -89,9 +79,6 @@
                             <label>Descuento
                                 <input type="number" name="items[{{ $index }}][descuento]" value="{{ old("items.$index.descuento", $detail->descuento ?? 0) }}" min="0" step="0.01" data-purchase-discount>
                             </label>
-                            <label>Impuesto
-                                <input type="number" name="items[{{ $index }}][impuesto]" value="{{ old("items.$index.impuesto", $detail->impuesto ?? 0) }}" min="0" step="0.01" data-purchase-tax>
-                            </label>
                         </div>
                         <p class="compras-item-total">Total de línea: <strong data-purchase-line-total>S/ 0.00</strong></p>
                     </article>
@@ -104,7 +91,7 @@
             <h3>3. Resumen de la compra</h3>
             <p>Subtotal <strong data-purchase-subtotal>S/ 0.00</strong></p>
             <p>Descuentos <strong data-purchase-discounts>S/ 0.00</strong></p>
-            <p>Impuestos <strong data-purchase-taxes>S/ 0.00</strong></p>
+            <p>IGV incluido (18 %) <strong data-purchase-taxes>S/ 0.00</strong></p>
             <p class="compras-form-total">Total <strong data-purchase-total>S/ 0.00</strong></p>
         </section>
 
@@ -121,11 +108,8 @@
                     <label>Cantidad<input type="number" name="items[__INDEX__][cantidad]" value="1" min="1" max="1000" required data-purchase-quantity></label>
                     <label>Costo unitario<input type="number" name="items[__INDEX__][costo_unitario]" min="0" step="0.01" required data-purchase-cost></label>
                     <label>Descuento<input type="number" name="items[__INDEX__][descuento]" value="0" min="0" step="0.01" data-purchase-discount></label>
-                    <label>Impuesto<input type="number" name="items[__INDEX__][impuesto]" value="0" min="0" step="0.01" data-purchase-tax></label>
                 </div>
                 <p class="compras-item-total">Total de línea: <strong data-purchase-line-total>S/ 0.00</strong></p>
             </article>
         </template>
     </form>
-</body>
-</html>

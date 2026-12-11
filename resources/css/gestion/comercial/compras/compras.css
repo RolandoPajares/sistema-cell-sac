@@ -325,18 +325,36 @@
 .compras-status--muted,
 .compras-reception--muted { color: #62718a; background: #edf1f6; }
 
+.compras-actions-cell { width: 164px; }
+.compras-row-actions { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.compras-row-actions form { display: inline-flex; margin: 0; }
+.compras-row-action,
+.compras-row-details > summary {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    place-items: center;
+    border: 1px solid #bfdbff;
+    border-radius: 8px;
+    color: #0874ed;
+    background: #fff;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+.compras-row-action:hover,
+.compras-row-details > summary:hover { border-color: #89c0ff; background: #edf6ff; }
+.compras-row-action:focus-visible,
+.compras-row-details > summary:focus-visible { outline: 2px solid #0874ed; outline-offset: 2px; }
+.compras-row-action--success { border-color: #b8e8d0; color: #078452; background: #f4fcf8; }
+.compras-row-action--success:hover { border-color: #7fd6aa; background: #e4f7ec; }
+.compras-row-action--danger { border-color: #f2c9cf; color: #bf3543; background: #fff7f8; }
+.compras-row-action--danger:hover { border-color: #e9a5af; background: #ffeaec; }
+
 .compras-row-details { position: relative; }
 
 .compras-row-details summary {
-    display: grid;
-    width: 28px;
-    height: 28px;
-    place-items: center;
-    border: 1px solid #bfdbff;
-    border-radius: 7px;
-    color: #0874ed;
-    background: #fff;
-    cursor: pointer;
     list-style: none;
 }
 
