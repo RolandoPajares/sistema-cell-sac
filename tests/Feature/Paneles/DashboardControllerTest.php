@@ -4,7 +4,9 @@ use App\Models\Catalogo\Categoria;
 use App\Models\Catalogo\Producto;
 use App\Models\User;
 use Database\Seeders\RbacInicialSeeder;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\SpanishAccessFixture;
 
 it('renders the authorized sections of each operational dashboard', function (string $role, string $title, array $expected, array $forbidden): void {
@@ -30,7 +32,7 @@ it('renders the authorized sections of each operational dashboard', function (st
         });
 })->with([
     ['marketing', 'Resumen de marketing', ['Campañas', 'Cupones'], ['Compras', 'Ventas']],
-    ['compras_logistica', 'Resumen de compras e inventario', ['Compras', 'Inventario por almacén', 'Movimientos de inventario', 'Transferencias', 'Proveedores'], ['Ventas', 'Cotizaciones']],
+    ['compras_logistica', 'Resumen de compras e inventario', ['Compras', 'Inventario por almacén', 'Movimientos de inventario', 'Proveedores'], ['Ventas', 'Cotizaciones']],
     ['ventas_mayoristas', 'Resumen comercial mayorista', ['Cotizaciones', 'Pedidos', 'Productos'], ['Compras', 'Campañas']],
     ['ventas_minoristas', 'Resumen comercial minorista', ['Ventas', 'Pedidos', 'Inventario por almacén'], ['Compras', 'Campañas']],
 ]);
@@ -107,6 +109,41 @@ it('counts only purchases from the assigned site on the logistics dashboard', fu
             $compras = collect($secciones)->firstWhere('title', 'Compras');
 
             return $compras['metrics'][0]['value'] === 1 && $compras['metrics'][1]['value'] === 1;
+        });
+});
+
+it('limits the transfer summary to the assigned site when transfers are installed', function (): void {
+    if (! Schema::hasTable('transferencias_existencias')) {
+        Schema::create('transferencias_existencias', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('empresa_id');
+            $table->unsignedBigInteger('sede_origen_id');
+            $table->unsignedBigInteger('sede_destino_id');
+            $table->string('codigo');
+            $table->string('estado');
+            $table->timestamp('creado_en')->nullable();
+        });
+    }
+
+    $user = SpanishAccessFixture::user('compras_logistica');
+    $scope = SpanishAccessFixture::organization();
+    $otherSiteId = DB::table('sedes')->insertGetId([
+        'empresa_id' => $scope['empresa_id'], 'codigo' => 'SEDE-B', 'nombre' => 'Sede B',
+        'activa' => true, 'creado_en' => now(), 'actualizado_en' => now(),
+    ]);
+    DB::table('transferencias_existencias')->insert([
+        ['empresa_id' => $scope['empresa_id'], 'sede_origen_id' => $scope['sede_id'], 'sede_destino_id' => $otherSiteId,
+            'codigo' => 'TRF-VISIBLE', 'estado' => 'en tránsito', 'creado_en' => now()],
+        ['empresa_id' => $scope['empresa_id'], 'sede_origen_id' => $otherSiteId, 'sede_destino_id' => $otherSiteId,
+            'codigo' => 'TRF-AJENA', 'estado' => 'solicitada', 'creado_en' => now()],
+    ]);
+
+    $this->actingAs($user)->get(route('dashboard'))->assertOk()
+        ->assertSee('TRF-VISIBLE')->assertDontSee('TRF-AJENA')
+        ->assertViewHas('secciones', function (array $secciones): bool {
+            $transferencias = collect($secciones)->firstWhere('title', 'Transferencias');
+
+            return $transferencias['metrics'][0]['value'] === 1;
         });
 });
 
