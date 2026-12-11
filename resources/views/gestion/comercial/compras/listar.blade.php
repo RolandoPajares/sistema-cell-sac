@@ -123,10 +123,10 @@
                         <td><strong>S/ {{ number_format((float) $purchase->total, 2) }}</strong></td>
                         <td><span class="compras-status compras-status--{{ $purchasePresentation[$purchase->id]['status_class'] }}"><i class="bi bi-circle-fill" aria-hidden="true"></i>{{ $purchase->estado }}</span></td>
                         <td><span class="compras-reception compras-reception--{{ $purchasePresentation[$purchase->id]['reception_class'] }}"><i class="bi bi-box-seam" aria-hidden="true"></i>{{ $purchasePresentation[$purchase->id]['reception_label'] }}</span></td>
-                        <td>
+                        <td class="compras-actions-cell"><div class="compras-row-actions" aria-label="Acciones de la orden {{ $purchase->id }}">
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
                             @if (in_array($purchase->id, $editables, true))
-                            <button class="compras-reception-open" type="button" data-admin-dialog-open="editar-compra-{{ $purchase->id }}"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</button>
+                            <button class="compras-row-action" type="button" data-admin-dialog-open="editar-compra-{{ $purchase->id }}" title="Editar orden" aria-label="Editar orden {{ $purchase->id }}"><i class="bi bi-pencil" aria-hidden="true"></i></button>
                             @endif
                             <details class="compras-row-details" id="detalle-compra-{{ $purchase->id }}">
                                 <summary aria-label="Ver detalle de orden {{ $purchase->id }}" title="Ver detalle"><i class="bi bi-eye" aria-hidden="true"></i></summary>
@@ -174,18 +174,18 @@
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
                             @if ($purchase->estado === 'Pendiente' && in_array($purchase->id, $aprobables))
 {{-- formulario que recopila datos y los envia a la ruta indicada. --}}
-                            <form method="post" action="{{ route('management.purchases.approve', $purchase) }}">@csrf <button class="compras-reception-open" type="submit">Aprobar</button></form>
+                            <form method="post" action="{{ route('management.purchases.approve', $purchase) }}">@csrf <button class="compras-row-action compras-row-action--success" type="submit" title="Aprobar orden" aria-label="Aprobar orden {{ $purchase->id }}"><i class="bi bi-check2" aria-hidden="true"></i></button></form>
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
-                            @if (in_array($purchase->id, $anulables, true))<form method="post" action="{{ route('management.purchases.cancel', $purchase) }}">@csrf <button class="compras-reception-open" type="submit" data-confirm="¿Anular esta compra pendiente? Se conservará la auditoría.">Anular</button></form>@endif
+                            @if (in_array($purchase->id, $anulables, true))<form method="post" action="{{ route('management.purchases.cancel', $purchase) }}">@csrf <button class="compras-row-action compras-row-action--danger" type="submit" title="Anular orden" aria-label="Anular orden {{ $purchase->id }}" data-confirm="¿Anular esta compra pendiente? Se conservará la auditoría."><i class="bi bi-x-circle" aria-hidden="true"></i></button></form>@endif
 {{-- alternativa del condicional cuando la condicion anterior no se cumple. --}}
                             @elseif ($purchase->estado === 'Aprobada' && in_array($purchase->id, $recibibles, true) && $purchase->details->contains(fn ($detail) => $detail->cantidad_pendiente > 0 && $detail->variante?->controla_serie))
-                            <button class="compras-reception-open" type="button" data-purchase-reception-open="{{ $purchase->id }}">Recibir</button>
+                            <button class="compras-row-action compras-row-action--success" type="button" data-purchase-reception-open="{{ $purchase->id }}" title="Registrar recepción" aria-label="Registrar recepción de orden {{ $purchase->id }}"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i></button>
 {{-- alternativa del condicional cuando la condicion anterior no se cumple. --}}
                             @elseif ($purchase->estado === 'Aprobada' && in_array($purchase->id, $recibibles, true))
 {{-- formulario que recopila datos y los envia a la ruta indicada. --}}
-                            <form method="post" action="{{ route('management.purchases.receive', $purchase) }}">@csrf <button class="compras-reception-open" type="submit" data-confirm="¿Confirmas la recepción completa de esta compra?">Recibir</button></form>
+                            <form method="post" action="{{ route('management.purchases.receive', $purchase) }}">@csrf <button class="compras-row-action compras-row-action--success" type="submit" title="Recibir orden" aria-label="Recibir orden {{ $purchase->id }}" data-confirm="¿Confirmas la recepción completa de esta compra?"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i></button></form>
                             @endif
-                        </td>
+                        </div></td>
                     </tr>
                     @empty
                     <tr>
@@ -305,7 +305,6 @@
                             <label>Cantidad <b>*</b><input type="number" min="1" value="1" data-purchase-picker-quantity></label>
                             <label>Costo unitario <b>*</b><input type="number" min="0" step="0.01" data-purchase-picker-cost></label>
                             <label>Descuento<input type="number" min="0" step="0.01" value="0" data-purchase-picker-discount></label>
-                            <label>Impuesto<input type="number" min="0" step="0.01" value="0" data-purchase-picker-tax></label>
                         </div>
                         <button type="button" class="compras-primary-button" data-purchase-product-add><i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar a la compra</button>
                     </section>

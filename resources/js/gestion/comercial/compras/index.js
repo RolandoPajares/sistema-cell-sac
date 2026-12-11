@@ -11,14 +11,13 @@
     document.querySelectorAll("[data-purchase-form]").forEach((form) => {
         const items = form.querySelector("[data-purchase-items]");
         const template = form.querySelector("[data-purchase-template]");
-        const currency = form.querySelector('[name="moneda"]')?.value || "PEN";
 
         // Funcion: amount concentra una tarea reutilizable del modulo.
         const amount = (selector, item) =>
             Number.parseFloat(item.querySelector(selector)?.value || "0") || 0;
         // Funcion: money concentra una tarea reutilizable del modulo.
         const money = (value) =>
-            `${currency === "USD" ? "$" : "S/"} ${value.toFixed(2)}`;
+            `${form.querySelector('[name="moneda"]')?.value === "USD" ? "$" : "S/"} ${value.toFixed(2)}`;
 
         const dialogoProducto = form
             .closest("dialog")
@@ -33,12 +32,16 @@
         // Funcion: filtrarVariantesDialogo concentra una tarea reutilizable del modulo.
         const filtrarVariantesDialogo = () => {
             const producto = selectorProducto?.value || "";
+            let hayVariantes = false;
             selectorVariante
                 ?.querySelectorAll("option[data-product-id]")
                 // Recorrido: usa forEach para procesar cada elemento y obtener o actualizar datos.
                 .forEach((option) => {
                     option.hidden = option.dataset.productId !== producto;
+                    option.disabled = option.hidden;
+                    if (!option.hidden) hayVariantes = true;
                 });
+            if (selectorVariante) selectorVariante.required = hayVariantes;
             // Condicional: evalua "selectorVariante?.selectedOptions[0]?.hidden" para decidir si ejecuta el bloque siguiente.
             if (selectorVariante?.selectedOptions[0]?.hidden) {
                 selectorVariante.value = "";
@@ -57,10 +60,7 @@
                 // Condicional: evalua "input.dataset.purchasePickerQuantity" para decidir si ejecuta el bloque siguiente.
                 if (input.dataset.purchasePickerQuantity) input.value = "1";
                 // Condicional: evalua "la expresion de control" para decidir si ejecuta el bloque siguiente.
-                if (
-                    input.dataset.purchasePickerDiscount ||
-                    input.dataset.purchasePickerTax
-                )
+                if (input.dataset.purchasePickerDiscount)
                     input.value = "0";
                 // Condicional: evalua "input.dataset.purchasePickerCost" para decidir si ejecuta el bloque siguiente.
                 if (input.dataset.purchasePickerCost) input.value = "";
@@ -79,19 +79,52 @@
             const costo =
                 dialogoProducto.querySelector("[data-purchase-picker-cost]")
                     ?.value || "";
-            // Condicional: evalua "!producto || !costo || Number(cantidad) <= 0" para decidir si ejecuta el bloque siguiente.
-            if (!producto || !costo || Number(cantidad) <= 0) {
-                selectorProducto?.focus();
+            const selectorCantidad = dialogoProducto.querySelector('[data-purchase-picker-quantity]');
+            const selectorCosto = dialogoProducto.querySelector('[data-purchase-picker-cost]');
+            const selectorDescuento = dialogoProducto.querySelector('[data-purchase-picker-discount]');
+            const filas = [...items.querySelectorAll('[data-purchase-item]')];
+            const errorEn = (control, mensaje) => {
+                if (!control) return;
+                let salida = control.nextElementSibling;
+                if (!salida?.matches('[data-purchase-picker-error]')) {
+                    salida = document.createElement('small');
+                    salida.className = 'tc-logistics-field-error';
+                    salida.dataset.purchasePickerError = '';
+                    control.insertAdjacentElement('afterend', salida);
+                }
+                salida.textContent = mensaje;
+                salida.hidden = !mensaje;
+                control.setAttribute('aria-invalid', mensaje ? 'true' : 'false');
+            };
+            const duplicado = filas.some((fila) => fila.querySelector('[data-purchase-product]')?.value === producto);
+            const errorProducto = !producto ? 'Selecciona un producto.' : duplicado ? 'Este producto ya está en la compra.' : '';
+            const errorVariante = selectorVariante?.required && !selectorVariante.value ? 'Selecciona la variante del producto.' : '';
+            const errorCantidad = !Number.isInteger(Number(cantidad)) || Number(cantidad) < 1 || Number(cantidad) > 1000 ? 'Ingresa una cantidad entera entre 1 y 1000.' : '';
+            const errorCosto = !/^\d{1,8}(?:\.\d{1,2})?$/.test(costo) || !selectorCosto.validity.valid ? 'Ingresa un costo unitario válido con hasta dos decimales.' : '';
+            const descuento = selectorDescuento?.value || '0';
+            const errorDescuento = !selectorDescuento?.validity.valid || !Number.isFinite(Number(descuento)) || Number(descuento) < 0 || Number(descuento) > Number(cantidad) * Number(costo) ? 'El descuento no puede superar el importe de la línea.' : '';
+            errorEn(selectorProducto, errorProducto);
+            errorEn(selectorVariante, errorVariante);
+            errorEn(selectorCantidad, errorCantidad);
+            errorEn(selectorCosto, errorCosto);
+            errorEn(selectorDescuento, errorDescuento);
+            if (errorProducto || errorVariante || errorCantidad || errorCosto || errorDescuento) {
+                (errorProducto ? selectorProducto : errorVariante ? selectorVariante : errorCantidad ? selectorCantidad : errorCosto ? selectorCosto : selectorDescuento)?.focus();
                 return;
             }
-            const index = items.querySelectorAll("[data-purchase-item]").length;
-            const wrapper = document.createElement("div");
-            wrapper.innerHTML = template.innerHTML
-                .replaceAll("__INDEX__", String(index))
-                .replaceAll("__INDEX_NUMBER__", String(index + 1));
-            const nuevaFila = wrapper.firstElementChild;
-            items.append(nuevaFila);
-            bindItem(nuevaFila);
+            const primeraVacia = filas.length === 1
+                && !filas[0].querySelector('[data-purchase-product]')?.value
+                && !filas[0].querySelector('[data-purchase-cost]')?.value;
+            let nuevaFila = filas[0];
+            if (!primeraVacia) {
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = template.innerHTML
+                    .replaceAll('__INDEX__', String(filas.length))
+                    .replaceAll('__INDEX_NUMBER__', String(filas.length + 1));
+                nuevaFila = wrapper.firstElementChild;
+                items.append(nuevaFila);
+                bindItem(nuevaFila);
+            }
             nuevaFila.querySelector("[data-purchase-product]").value = producto;
             nuevaFila.querySelector("[data-purchase-variant]").value =
                 selectorVariante?.value || "";
@@ -101,9 +134,6 @@
             nuevaFila.querySelector("[data-purchase-discount]").value =
                 dialogoProducto.querySelector("[data-purchase-picker-discount]")
                     ?.value || "0";
-            nuevaFila.querySelector("[data-purchase-tax]").value =
-                dialogoProducto.querySelector("[data-purchase-picker-tax]")
-                    ?.value || "0";
             filterVariants(nuevaFila);
             refresh();
             cerrarDialogoProducto();
@@ -111,9 +141,9 @@
 
         // Funcion: refresh concentra una tarea reutilizable del modulo.
         const refresh = () => {
-            let subtotal = 0;
-            let discounts = 0;
-            let taxes = 0;
+            let subtotalCents = 0;
+            let discountsCents = 0;
+            let taxesCents = 0;
             // Recorrido: usa forEach para procesar cada elemento y obtener o actualizar datos.
             [...items.querySelectorAll("[data-purchase-item]")].forEach(
                 (item, index) => {
@@ -123,24 +153,25 @@
                     const quantity = amount("[data-purchase-quantity]", item);
                     const cost = amount("[data-purchase-cost]", item);
                     const discount = amount("[data-purchase-discount]", item);
-                    const tax = amount("[data-purchase-tax]", item);
-                    const lineSubtotal = quantity * cost;
-                    subtotal += lineSubtotal;
-                    discounts += discount;
-                    taxes += tax;
+                    const lineSubtotalCents = quantity * Math.round(cost * 100);
+                    const discountCents = Math.round(discount * 100);
+                    const lineTotalCents = Math.max(0, lineSubtotalCents - discountCents);
+                    subtotalCents += lineSubtotalCents;
+                    discountsCents += discountCents;
+                    taxesCents += Math.round(lineTotalCents * 18 / 118);
                     item.querySelector(
                         "[data-purchase-line-total]",
-                    ).textContent = money(lineSubtotal - discount + tax);
+                    ).textContent = money(lineTotalCents / 100);
                 },
             );
             form.querySelector("[data-purchase-subtotal]").textContent =
-                money(subtotal);
+                money(subtotalCents / 100);
             form.querySelector("[data-purchase-discounts]").textContent =
-                money(discounts);
+                money(discountsCents / 100);
             form.querySelector("[data-purchase-taxes]").textContent =
-                money(taxes);
+                money(taxesCents / 100);
             form.querySelector("[data-purchase-total]").textContent = money(
-                subtotal - discounts + taxes,
+                (subtotalCents - discountsCents) / 100,
             );
         };
 
@@ -152,13 +183,17 @@
             const variants = item.querySelector("[data-purchase-variant]");
             // Condicional: evalua "!variants" para decidir si ejecuta el bloque siguiente.
             if (!variants) return;
+            let hayVariantes = false;
             // Recorrido: usa forEach para procesar cada elemento y obtener o actualizar datos.
             [...variants.options].forEach((option) => {
                 const belongsToProduct =
                     !option.dataset.productId ||
                     option.dataset.productId === product;
                 option.hidden = !belongsToProduct;
+                option.disabled = !belongsToProduct;
+                if (option.dataset.productId && belongsToProduct) hayVariantes = true;
             });
+            variants.required = hayVariantes;
             // Condicional: evalua "variants.selectedOptions[0]?.hidden" para decidir si ejecuta el bloque siguiente.
             if (variants.selectedOptions[0]?.hidden) variants.value = "";
         };
@@ -183,13 +218,16 @@
                 "click",
                 () => {
                     // Condicional: evalua "la expresion de control" para decidir si ejecuta el bloque siguiente.
-                    if (
-                        items.querySelectorAll("[data-purchase-item]").length >
-                        1
-                    ) {
+                    if (items.querySelectorAll('[data-purchase-item]').length > 1) {
                         item.remove();
-                        refresh();
+                    } else {
+                        item.querySelector('[data-purchase-product]').value = '';
+                        item.querySelector('[data-purchase-variant]').value = '';
+                        item.querySelector('[data-purchase-quantity]').value = '1';
+                        item.querySelector('[data-purchase-cost]').value = '';
+                        item.querySelector('[data-purchase-discount]').value = '0';
                     }
+                    refresh();
                 },
             );
             filterVariants(item);
@@ -286,3 +324,22 @@ document
                     selected?.name || "Ningún archivo seleccionado";
         });
     });
+
+const formularioCompraConError = document.querySelector('#nueva-compra [data-purchase-form-error="1"]');
+if (formularioCompraConError) {
+    const dialogoCompra = formularioCompraConError.closest('dialog');
+    const popup = document.querySelector('[data-popup]');
+    if (!popup || !document.querySelector('[data-popup-flash]')) {
+        dialogoCompra?.showModal();
+    } else {
+        let popupMostrado = !popup.hidden;
+        const observarCierre = new MutationObserver(() => {
+            if (!popup.hidden) popupMostrado = true;
+            else if (popupMostrado) {
+                observarCierre.disconnect();
+                dialogoCompra?.showModal();
+            }
+        });
+        observarCierre.observe(popup, { attributes: true, attributeFilter: ['hidden'] });
+    }
+}

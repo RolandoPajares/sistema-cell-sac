@@ -122,9 +122,8 @@ if (paginaProveedores) {
     };
 
     // Recorrido: usa forEach para procesar cada elemento y obtener o actualizar datos.
-    paginaProveedores.querySelectorAll('.proveedores-form').forEach((formulario) => {
+    document.querySelectorAll('.proveedores-dialog .proveedores-form').forEach((formulario) => {
         const tipoPersona = formulario.querySelector('[data-provider-person-type]');
-        // Condicional: evalua "formulario.closest('#nuevo-proveedor') && tipoPersona" para decidir si ejecuta el bloque siguiente.
         actualizarCamposIdentificacion(formulario);
         // Evento: escucha el evento change y ejecuta la funcion asociada cuando ocurre.
         tipoPersona?.addEventListener('change', () => {
