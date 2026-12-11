@@ -43,6 +43,7 @@ it('limita los reportes y el CSV a la sede autorizada y al periodo seleccionado'
             'finaliza_en' => now()->addDay(),
             'vistas' => 10,
             'clics' => 2,
+            'creado_en' => now(),
         ]);
     }
     DB::table('existencias_almacen')->insert([

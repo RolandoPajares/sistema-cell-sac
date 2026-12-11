@@ -7,22 +7,108 @@ use Database\Seeders\RbacInicialSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\SpanishAccessFixture;
 
-it('renders the role dashboard from the shared account entry point', function (string $role, string $view): void {
+it('renders the authorized sections of each operational dashboard', function (string $role, string $title, array $expected, array $forbidden): void {
     $user = SpanishAccessFixture::user($role);
 
     $this->actingAs($user)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertViewIs($view)
+        ->assertViewIs('paneles.dashboard-operativo')
+        ->assertSee($title)
+        ->assertDontSee('Unidades en carrito')
+        ->assertViewHas('secciones', function (array $secciones) use ($expected, $forbidden): bool {
+            $titles = collect($secciones)->pluck('title');
+
+            foreach ($expected as $name) {
+                expect($titles->all())->toContain($name);
+            }
+            foreach ($forbidden as $name) {
+                expect($titles->all())->not->toContain($name);
+            }
+
+            return true;
+        });
+})->with([
+    ['marketing', 'Resumen de marketing', ['Campañas', 'Cupones'], ['Compras', 'Ventas']],
+    ['compras_logistica', 'Resumen de compras e inventario', ['Compras', 'Inventario por almacén', 'Movimientos de inventario', 'Transferencias', 'Proveedores'], ['Ventas', 'Cotizaciones']],
+    ['ventas_mayoristas', 'Resumen comercial mayorista', ['Cotizaciones', 'Pedidos', 'Productos'], ['Compras', 'Campañas']],
+    ['ventas_minoristas', 'Resumen comercial minorista', ['Ventas', 'Pedidos', 'Inventario por almacén'], ['Compras', 'Campañas']],
+]);
+
+it('preserves the account dashboard for customer roles', function (string $role): void {
+    $user = SpanishAccessFixture::user($role);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewIs('paneles.dashboard')
         ->assertViewHas('dashboardKind', 'account');
 })->with([
-    ['marketing', 'paneles.dashboard'],
-    ['compras_logistica', 'paneles.dashboard'],
-    ['ventas_mayoristas', 'paneles.dashboard'],
-    ['ventas_minoristas', 'paneles.dashboard'],
-    ['cliente_mayorista', 'paneles.dashboard'],
-    ['cliente_minorista', 'paneles.dashboard'],
+    'cliente_mayorista',
+    'cliente_minorista',
 ]);
+
+it('changes operational sections when an existing permission is granted or revoked', function (): void {
+    $user = SpanishAccessFixture::user('compras_logistica');
+    $roleId = DB::table('roles')->where('codigo', 'compras_logistica')->value('id');
+    $permissionId = DB::table('permisos')->where('codigo', 'gestion.ventas.consultar')->value('id');
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewHas('secciones', fn (array $secciones): bool => ! collect($secciones)->contains('title', 'Ventas'));
+
+    DB::table('roles_permisos')->insertOrIgnore([
+        'rol_id' => $roleId, 'permiso_id' => $permissionId, 'alcance' => 'sede', 'creado_en' => now(),
+    ]);
+
+    $this->get(route('dashboard'))->assertOk()
+        ->assertViewHas('secciones', fn (array $secciones): bool => collect($secciones)->contains('title', 'Ventas'));
+
+    DB::table('roles_permisos')->where('rol_id', $roleId)->where('permiso_id', $permissionId)->delete();
+
+    $this->get(route('dashboard'))->assertOk()
+        ->assertViewHas('secciones', fn (array $secciones): bool => ! collect($secciones)->contains('title', 'Ventas'));
+});
+
+it('combines authorized sections when a user has two operational roles', function (): void {
+    $user = SpanishAccessFixture::user('compras_logistica');
+    SpanishAccessFixture::assign($user, 'marketing');
+
+    $this->actingAs($user)->get(route('dashboard'))->assertOk()
+        ->assertSee('Resumen de tu operación')
+        ->assertViewHas('secciones', function (array $secciones): bool {
+            $titles = collect($secciones)->pluck('title');
+
+            return $titles->contains('Compras') && $titles->contains('Campañas');
+        });
+});
+
+it('counts only purchases from the assigned site on the logistics dashboard', function (): void {
+    $user = SpanishAccessFixture::user('compras_logistica');
+    $scope = SpanishAccessFixture::organization();
+    $otherSiteId = DB::table('sedes')->insertGetId([
+        'empresa_id' => $scope['empresa_id'], 'codigo' => 'OTRA-SEDE', 'nombre' => 'Otra sede',
+        'activa' => true, 'creado_en' => now(), 'actualizado_en' => now(),
+    ]);
+    $supplierId = DB::table('proveedores')->insertGetId([
+        'empresa_id' => $scope['empresa_id'], 'nombre' => 'Proveedor de prueba', 'ruc' => '20111111111',
+        'correo' => 'proveedor-panel@example.test', 'activo' => true, 'creado_en' => now(),
+    ]);
+    foreach ([$scope['sede_id'], $otherSiteId] as $siteId) {
+        DB::table('compras')->insert([
+            'empresa_id' => $scope['empresa_id'], 'sede_id' => $siteId, 'proveedor_id' => $supplierId,
+            'total' => 100, 'estado' => 'Pendiente', 'fecha_compra' => now()->toDateString(),
+            'activo' => true, 'creado_en' => now(),
+        ]);
+    }
+
+    $this->actingAs($user)->get(route('dashboard'))->assertOk()
+        ->assertViewHas('secciones', function (array $secciones): bool {
+            $compras = collect($secciones)->firstWhere('title', 'Compras');
+
+            return $compras['metrics'][0]['value'] === 1 && $compras['metrics'][1]['value'] === 1;
+        });
+});
 
 it('renders the administrator dashboard through both existing admin entry points', function (): void {
     $user = SpanishAccessFixture::user('administrador');

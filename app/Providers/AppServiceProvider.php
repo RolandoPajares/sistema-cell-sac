@@ -131,7 +131,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.panel.principal', function ($view): void {
             $user = auth()->user();
             $menu = app(ServicioMenuDinamico::class)->paraUsuario($user);
-            $canManage = $user?->can('gestion.seguridad.consultar') ?? false;
+            $canManage = $user?->can('gestion.panel.consultar') ?? false;
             $panelUserInitials = mb_strtoupper(collect(preg_split('/\s+/', trim((string) ($user?->nombre ?? ''))) ?: [])
                 ->filter()
                 ->take(2)
