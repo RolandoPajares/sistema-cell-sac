@@ -42,7 +42,7 @@
                         <td>
                             <div class="tc-rbac-assignment-chips">@forelse($assignmentPresentation[$user->id]['activeGlobal'] as $role)<span class="tc-rbac-pill tc-rbac-pill--scope">{{ $role->nombre }} · Global</span>@empty @endforelse @forelse($assignmentPresentation[$user->id]['activeSite'] as $role)<span class="tc-rbac-pill tc-rbac-pill--scope">{{ $role->nombre }} · Por sede</span>@empty @endforelse @if($assignmentPresentation[$user->id]['activeGlobal']->isEmpty() && $assignmentPresentation[$user->id]['activeSite']->isEmpty())<span class="tc-rbac-muted">Sin roles vigentes</span>@endif</div>
                         </td>
-                        <td>{{ $assignmentPresentation[$user->id]['activeSite']->isNotEmpty() ? 'Sede autorizada' : 'Todas las sedes' }}</td>
+                        <td>{{ $assignmentPresentation[$user->id]['activeSite']->isNotEmpty() ? $assignmentPresentation[$user->id]['activeSite']->map(fn ($role) => $sites->firstWhere('id', $role->pivot->sede_id)?->nombre ?? 'Sede asignada')->unique()->join(', ') : 'Todas las sedes' }}</td>
                         <td><span class="tc-rbac-status tc-rbac-status--{{ $user->activo ? 'active' : 'inactive' }}"><i class="bi bi-circle-fill" aria-hidden="true"></i>{{ $user->activo ? 'Activo' : 'Inactivo' }}</span></td>
                         <td><button class="tc-rbac-action tc-rbac-action--primary" type="button" data-open-dialog="asignar-roles-{{ $user->id }}"><i class="bi bi-person-gear" aria-hidden="true"></i> Asignar roles</button></td>
                     </tr>
@@ -72,6 +72,14 @@
 {{-- formulario que recopila datos y los envia a la ruta indicada. --}}
         <form method="post" action="{{ route('management.user_assignments.sync', $user) }}" class="tc-rbac-dialog-body">@csrf @method('PUT')<p class="tc-rbac-info">Las casillas marcadas se conservarán. Las desmarcadas se revocarán y quedarán registradas en auditoría.</p>
             <div class="tc-rbac-choice-grid">@foreach($roles as $role)<label class="tc-rbac-choice"><input type="checkbox" name="roles[]" value="{{ $role->id }}" @checked(in_array($role->id, $role->alcance_permitido === 'sede' ? $assignmentPresentation[$user->id]['currentSite'] : $assignmentPresentation[$user->id]['currentGlobal'], true))><span><strong>{{ $role->nombre }}</strong><small>{{ ucfirst($role->alcance_permitido) }} · {{ $role->codigo }}</small></span></label>@endforeach</div>
+            <label>Sede para los roles por sede
+                <select name="sede_id">
+                    <option value="">Usar sede operativa actual</option>
+                    @foreach($sites as $site)
+                        <option value="{{ $site->id }}" @selected((int) $assignmentPresentation[$user->id]['currentSiteId'] === (int) $site->id)>{{ $site->nombre }}</option>
+                    @endforeach
+                </select>
+            </label>
             <footer><button type="button" class="tc-rbac-secondary" data-close-dialog>Cancelar</button><button class="tc-rbac-primary" type="submit"><i class="bi bi-save" aria-hidden="true"></i> Guardar asignación</button></footer>
         </form>
     </div>

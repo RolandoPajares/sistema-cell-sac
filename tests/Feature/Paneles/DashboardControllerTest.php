@@ -72,6 +72,18 @@ it('changes operational sections when an existing permission is granted or revok
         ->assertViewHas('secciones', fn (array $secciones): bool => ! collect($secciones)->contains('title', 'Ventas'));
 });
 
+it('places the operational dashboard link before the module groups', function (): void {
+    $user = SpanishAccessFixture::user('compras_logistica');
+    DB::table('roles_menus')->insertOrIgnore([
+        'rol_id' => DB::table('roles')->where('codigo', 'compras_logistica')->value('id'),
+        'menu_id' => DB::table('menus')->where('codigo', 'administrador.sidebar')->value('id'),
+        'creado_en' => now(),
+    ]);
+
+    $this->actingAs($user)->get(route('dashboard'))->assertOk()
+        ->assertSeeInOrder(['admin-menu-desplegable__dashboard', 'admin-menu-desplegable__group']);
+});
+
 it('combines authorized sections when a user has two operational roles', function (): void {
     $user = SpanishAccessFixture::user('compras_logistica');
     SpanishAccessFixture::assign($user, 'marketing');

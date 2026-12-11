@@ -41,7 +41,10 @@ final class AsignacionRolesController extends Controller
         // Prepara en $roles la consulta que obtiene o modifica los registros necesarios.
         $roles = $ready ? Rol::query()->where('activo', true)->orderBy('nombre')->get() : collect();
         // Prepara en $sites la consulta que obtiene o modifica los registros necesarios.
-        $sites = $ready ? Sede::query()->where('activa', true)->orderBy('nombre')->get() : collect();
+        $sites = $ready ? Sede::query()->where('activa', true)->orderBy('nombre')->get()
+            ->filter(fn (Sede $site): bool => $autorizacion->allowsRecord(
+                request()->user(), 'gestion.seguridad.asignar', (int) $site->empresa_id, (int) $site->id,
+            )) : collect();
 
         // Agrupa en $assignmentPresentation los datos que se utilizaran en la siguiente operacion.
         $assignmentPresentation = [];
@@ -54,6 +57,7 @@ final class AsignacionRolesController extends Controller
                 'activeSite' => $activeSite,
                 'currentGlobal' => $activeGlobal->pluck('id')->all(),
                 'currentSite' => $activeSite->pluck('id')->all(),
+                'currentSiteId' => $activeSite->first()?->pivot->sede_id,
             ];
         }
 
@@ -179,6 +183,7 @@ final class AsignacionRolesController extends Controller
         $validated = $request->validate([
             'roles' => ['sometimes', 'array'],
             'roles.*' => ['integer', 'distinct', Rule::exists('roles', 'id')->where('activo', true)],
+            'sede_id' => ['nullable', 'integer', Rule::exists('sedes', 'id')->where('activa', true)],
         ]);
         $selectedIds = collect($validated['roles'] ?? [])->map(static fn (mixed $id): int => (int) $id)->unique()->values();
         // Prepara en $selectedRoles la consulta que obtiene o modifica los registros necesarios.
@@ -191,7 +196,7 @@ final class AsignacionRolesController extends Controller
         }
 
         // Ejecuta la consulta o modificacion de base de datos indicada en la instruccion siguiente.
-        DB::transaction(function () use ($request, $user, $selectedRoles, $delegacion, $auditoria): void {
+        DB::transaction(function () use ($request, $user, $selectedRoles, $validated, $delegacion, $auditoria): void {
             User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
             // Guarda en $before el resultado necesario para continuar esta operacion.
             $before = $this->instantaneaAsignacion($user);
@@ -205,7 +210,7 @@ final class AsignacionRolesController extends Controller
                 // Detiene la solicitud si se cumple la validacion de seguridad indicada.
                 abort_unless(Schema::hasTable('usuarios_sedes_roles'), 503, 'La asignación por sede requiere la actualizacion SQL RBAC.');
                 // Obtiene en $siteId la informacion de la solicitud o del usuario actual.
-                $siteId = app(ServicioAutorizacion::class)->operationSite($request->user())['sede_id'];
+                $siteId = $validated['sede_id'] ?? app(ServicioAutorizacion::class)->operationSite($request->user())['sede_id'];
                 // Detiene la solicitud si se cumple la validacion de seguridad indicada.
                 abort_if($siteId === null, 422, 'No existe una sede interna autorizada para asignar roles de sede.');
                 // Prepara en $site la consulta que obtiene o modifica los registros necesarios.

@@ -80,3 +80,7 @@
     @endif
 </section>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('assets/panel-operativo-inicio.js') }}" defer></script>
+@endpush

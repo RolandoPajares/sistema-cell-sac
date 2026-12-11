@@ -177,6 +177,25 @@
         // Condicional: evalua "!permissionList" para decidir si ejecuta el bloque siguiente.
         if (!permissionList) return;
         permissionList.replaceChildren();
+        if (activeScreen?.dataset.permissionModule === 'reportes') {
+            const help = document.createElement('p');
+            help.className = 'tc-rbac-info';
+            help.textContent = 'Para abrir Reportes, el rol necesita Consultar - Reportes y Consultar - Reportes globales. Elige además cada sección y el tipo de exportación que podrá utilizar.';
+            permissionList.append(help);
+            const list = document.createElement('div');
+            list.className = 'tc-report-permission-grid';
+            inputs.forEach((input) => {
+                const option = createPermissionCheckbox(input);
+                option.classList.add('tc-report-permission-choice');
+                const name = document.createElement('span');
+                name.textContent = input.dataset.permissionLabel || formatAction(input.dataset.permissionAction);
+                option.append(name);
+                list.append(option);
+            });
+            permissionList.append(list);
+            updatePermissionSummary();
+            return;
+        }
 
         // Condicional: evalua "inputs.length === 0 && screenRecords.length === 0" para decidir si ejecuta el bloque siguiente.
         if (inputs.length === 0 && screenRecords.length === 0) {

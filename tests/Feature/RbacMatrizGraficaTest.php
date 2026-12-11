@@ -4,6 +4,33 @@ use App\Servicios\Compartidos\Seguridad\ServicioMenuDinamico;
 use Illuminate\Support\Facades\DB;
 use Tests\SpanishAccessFixture;
 
+it('configura los reportes por rol desde el modal de la matriz', function (): void {
+    $administrador = SpanishAccessFixture::user('administrador');
+    $logistica = SpanishAccessFixture::user('compras_logistica');
+    $roleId = DB::table('roles')->where('codigo', 'compras_logistica')->value('id');
+    $screen = DB::table('pantallas')->where('codigo', 'admin.reports')->first(['id', 'modulo_id']);
+    $salesPermissionId = DB::table('permisos')->where('codigo', 'gestion.reportes.ventas')->value('id');
+    $originalIds = DB::table('roles_permisos')->join('permisos', 'permisos.id', '=', 'roles_permisos.permiso_id')
+        ->where('roles_permisos.rol_id', $roleId)->where('permisos.pantalla_id', $screen->id)
+        ->pluck('permisos.id')->all();
+
+    $this->actingAs($administrador)->get(route('management.permissions_matrix', ['rol' => $roleId]))
+        ->assertOk()->assertSee('Ventas: importes y tendencias');
+    $this->actingAs($logistica)->get(route('management.reports', ['vista' => 'ventas']))->assertForbidden();
+
+    $this->actingAs($administrador)->put(route('management.roles_permissions.screen_permissions', ['role' => $roleId]), [
+        'modulo_id' => $screen->modulo_id, 'pantalla_id' => $screen->id,
+        'alcance' => 'sede', 'permisos' => [...$originalIds, $salesPermissionId],
+    ])->assertOk();
+    $this->actingAs($logistica)->get(route('management.reports', ['vista' => 'ventas']))->assertOk();
+
+    $this->actingAs($administrador)->put(route('management.roles_permissions.screen_permissions', ['role' => $roleId]), [
+        'modulo_id' => $screen->modulo_id, 'pantalla_id' => $screen->id,
+        'alcance' => 'sede', 'permisos' => $originalIds,
+    ])->assertOk();
+    $this->actingAs($logistica)->get(route('management.reports', ['vista' => 'ventas']))->assertForbidden();
+});
+
 it('muestra la matriz real con los siete roles, nueve secciones y acciones registradas', function (): void {
     $administrador = SpanishAccessFixture::user('administrador');
 

@@ -9,6 +9,7 @@ use App\Infraestructura\Persistencia\Pdo\PdoConexion;
 use App\Infraestructura\Persistencia\Pdo\PdoProductoDao;
 use App\Models\Marketing\Campania;
 use App\Models\User;
+use App\Servicios\Compartidos\Paneles\ServicioDashboardOperativo;
 use App\Servicios\Compartidos\Productos\AdaptadorAlcanceProductos;
 use App\Servicios\Compartidos\Productos\AdaptadorAuditoriaProductos;
 use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
@@ -147,6 +148,16 @@ class AppServiceProvider extends ServiceProvider
                     return $group;
                 })
                 ->all();
+
+            if (! $canManage && $user instanceof User && app(ServicioDashboardOperativo::class)->correspondeA($user)) {
+                [$panel, $otros] = collect($menu['grupos'])->partition(
+                    static fn (array $group): bool => ($group['direct'] ?? false)
+                        && collect($group['items'] ?? [])->contains(
+                            static fn (array $item): bool => ($item['route'] ?? null) === 'dashboard'
+                        )
+                );
+                $menu['grupos'] = $panel->concat($otros)->values()->all();
+            }
 
             // Clase del rol de cliente en el <body> (rol-cliente-minorista / rol-cliente-mayorista).
             // Con esta clase el CSS aplica la identidad visual de cada tipo de cliente.
