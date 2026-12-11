@@ -5,6 +5,7 @@ use App\Servicios\Compartidos\Seguridad\ServicioAutorizacion;
 use App\Servicios\Compartidos\Seguridad\ServicioMenuDinamico;
 use App\Servicios\Gestion\Administracion\Seguridad\ServicioDelegacion;
 use Database\Seeders\RbacInicialSeeder;
+use Database\Seeders\RbacReportesSeeder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -24,7 +25,7 @@ it('seeds the seven RBAC roles without inventing organization data', function ()
         ->and(DB::table('empresas')->count())->toBe(0)
         ->and(DB::table('sedes')->count())->toBe(0)
         ->and(DB::table('almacenes')->count())->toBe(0)
-        ->and(DB::table('permisos')->count())->toBe(180)
+        ->and(DB::table('permisos')->count())->toBe(180 + count(RbacReportesSeeder::PERMISOS))
         ->and(DB::table('pantallas')->whereIn('codigo', ['admin.payments', 'admin.cash_registers', 'admin.refunds'])
             ->where('habilitada', true)->count())->toBe(3)
         ->and(DB::table('pantallas')->where('codigo', 'admin.cash_registers')->value('ruta'))
@@ -333,6 +334,47 @@ it('builds role-specific menus from the database and enforces route permissions'
         ->patch(route('management.modules.update', $securityModuleId), ['habilitado' => false])
         ->assertUnprocessable();
     expect(DB::table('modulos')->where('codigo', 'seguridad')->value('habilitado'))->toBe(1);
+});
+
+it('keeps authorized logistics links inside dropdowns without duplicating direct links', function (): void {
+    $this->seed(RbacInicialSeeder::class);
+    $logistics = SpanishAccessFixture::user('compras_logistica');
+    $roleId = (int) DB::table('roles')->where('codigo', 'compras_logistica')->value('id');
+    $adminMenuId = (int) DB::table('menus')->where('codigo', 'administrador.sidebar')->value('id');
+
+    DB::table('roles_menus')->insert([
+        'rol_id' => $roleId,
+        'menu_id' => $adminMenuId,
+        'creado_en' => now(),
+    ]);
+
+    $groups = app(ServicioMenuDinamico::class)->paraUsuario($logistics)['grupos'];
+    $groupedRoutes = collect($groups)
+        ->reject(fn (array $group): bool => $group['direct'] ?? false)
+        ->flatMap(fn (array $group): array => $group['items'])
+        ->pluck('route')
+        ->filter()
+        ->all();
+    $directRoutes = collect($groups)
+        ->filter(fn (array $group): bool => $group['direct'] ?? false)
+        ->flatMap(fn (array $group): array => $group['items'])
+        ->pluck('route')
+        ->filter()
+        ->all();
+
+    expect($groupedRoutes)->toContain('management.purchases', 'management.suppliers', 'management.inventory')
+        ->and($directRoutes)->toContain('dashboard')
+        ->and(array_intersect($groupedRoutes, $directRoutes))->toBe([])
+        ->and(count($groupedRoutes))->toBe(count(array_unique($groupedRoutes)));
+
+    $supplierPermissionId = (int) DB::table('permisos')->where('codigo', 'pantalla.admin.suppliers.consultar')->value('id');
+    DB::table('roles_permisos')->where('rol_id', $roleId)->where('permiso_id', $supplierPermissionId)->delete();
+
+    $routesAfterRevocation = collect(app(ServicioMenuDinamico::class)->paraUsuario($logistics)['grupos'])
+        ->flatMap(fn (array $group): array => $group['items'])
+        ->pluck('route')
+        ->all();
+    expect($routesAfterRevocation)->not->toContain('management.suppliers');
 });
 
 it('updates menu role assignments using the Spanish pivot timestamp from the SQL schema', function (): void {

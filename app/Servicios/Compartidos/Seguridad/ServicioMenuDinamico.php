@@ -212,7 +212,49 @@ final class ServicioMenuDinamico
             }
         }
 
-        return array_values($merged);
+        // Si una ruta autorizada aparece en un desplegable, no la repitas como enlace directo.
+        // Conserva los enlaces directos que no tienen equivalente dentro de un grupo.
+        $groupedRoutes = [];
+        foreach ($merged as $group) {
+            if ($group['direct'] ?? false) {
+                continue;
+            }
+
+            foreach ($group['items'] as $item) {
+                if (is_string($item['route'] ?? null)) {
+                    $groupedRoutes[$item['route']] = true;
+                }
+            }
+        }
+
+        $visibleGroups = [];
+        $visibleRoutes = [];
+        foreach ($merged as $group) {
+            $items = [];
+            foreach ($group['items'] as $item) {
+                $route = $item['route'] ?? null;
+                if (is_string($route)) {
+                    if (($group['direct'] ?? false) && isset($groupedRoutes[$route])) {
+                        continue;
+                    }
+
+                    if (isset($visibleRoutes[$route])) {
+                        continue;
+                    }
+
+                    $visibleRoutes[$route] = true;
+                }
+
+                $items[] = $item;
+            }
+
+            if ($items !== []) {
+                $group['items'] = $items;
+                $visibleGroups[] = $group;
+            }
+        }
+
+        return $visibleGroups;
     }
 
     /** @param Collection<int,Collection<int,object>> $children

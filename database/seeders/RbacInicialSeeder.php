@@ -102,6 +102,8 @@ class RbacInicialSeeder extends Seeder
         }
 
         if ($diagnostico['ya_inicializado']) {
+            $this->call(RbacReportesSeeder::class);
+
             return;
         }
 
@@ -149,6 +151,7 @@ class RbacInicialSeeder extends Seeder
             $this->seedRolePermissions($roleIds, $permissionIds);
             $this->seedMenus($roleIds, $screenIds, $permissionIds);
         });
+        $this->call(RbacReportesSeeder::class);
     }
 
     /** @return array<string, int> */
@@ -602,9 +605,9 @@ class RbacInicialSeeder extends Seeder
         }
 
         $roleScreens = [
-            'compras_logistica' => ['account.dashboard', 'admin.inventory', 'admin.stock_movements', 'admin.suppliers', 'admin.purchases', 'admin.products'],
+            'compras_logistica' => ['account.dashboard', 'admin.inventory', 'admin.stock_movements', 'admin.suppliers', 'admin.purchases', 'admin.products', 'admin.reports'],
             'ventas_mayoristas' => ['account.dashboard', 'admin.public_catalog', 'account.quotations', 'admin.online_orders', 'admin.customers'],
-            'ventas_minoristas' => ['account.dashboard', 'admin.products', 'admin.categories', 'admin.inventory', 'admin.retail_sales', 'admin.online_orders', 'admin.customers'],
+            'ventas_minoristas' => ['account.dashboard', 'admin.products', 'admin.categories', 'admin.inventory', 'admin.retail_sales', 'admin.online_orders', 'admin.customers', 'admin.reports'],
             'marketing' => ['account.dashboard', 'admin.campaigns', 'admin.promotions', 'admin.segments', 'admin.reports'],
             'cliente_mayorista' => ['account.dashboard', 'admin.public_catalog', 'account.quotations', 'account.orders'],
             'cliente_minorista' => ['account.dashboard', 'admin.public_catalog', 'account.orders'],

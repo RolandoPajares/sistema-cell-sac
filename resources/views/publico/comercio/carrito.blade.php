@@ -45,7 +45,7 @@
                                         @endif
                                         <div class="cart-line-copy">
                                             <strong>{{ $line['product']->nombre }}</strong>
-                                            <span>{{ $line['product']->marca }} <i class="bi bi-dot" aria-hidden="true"></i> {{ $line['product']->category?->nombre ?: $line['product']->categoria }}</span>
+                                            <span>{{ $line['product']->marca }} <i class="bi bi-dot" aria-hidden="true"></i> {{ $line['product']->category?->nombre ?: 'Sin categoría' }}</span>
                                             @if($line['variant'])<small>Variante: {{ $line['variant']->nombre_color }}{{ $line['variant']->codigo_sku ? ' · SKU '.$line['variant']->codigo_sku : '' }}</small>@endif
                                             <em><i class="bi bi-check-circle-fill" aria-hidden="true"></i> En stock</em>
                                         </div>

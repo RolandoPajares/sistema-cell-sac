@@ -32,15 +32,7 @@
     <div class="categorias-kpi-grid">
         <article class="categorias-kpi categorias-kpi--blue">
             <span class="categorias-kpi-icon"><i class="bi bi-layers" aria-hidden="true"></i></span>
-            <div><small>Total de categorías</small><strong>{{ number_format($totalCategories) }}</strong><span>Activas en el sistema</span></div>
-        </article>
-        <article class="categorias-kpi categorias-kpi--green">
-            <span class="categorias-kpi-icon"><i class="bi bi-check-circle" aria-hidden="true"></i></span>
-            <div><small>Categorías activas</small><strong>{{ number_format($activeCategories) }}</strong><span>Disponibles para productos</span></div>
-        </article>
-        <article class="categorias-kpi categorias-kpi--purple">
-            <span class="categorias-kpi-icon"><i class="bi bi-eye-slash" aria-hidden="true"></i></span>
-            <div><small>Categorías inactivas</small><strong>{{ number_format($inactiveCategories) }}</strong><span>No visibles en catálogo</span></div>
+            <div><small>Categorías disponibles</small><strong>{{ number_format($activeCategories) }}</strong><span>Visibles para la gestión</span></div>
         </article>
         <article class="categorias-kpi categorias-kpi--violet">
             <span class="categorias-kpi-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
@@ -51,11 +43,6 @@
     {{-- formulario que recopila datos y los envia a la ruta indicada. --}}
     <form class="categorias-filters" method="get" action="{{ route('management.categories') }}">
         <label class="categorias-search"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Buscar categorías</span><input type="search" name="buscar" value="{{ $filters['buscar'] ?? '' }}" placeholder="Buscar categorías..."></label>
-        <label><span>Estado</span><select name="estado">
-                <option value="">Todos</option>
-                <option value="activa" @selected(($filters['estado'] ?? null)==='activa' )>Activas</option>
-                <option value="inactiva" @selected(($filters['estado'] ?? null)==='inactiva' )>Inactivas</option>
-            </select></label>
         <label><span>Ordenar por</span><select name="orden">
                 <option value="nombre_asc" @selected(($filters['orden'] ?? 'nombre_asc' )==='nombre_asc' )>Nombre (A-Z)</option>
                 <option value="nombre_desc" @selected(($filters['orden'] ?? '' )==='nombre_desc' )>Nombre (Z-A)</option>
@@ -104,14 +91,14 @@
                                 @csrf
                                 {{-- metodo HTTP que permite simular PUT, PATCH o DELETE desde el formulario. --}}
                                 @method('DELETE')
-                                <button class="categorias-icon-button categorias-icon-button--danger" type="submit" title="Desactivar categoría" aria-label="Desactivar {{ $category->nombre }}" data-confirm="¿Desactivar esta categoría?"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+                                <button class="categorias-icon-button categorias-icon-button--danger" type="submit" title="Eliminar categoría" aria-label="Eliminar {{ $category->nombre }}" data-confirm="¿Eliminar esta categoría? Se conservará desactivada en la base de datos y dejará de mostrarse en la interfaz."><i class="bi bi-trash3" aria-hidden="true"></i></button>
                             </form>
                             @endif
                         </td>
                     </tr>
                     @empty
                     {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}
-                    @if (!($filters['buscar'] || $filters['estado']))
+                    @if (! $filters['buscar'])
                     <tr>
                         <td class="categorias-empty" colspan="8"><i class="bi bi-inbox" aria-hidden="true"></i><strong>No hay categorías registradas.</strong><span>Registra la primera categoría para organizar tus productos.</span></td>
                     </tr>

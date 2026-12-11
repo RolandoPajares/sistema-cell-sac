@@ -177,7 +177,7 @@
                                     </div>
                                     <div class="checkout-order-item-info">
                                         <strong>{{ $line['product']->nombre }}</strong>
-                                        <small>{{ $line['product']->marca }} · {{ $line['product']->category?->nombre ?: $line['product']->categoria }}</small>
+                                        <small>{{ $line['product']->marca }} · {{ $line['product']->category?->nombre ?: 'Sin categoría' }}</small>
                                         <span>Cantidad: {{ $line['quantity'] }}</span>
                                     </div>
                                     <strong class="checkout-order-item-price">S/ {{ number_format($line['subtotal'], 2) }}</strong>

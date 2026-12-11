@@ -35,7 +35,7 @@ class FiltroCatalogoRequest extends FormRequest
         // Valida q, que contiene el texto escrito por el usuario, antes de ejecutar la consulta.
         return [
             'q' => ['sometimes', 'nullable', 'string', 'max:120'],
-            'categoria' => ['sometimes', 'nullable', 'integer', 'exists:categorias,id'],
+            'categoria' => ['sometimes', 'nullable', 'integer', Rule::exists('categorias', 'id')->where('activo', true)],
             'marca' => ['sometimes', 'nullable', 'array', 'max:20'],
             'marca.*' => ['string', 'max:80'],
             'min' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],

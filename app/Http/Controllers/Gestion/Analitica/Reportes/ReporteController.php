@@ -41,6 +41,16 @@ class ReporteController extends Controller
         'campanas' => ['label' => 'Campañas', 'icon' => 'bi-megaphone'],
     ];
 
+    private const PERMISOS_VISTA = [
+        'resumen' => ['resumen_completo', 'resumen_logistico', 'resumen_marketing'],
+        'ventas' => ['ventas'],
+        'pedidos' => ['pedidos_completo', 'pedidos_despacho'],
+        'productos' => ['productos_completo', 'productos_disponibilidad'],
+        'inventario' => ['inventario'],
+        'clientes' => ['clientes'],
+        'campanas' => ['campanas'],
+    ];
+
     /**
      * Obtiene y prepara la información solicitada para la operación.
      *
@@ -51,15 +61,39 @@ class ReporteController extends Controller
     {
         $user = $request->user();
         $permission = 'gestion.reportes.consultar';
+        $reportModes = [];
+        foreach (self::PERMISOS_VISTA as $view => $modes) {
+            foreach ($modes as $mode) {
+                if ($authorization->allows($user, 'gestion.reportes.'.$mode)) {
+                    $reportModes[$view] = $mode;
+                    break;
+                }
+            }
+        }
+        abort_if($reportModes === [], 403);
+        $reportTabs = array_intersect_key(self::PESTANAS, $reportModes);
+        $requestedView = $request->string('vista')->toString();
+        abort_if($requestedView !== '' && isset(self::PESTANAS[$requestedView]) && ! isset($reportTabs[$requestedView]), 403);
+        $activeReportView = isset($reportTabs[$requestedView]) ? $requestedView : array_key_first($reportTabs);
         $companyWide = $authorization->allowsGlobal($user, $permission);
-        $sites = $companyWide ? [] : $authorization->authorizedSiteIds($user, $permission);
+        $sites = $authorization->authorizedSiteIds($user, $permission);
+        foreach ($reportModes as $mode) {
+            $sectionPermission = 'gestion.reportes.'.$mode;
+            $sites = array_values(array_intersect($sites, $authorization->authorizedSiteIds($user, $sectionPermission)));
+            $companyWide = $companyWide && $authorization->allowsGlobal($user, $sectionPermission);
+        }
+        abort_if(! $companyWide && $sites === [], 403);
         $companies = $companyWide
             ? [$authorization->activeCompanyId()]
             : DB::table('sedes')->whereIn('id', $sites)->distinct()->pluck('empresa_id')->all();
         $orders = $authorization->scopeRecordsFor(Pedido::query(), $user, $permission);
         $movements = $authorization->scopeRecordsFor(MovimientoInventario::query(), $user, $permission);
+        if (! $companyWide) {
+            $orders->whereIn('pedidos.sede_id', $sites);
+            $movements->whereIn('movimientos_inventario.sede_id', $sites);
+        }
         $products = Producto::query()->whereIn('productos.empresa_id', $companies);
-        $categories = Categoria::query()->whereIn('empresa_id', $companies);
+        $categories = Categoria::query()->whereIn('empresa_id', $companies)->where('activo', true);
         $campaigns = Campania::query()->whereIn('empresa_id', $companies);
         $customers = Cliente::query()->whereIn('empresa_id', $companies);
         $stockColumn = 'productos.existencias';
@@ -159,6 +193,8 @@ class ReporteController extends Controller
             $customerReport,
             $request,
         );
+        $presentation['reportTabs'] = $reportTabs;
+        $presentation['activeReportView'] = $activeReportView;
         // Guarda en $latestOrders el resultado necesario para continuar esta operacion.
         $latestOrders = $this->pedidosRecientes($orders, $filters, $companies)->map(function (Pedido $order) use ($presentation): Pedido {
             // Guarda en $customer el resultado necesario para continuar esta operacion.
@@ -175,7 +211,13 @@ class ReporteController extends Controller
         return view('gestion.analitica.reportes.listar', [
             'filters' => $filters,
             'companyWide' => $companyWide,
-            'activeView' => $this->vistaActiva($request),
+            'activeView' => $activeReportView,
+            'reportModes' => $reportModes,
+            'canExportOrders' => $authorization->allows($user, 'gestion.reportes.exportar')
+                && $authorization->allows($user, 'gestion.reportes.exportar_pedidos'),
+            'dispatchRecent' => $this->aplicarFiltrosFecha((clone $orders), $filters)
+                ->withSum('details as unidades', 'cantidad')
+                ->latest('creado_en')->limit(8)->get(['id', 'estado', 'creado_en']),
             'periodLabel' => $this->etiquetaPeriodo($request, $period['from'], $period['to']),
             'sales' => (float) ($summary?->total_sales ?? 0),
             'orders' => (int) ($summary?->total_orders ?? 0),
@@ -354,12 +396,16 @@ class ReporteController extends Controller
         ServicioAutorizacion $authorization,
         string $format = 'csv',
     ): Response|StreamedResponse {
+        abort_unless($authorization->allows($request->user(), 'gestion.reportes.exportar_pedidos'), 403);
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
         abort_unless(in_array($format, ['csv', 'excel', 'pdf'], true), 422, 'Formato de exportación no permitido.');
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $filters = $this->filtrosReporte($request->validated());
         // Obtiene los datos validados de la solicitud antes de utilizarlos en esta operacion.
         $query = $authorization->scopeRecordsFor(Pedido::query(), $request->user(), 'gestion.reportes.exportar');
+        if (! $authorization->allowsGlobal($request->user(), 'gestion.reportes.exportar_pedidos')) {
+            $query->whereIn('pedidos.sede_id', $authorization->authorizedSiteIds($request->user(), 'gestion.reportes.exportar_pedidos'));
+        }
         $orders = $this->consultaVentas($query, $filters)
             ->select(['id', 'usuario_id', 'subtotal', 'descuento', 'total', 'estado', 'creado_en'])
             ->orderBy('creado_en')
@@ -510,7 +556,7 @@ class ReporteController extends Controller
         $colors = ['#2583f7', '#18b78d', '#139bc3', '#f35b3e', '#fb9a17', '#7b7cf6'];
         // Guarda en $rows el resultado necesario para continuar esta operacion.
         $rows = $details
-            ->groupBy(static fn (DetallePedido $detail): string => $detail->product?->category?->nombre ?? $detail->product?->categoria ?? 'Sin categoría')
+            ->groupBy(static fn (DetallePedido $detail): string => $detail->product?->category?->nombre ?? 'Sin categoría')
             ->map(function (Collection $categoryDetails, string $name) use ($total): array {
                 $revenue = (float) $categoryDetails->sum(static fn (DetallePedido $detail): float => (float) $detail->cantidad * (float) $detail->precio_unitario);
 

@@ -41,7 +41,10 @@ class CategoriaController extends Controller
         // Guarda en $filtros el resultado necesario para continuar esta operacion.
         $filtros = $this->filtros($request);
         // Guarda en $resumen el resultado necesario para continuar esta operacion.
-        $resumen = $this->resumenCategorias($alcance['empresa_id']);
+        $categoriasActivas = Categoria::query()
+            ->where('empresa_id', $alcance['empresa_id'])
+            ->where('activo', true)
+            ->count();
 
         // Guarda en $categories el resultado necesario para continuar esta operacion.
         $categories = $this->consultaCategorias($filtros, $alcance['empresa_id'])->paginate(7)->withQueryString();
@@ -50,11 +53,9 @@ class CategoriaController extends Controller
         return view('gestion.inventario-logistica.categorias.listar', [
             'categories' => $categories,
             'categoryIcons' => $categories->getCollection()->mapWithKeys(fn (Categoria $category): array => [$category->id => $presentacion->icono($category)])->all(),
-            'categoryQuery' => $request->query(),
+            'categoryQuery' => array_filter($filtros, static fn (mixed $value): bool => $value !== null),
             'filters' => $filtros,
-            'totalCategories' => $resumen['total'],
-            'activeCategories' => $resumen['activas'],
-            'inactiveCategories' => $resumen['inactivas'],
+            'activeCategories' => $categoriasActivas,
             'assignedProducts' => Producto::query()->where('empresa_id', $alcance['empresa_id'])->count(),
         ]);
     }
@@ -181,17 +182,18 @@ class CategoriaController extends Controller
         }
 
         // Redirige al usuario usando la respuesta indicada en la instruccion siguiente.
-        return back()->with('status', 'Categoría desactivada.');
+        return back()->with('status', 'Categoría eliminada y desactivada.');
     }
 
     /**
-     * @param  array{buscar:?string,estado:?string,orden:string}  $filtros
+     * @param  array{buscar:?string,orden:string}  $filtros
      * @return Builder<Categoria>
      */
     private function consultaCategorias(array $filtros, int $empresaId): Builder
     {
         return Categoria::query()
             ->where('categorias.empresa_id', $empresaId)
+            ->where('categorias.activo', true)
             ->select('categorias.*')
             ->selectSub(
                 Producto::query()
@@ -207,49 +209,24 @@ class CategoriaController extends Controller
                         ->orWhere('categorias.descripcion', 'like', '%'.$busqueda.'%');
                 });
             })
-            ->when($filtros['estado'] === 'activa', fn (Builder $consulta): Builder => $consulta->where('categorias.activo', true))
-            ->when($filtros['estado'] === 'inactiva', fn (Builder $consulta): Builder => $consulta->where('categorias.activo', false))
             ->when($filtros['orden'] === 'nombre_desc', fn (Builder $consulta): Builder => $consulta->orderByDesc('categorias.nombre'))
             ->when($filtros['orden'] === 'reciente', fn (Builder $consulta): Builder => $consulta->orderByDesc('categorias.creado_en'))
             ->when($filtros['orden'] === 'nombre_asc', fn (Builder $consulta): Builder => $consulta->orderBy('categorias.nombre'));
     }
 
     /**
-     * @return array{buscar:?string,estado:?string,orden:string}
+     * @return array{buscar:?string,orden:string}
      */
     private function filtros(Request $request): array
     {
         // Guarda en $busqueda el resultado necesario para continuar esta operacion.
         $busqueda = trim((string) $request->input('buscar', ''));
-        // Guarda en $estado el resultado necesario para continuar esta operacion.
-        $estado = trim((string) $request->input('estado', ''));
         // Guarda en $orden el resultado necesario para continuar esta operacion.
         $orden = trim((string) $request->input('orden', 'nombre_asc'));
 
         return [
             'buscar' => $busqueda !== '' ? $busqueda : null,
-            'estado' => in_array($estado, ['activa', 'inactiva'], true) ? $estado : null,
             'orden' => in_array($orden, ['nombre_asc', 'nombre_desc', 'reciente'], true) ? $orden : 'nombre_asc',
-        ];
-    }
-
-    /**
-     * @return array{total:int,activas:int,inactivas:int}
-     */
-    private function resumenCategorias(int $empresaId): array
-    {
-        // Prepara en $resumen la consulta que obtiene o modifica los registros necesarios.
-        $resumen = Categoria::query()
-            ->where('empresa_id', $empresaId)
-            ->selectRaw('COUNT(*) AS total')
-            ->selectRaw('SUM(CASE WHEN activo = 1 THEN 1 ELSE 0 END) AS activas')
-            ->selectRaw('SUM(CASE WHEN activo = 0 THEN 1 ELSE 0 END) AS inactivas')
-            ->first();
-
-        return [
-            'total' => (int) ($resumen->total ?? 0),
-            'activas' => (int) ($resumen->activas ?? 0),
-            'inactivas' => (int) ($resumen->inactivas ?? 0),
         ];
     }
 
@@ -281,6 +258,6 @@ class CategoriaController extends Controller
     private function verificarEmpresa(Categoria $categoria, int $empresaId): void
     {
         // Detiene la solicitud si se cumple la validacion de seguridad indicada.
-        abort_unless((int) $categoria->empresa_id === $empresaId, 404);
+        abort_unless((int) $categoria->empresa_id === $empresaId && $categoria->activo, 404);
     }
 }

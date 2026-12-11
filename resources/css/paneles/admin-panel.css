@@ -2491,7 +2491,7 @@
 
 .categorias-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 16px;
 }
@@ -2570,7 +2570,7 @@
 
 .categorias-filters {
   display: grid;
-  grid-template-columns: minmax(260px, 1.7fr) minmax(150px, 0.7fr) minmax(180px, 0.9fr) auto;
+  grid-template-columns: minmax(260px, 1.7fr) minmax(180px, 0.9fr) auto;
   gap: 10px;
   align-items: end;
   margin-bottom: 14px;
@@ -3486,7 +3486,7 @@
   }
 
   .categorias-filters {
-    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(150px, 0.7fr)) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 0.7fr) auto;
   }
 }
 

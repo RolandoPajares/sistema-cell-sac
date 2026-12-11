@@ -9,6 +9,58 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\SpanishAccessFixture;
 
+it('limita las pestañas logísticas y bloquea ventas y exportación por URL directa', function (): void {
+    $usuario = SpanishAccessFixture::user('compras_logistica');
+    $organizacion = SpanishAccessFixture::organization();
+    $pedido = Pedido::create([
+        'empresa_id' => $organizacion['empresa_id'], 'sede_id' => $organizacion['sede_id'],
+        'total' => 98765, 'estado' => 'Pendiente', 'creado_en' => now(),
+    ]);
+    $respuestaLogistica = $this->actingAs($usuario)->get(route('management.reports'))
+        ->assertOk()
+        ->assertSee('data-report-tab="resumen"', false)
+        ->assertSee('data-report-tab="pedidos"', false)
+        ->assertSee('data-report-tab="productos"', false)
+        ->assertSee('data-report-tab="inventario"', false)
+        ->assertDontSee('data-report-tab="ventas"', false)
+        ->assertDontSee('data-report-tab="clientes"', false)
+        ->assertDontSee('data-report-tab="campanas"', false)
+        ->assertDontSee('Ventas totales');
+    $documento = new DOMDocument;
+    @$documento->loadHTML($respuestaLogistica->getContent());
+    $xpath = new DOMXPath($documento);
+    expect($xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " reportes-page ")]//*[@data-report-panel]')->length)->toBe(4);
+
+    $this->get(route('management.reports', ['vista' => 'pedidos']))
+        ->assertOk()->assertSee('Preparación y despacho')->assertSee('Pedido #'.$pedido->id)
+        ->assertDontSee('98,765')->assertDontSee('Total comprado');
+    $this->get(route('management.reports', ['vista' => 'ventas']))->assertForbidden();
+    $this->get(route('management.reports.export'))->assertForbidden();
+
+    DB::table('roles_permisos')->insert([
+        'rol_id' => DB::table('roles')->where('codigo', 'compras_logistica')->value('id'),
+        'permiso_id' => DB::table('permisos')->where('codigo', 'gestion.reportes.ventas')->value('id'),
+        'alcance' => 'sede', 'creado_en' => now(),
+    ]);
+    $this->get(route('management.reports', ['vista' => 'ventas']))
+        ->assertOk()->assertSee('Análisis de ventas');
+});
+
+it('mantiene visible el contenido de ventas dentro del reporte para cada alcance autorizado', function (string $rol): void {
+    $usuario = SpanishAccessFixture::user($rol);
+    $respuesta = $this->actingAs($usuario)
+        ->get(route('management.reports', ['vista' => 'ventas']))
+        ->assertOk()
+        ->assertViewHas('activeReportView', 'ventas');
+
+    $documento = new DOMDocument;
+    @$documento->loadHTML($respuesta->getContent());
+    $xpath = new DOMXPath($documento);
+    $paneles = $xpath->query('//*[@id="report-panel-ventas" and ancestor::*[contains(concat(" ", normalize-space(@class), " "), " reportes-page ")]]');
+
+    expect($paneles->length)->toBe(1);
+})->with(['ventas_minoristas', 'administrador']);
+
 it('limita los reportes y el CSV a la sede autorizada y al periodo seleccionado', function (): void {
     $usuario = SpanishAccessFixture::user('marketing');
     $organizacion = SpanishAccessFixture::organization();
@@ -43,6 +95,7 @@ it('limita los reportes y el CSV a la sede autorizada y al periodo seleccionado'
             'finaliza_en' => now()->addDay(),
             'vistas' => 10,
             'clics' => 2,
+            'creado_en' => now(),
         ]);
     }
     DB::table('existencias_almacen')->insert([
@@ -94,6 +147,8 @@ it('limita los reportes y el CSV a la sede autorizada y al periodo seleccionado'
     $this->actingAs($usuario)
         ->get(route('management.reports'))
         ->assertOk()
+        ->assertDontSee('data-report-tab="ventas"', false)
+        ->assertSee('data-report-tab="campanas"', false)
         ->assertViewHas('orders', 1)
         ->assertViewHas('sales', 20.0)
         ->assertViewHas('productsSold', 2)
@@ -102,6 +157,12 @@ it('limita los reportes y el CSV a la sede autorizada y al periodo seleccionado'
         ->assertViewHas('campaignClicks', 18)
         ->assertViewHas('inventoryReport', fn (array $reporte): bool => $reporte['value'] === 20.0);
 
+    $this->get(route('management.reports.export'))->assertForbidden();
+    DB::table('roles_permisos')->insert([
+        'rol_id' => DB::table('roles')->where('codigo', 'marketing')->value('id'),
+        'permiso_id' => DB::table('permisos')->where('codigo', 'gestion.reportes.exportar_pedidos')->value('id'),
+        'alcance' => 'sede', 'creado_en' => now(),
+    ]);
     $respuesta = $this->get(route('management.reports.export'))->assertOk()->assertStreamed();
     $filas = array_map(static fn (string $fila): array => str_getcsv($fila, escape: ''), explode("\n", trim($respuesta->streamedContent())));
     expect(array_column(array_slice($filas, 1), 0))->toBe([(string) $pedido->id]);

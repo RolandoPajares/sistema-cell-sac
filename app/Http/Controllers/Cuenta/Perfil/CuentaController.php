@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Cuenta\Perfil;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Servicios\Compartidos\Paneles\ServicioDashboardOperativo;
 use App\Servicios\Compartidos\Paneles\ServicioPaneles;
 use App\Servicios\Cuenta\Perfil\ServicioPerfil;
 use App\Servicios\Publico\Comercio\ServicioCarrito;
@@ -25,7 +26,10 @@ class CuentaController extends Controller
      * @param  mixed  $dashboardResolver  Parámetro recibido por la operación.
      * @return mixed Resultado de la operación.
      */
-    public function __construct(private readonly ServicioPaneles $panelService) {}
+    public function __construct(
+        private readonly ServicioPaneles $panelService,
+        private readonly ServicioDashboardOperativo $dashboardOperativo,
+    ) {}
 
     /**
      * Ejecuta la operación dashboard definida por la clase CuentaController.
@@ -43,6 +47,10 @@ class CuentaController extends Controller
 
         if ($user->can('gestion.panel.consultar')) {
             return redirect()->route('management.dashboard');
+        }
+
+        if ($this->dashboardOperativo->correspondeA($user)) {
+            return view('paneles.dashboard-operativo', $this->dashboardOperativo->datos($user));
         }
 
         // Devuelve la vista 'paneles.dashboard' con los datos preparados por este controlador.

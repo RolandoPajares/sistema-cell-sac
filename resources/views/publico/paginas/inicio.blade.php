@@ -80,7 +80,7 @@
                         </div>
                     </a>
                     <div class="product-body home-product-body">
-                        <div class="product-meta"><span>{{ $producto->marca }}</span><span>{{ $producto->category?->nombre ?: $producto->categoria }}</span></div>
+                        <div class="product-meta"><span>{{ $producto->marca }}</span><span>{{ $producto->category?->nombre ?: 'Sin categoría' }}</span></div>
                         <h3><a class="home-product-name" href="{{ route('catalog.show', $producto) }}">{{ $producto->nombre }}</a></h3>
                         <div class="home-product-specs">{{ $producto->display_specifications }}</div>
 {{-- condicional que muestra este bloque solo cuando se cumple la condicion. --}}

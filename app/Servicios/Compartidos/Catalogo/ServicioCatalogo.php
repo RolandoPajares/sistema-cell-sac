@@ -153,7 +153,7 @@ class ServicioCatalogo
         $relatedProducts = $this->relacionados($product);
         $this->agregarDisponibilidad($relatedProducts, $user);
 
-        $categoryName = $product->category?->nombre ?: $product->categoria;
+        $categoryName = $product->category?->nombre ?: 'Sin categoría';
         $imageItems = $product->images->pluck('ruta_imagen');
         if ($imageItems->isEmpty() && $product->url_imagen) {
             $imageItems = collect([$product->url_imagen]);

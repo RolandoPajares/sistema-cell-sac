@@ -178,7 +178,7 @@
                         <article class="product-card catalog-product-card">
                             <a class="catalog-product-image-link" href="{{ route('catalog.show', $product) }}" aria-label="Ver {{ $productName }}"><div class="product-art catalog-product-art"><span class="badge" @if(! $product->etiqueta && ! $productDiscount) hidden @endif>{{ $product->etiqueta ?: 'Oferta' }}</span>@if($productImage)<img class="catalog-product-photo" src="{{ $productImage }}" alt="{{ $productName }}" loading="lazy">@else<div class="catalog-accessory-shape" role="img" aria-label="Imagen no disponible"><i class="bi bi-box-seam"></i></div>@endif</div></a>
                             <div class="product-body catalog-product-body">
-                                <div class="catalog-product-meta"><span>{{ $product->marca }}</span><span>{{ $product->category?->nombre ?: $product->categoria }}</span></div>
+                                <div class="catalog-product-meta"><span>{{ $product->marca }}</span><span>{{ $product->category?->nombre ?: 'Sin categoría' }}</span></div>
                                 <h2><a class="catalog-product-name" href="{{ route('catalog.show', $product) }}">{{ $product->nombre }}</a></h2>
                                 <div class="catalog-product-specs">{{ trim(($product->almacenamiento ? $product->almacenamiento.' · ' : '').\Illuminate\Support\Str::limit(strip_tags((string) $product->descripcion), 38)) }}</div>
                                 <div class="catalog-product-pricing"><div @if(! $productDiscount) hidden @endif><del>S/ {{ number_format($productOriginalPrice, 2) }}</del><span>-{{ $productDiscount }}%</span></div></div>
