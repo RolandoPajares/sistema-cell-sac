@@ -212,6 +212,7 @@ class ProveedorController extends Controller
      * @param  mixed  $auditoria  Parámetro recibido por la operación.
      * @return RedirectResponse Resultado de la operación.
      */
+
     public function update(ActualizarProveedorRequest $request, Proveedor $supplier, ServicioInventario $inventario, RegistradorAuditoria $auditoria): RedirectResponse
     {
         // Guarda en $alcance el resultado necesario para continuar esta operacion.

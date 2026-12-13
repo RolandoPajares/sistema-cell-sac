@@ -20,6 +20,8 @@ use Illuminate\View\View;
  */
 final class ResponsableOrganizacionalController extends Controller
 {
+
+
     /**
      * Obtiene y prepara la información solicitada para la operación.
      *
@@ -46,7 +48,7 @@ final class ResponsableOrganizacionalController extends Controller
         // Prepara en $usuarios la consulta que obtiene o modifica los registros necesarios.
         $usuarios = DB::table('usuarios_sedes_roles as asignacion')->join('usuarios', 'usuarios.id', '=', 'asignacion.usuario_id')
             ->whereIn('asignacion.sede_id', $idsSede)->where('asignacion.activo', true)->where('usuarios.activo', true)
-            ->where(fn ($consulta) => $consulta->whereNull('asignacion.vigente_hasta')->orWhere('asignacion.vigente_hasta', '>', now()))
+            ->where(fn($consulta) => $consulta->whereNull('asignacion.vigente_hasta')->orWhere('asignacion.vigente_hasta', '>', now()))
             ->select('usuarios.id', 'usuarios.nombre', 'asignacion.sede_id')->distinct()->orderBy('usuarios.nombre')->get();
 
         // Devuelve la vista 'gestion.administracion.seguridad.responsables.listar' con los datos preparados por este controlador.
@@ -58,7 +60,7 @@ final class ResponsableOrganizacionalController extends Controller
             'estructuraDisponible' => $estructuraDisponible,
             'puedeEditar' => $autorizacion->allowsGlobal($usuario, 'gestion.organizacion.actualizar'),
             'total' => $responsables->count(),
-            'vigentes' => $responsables->filter(fn ($registro): bool => $registro->activo && $registro->vigente_desde->lte(today()) && ($registro->vigente_hasta === null || $registro->vigente_hasta->gte(today())))->count(),
+            'vigentes' => $responsables->filter(fn($registro): bool => $registro->activo && $registro->vigente_desde->lte(today()) && ($registro->vigente_hasta === null || $registro->vigente_hasta->gte(today())))->count(),
         ]);
     }
 
